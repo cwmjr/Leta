@@ -217,6 +217,80 @@ console.log("Library (phase 2)");
   if (cat.data) await a.from("categories").delete().eq("id", cat.data.id);
 }
 
+console.log("AI library (phase 2b)");
+{
+  const a = await as("alpha_admin");
+  const b = await as("bravo_admin");
+  const f = await as("alpha_fto");
+  const t = await as("alpha_trainee1");
+  const tag = `rls-ai-${Date.now()}`;
+  const docId = crypto.randomUUID();
+  const doc = await a
+    .from("standards_documents")
+    .insert({
+      id: docId,
+      agency_id: ALPHA,
+      title: `Doc ${tag}`,
+      doc_type: "policy",
+      storage_path: `${ALPHA}/standards/${docId}/check.txt`,
+      file_name: "check.txt",
+      mime_type: "text/plain",
+      size_bytes: 10,
+    })
+    .select("id")
+    .single();
+  check("admin can add a document", !doc.error, doc.error?.message);
+
+  const embedding = JSON.stringify(Array.from({ length: 1536 }, (_, i) => (i === 0 ? 1 : 0)));
+  const section = { agency_id: ALPHA, document_id: docId, heading: "Check", content: `Impound inventory ${tag}`, embedding };
+  const chunk = await a.from("standards_chunks").insert({ ...section, ordinal: 0 }).select("id").single();
+  check("admin can add document sections", !chunk.error, chunk.error?.message);
+  const chunkId = chunk.data?.id ?? "";
+  check("trainee can read the agency's sections", (await count(t.from("standards_chunks").select("id").eq("id", chunkId))) === 1);
+  check("another agency can't read the sections", (await count(b.from("standards_chunks").select("id").eq("id", chunkId))) === 0);
+  check("trainee can't add sections", Boolean((await t.from("standards_chunks").insert({ ...section, ordinal: 1 })).error));
+  check("another agency can't add sections here", Boolean((await b.from("standards_chunks").insert({ ...section, ordinal: 2 })).error));
+
+  const search = { p_agency_id: ALPHA, p_query: "impound inventory", p_query_embedding: embedding, p_match_count: 50 };
+  const mine = await t.rpc("match_standards_chunks", search);
+  check(
+    "search finds the agency's sections by meaning and keywords",
+    !mine.error && (mine.data as { id: string }[]).some((r) => r.id === chunkId),
+    mine.error?.message,
+  );
+  const theirs = await b.rpc("match_standards_chunks", search);
+  check("search returns nothing from another agency", !theirs.error && (theirs.data ?? []).length === 0, theirs.error?.message);
+
+  const job = await a
+    .from("generation_jobs")
+    .insert({ agency_id: ALPHA, kind: "library_proposals", created_by: creds.users.alpha_admin.id })
+    .select("id")
+    .single();
+  check("admin can record an AI run", !job.error, job.error?.message);
+  const proposal = await a
+    .from("ai_proposals")
+    .insert({ agency_id: ALPHA, job_id: job.data?.id, kind: "category", title: `Proposal ${tag}`, payload: { name: tag, description: "" } })
+    .select("id")
+    .single();
+  check("admin can store a proposal", !proposal.error, proposal.error?.message);
+  const proposalId = proposal.data?.id ?? "";
+  check("FTO can't see AI proposals", (await count(f.from("ai_proposals").select("id").eq("id", proposalId))) === 0);
+  check("trainee can't see AI runs", (await count(t.from("generation_jobs").select("id").eq("id", job.data?.id ?? ""))) === 0);
+  check("another agency can't see the proposal", (await count(b.from("ai_proposals").select("id").eq("id", proposalId))) === 0);
+  check(
+    "FTO can't add proposals",
+    Boolean((await f.from("ai_proposals").insert({ agency_id: ALPHA, job_id: job.data?.id, kind: "category", title: "x", payload: {} })).error),
+  );
+  check(
+    "signed-in users can't write AI usage",
+    Boolean((await a.from("ai_usage").insert({ agency_id: ALPHA, feature: "rls", model: "rls" })).error),
+  );
+  check("signed-in users can't call the spend function", Boolean((await a.rpc("agency_ai_month_spend", { p_agency_id: ALPHA })).error));
+
+  if (job.data) await a.from("generation_jobs").delete().eq("id", job.data.id);
+  if (doc.data) await a.from("standards_documents").delete().eq("id", docId);
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });

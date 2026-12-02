@@ -24,12 +24,16 @@ const ACCEPT = ".pdf,.docx,.txt," + DOCUMENT_MIME_TYPES.join(",");
 export function UploadDocumentForm({
   agencyId,
   record,
+  index,
 }: {
   agencyId: string;
   record: (input: DocumentInput) => Promise<ActionState>;
+  /** Indexes the document for search straight after it's recorded. */
+  index: (id: string) => Promise<ActionState>;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
+  const [step, setStep] = useState<"upload" | "index">("upload");
   const [state, setState] = useState<ActionState>({ ok: false });
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -45,6 +49,7 @@ export function UploadDocumentForm({
 
     startTransition(async () => {
       setState({ ok: false });
+      setStep("upload");
       const id = crypto.randomUUID();
       const supabase = createClient();
       const { error: uploadError } = await supabase.storage
@@ -64,11 +69,17 @@ export function UploadDocumentForm({
         mimeType: mimeType as DocumentInput["mimeType"],
         sizeBytes: file.size,
       });
-      if (result.ok) {
-        toast.success(result.message ?? "Uploaded.");
-        formRef.current?.reset();
+      if (!result.ok) {
+        setState(result);
+        return;
       }
-      setState(result.ok ? { ok: false } : result);
+      toast.success(result.message ?? "Uploaded.");
+      formRef.current?.reset();
+
+      setStep("index");
+      const indexed = await index(id);
+      if (indexed.ok) toast.success(indexed.message ?? "Indexed.");
+      else setState({ ok: false, message: `Uploaded, but indexing didn't finish: ${indexed.message ?? "try again from the list."}` });
     });
   }
 
@@ -108,7 +119,7 @@ export function UploadDocumentForm({
       <FormMessage state={state} />
       <Button type="submit" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
-        {pending ? "Uploading…" : "Upload document"}
+        {pending ? (step === "index" ? "Reading and indexing…" : "Uploading…") : "Upload document"}
       </Button>
     </form>
   );

@@ -26,6 +26,7 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
         { href: `${base}/policy-rules`, label: "Policy rules" },
         { href: `${base}/categories`, label: "Categories & events" },
         { href: `${base}/objectives`, label: "Objectives" },
+        { href: `${base}/ai-setup`, label: "AI setup" },
       ]}
     />
   );

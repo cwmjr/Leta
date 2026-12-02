@@ -1,0 +1,79 @@
+// Reads the text out of an uploaded document (PDF, Word .docx or plain text) on the server.
+
+import type { PageText } from "./chunk";
+
+export type ExtractedText = { pages: PageText[]; pageCount: number | null };
+
+export class ExtractionError extends Error {
+  readonly name = "ExtractionError";
+}
+
+/** Fewer characters than this per page means the PDF is a scan with no text layer. */
+const MIN_CHARS_PER_PAGE = 40;
+
+type PdfTextItem = { str: string; transform: number[]; width: number; height: number; hasEOL: boolean };
+
+/** One page's text, with line breaks where pdf.js moves to a new line. */
+export function textFromPdfItems(items: PdfTextItem[]): string {
+  let text = "";
+  let lastY: number | null = null;
+  let lastRight: number | null = null;
+  for (const item of items) {
+    const x = item.transform[4];
+    const y = item.transform[5];
+    const size = Math.abs(item.height) || Math.abs(item.transform[3]) || 10;
+    if (lastY !== null && Math.abs(y - lastY) > size * 0.5) {
+      if (!text.endsWith("\n")) text += "\n";
+    } else if (lastRight !== null && x - lastRight > size * 0.2 && !text.endsWith(" ") && !text.endsWith("\n") && !item.str.startsWith(" ")) {
+      // A visible gap on the same line is a space the PDF didn't write out.
+      text += " ";
+    }
+    text += item.str;
+    if (item.hasEOL) text += "\n";
+    lastY = y;
+    lastRight = x + item.width;
+  }
+  return text;
+}
+
+async function extractPdf(data: Uint8Array): Promise<ExtractedText> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({ data, verbosity: 0, disableFontFace: true, useSystemFonts: false });
+  try {
+    const doc = await task.promise;
+    const pages: PageText[] = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      const content = await page.getTextContent();
+      const items = content.items.filter((i) => "str" in i) as PdfTextItem[];
+      pages.push({ page: n, text: textFromPdfItems(items) });
+      page.cleanup();
+    }
+    const chars = pages.reduce((sum, p) => sum + p.text.trim().length, 0);
+    if (chars < Math.max(1, doc.numPages) * MIN_CHARS_PER_PAGE) {
+      throw new ExtractionError(
+        "This PDF has little or no selectable text, so it's probably a scan. Upload a PDF exported from the original document (File › Save as PDF), or a Word file.",
+      );
+    }
+    return { pages, pageCount: doc.numPages };
+  } finally {
+    await task.destroy();
+  }
+}
+
+async function extractDocx(data: Uint8Array): Promise<ExtractedText> {
+  const mammoth = await import("mammoth");
+  const { value } = await mammoth.extractRawText({ buffer: Buffer.from(data) });
+  return { pages: [{ page: null, text: value }], pageCount: null };
+}
+
+export async function extractText(data: Uint8Array, mimeType: string): Promise<ExtractedText> {
+  let result: ExtractedText;
+  if (mimeType === "application/pdf") result = await extractPdf(data);
+  else if (mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") result = await extractDocx(data);
+  else if (mimeType === "text/plain") result = { pages: [{ page: null, text: new TextDecoder("utf-8").decode(data) }], pageCount: null };
+  else throw new ExtractionError("LETA can read PDF, Word (.docx) and plain-text documents.");
+
+  if (!result.pages.some((p) => p.text.trim())) throw new ExtractionError("This document has no text to read.");
+  return result;
+}

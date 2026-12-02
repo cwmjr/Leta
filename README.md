@@ -17,7 +17,7 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 0 | Scaffold: Next.js 16, Tailwind 4, shadcn/ui, Supabase clients | Done |
 | 1 | Agencies, memberships, invites, roles, FTO pairings, cohorts, RLS, platform admin | Built; schema live; RLS checks pass |
 | 2a | Library: fillable form builder (upload, page rendering, PDF field import, layout editor, versions, preview), documents, procedures, policy rules, categories & events, objectives | Built; schema live; RLS checks pass; tried end to end signed in |
-| 2b | AI: field detection on scanned forms, document ingestion, proposed templates, rubrics and rules | Next (needs AI Gateway) |
+| 2b | AI: field detection on scanned and flat forms, document indexing and search (keywords and meaning), AI setup (proposed categories, events, objectives, procedures, policy rules and field guidance, each accepted by an admin), per-agency AI budgets | Built; schema live; RLS checks pass; tried live through AI Gateway. Report templates and rubrics move to phase 6 |
 | 3–9 | Legal library & tutor, Learn, demo org & public links, Test, review, audit, dashboards | Planned |
 
 ## Stack
@@ -27,7 +27,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 - **Supabase**: Postgres, Auth, Storage, `pgvector`. Row-level security enforces tenant isolation
   and roles.
 - **shadcn/ui** (Base UI primitives) and Tailwind CSS 4.
-- **Vercel** for hosting; Vercel AI Gateway with Claude models from phase 2.
+- **Vercel** for hosting. **AI SDK 7 through Vercel AI Gateway**: Claude Opus 5.5 reads form pages
+  and documents, `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
 
 ## Set up
 
@@ -62,7 +63,27 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
    npm run bootstrap:admin -- --email you@example.com --name "Your Name"
    ```
 
-4. **Run it.**
+4. **Connect AI (optional).** Without it, documents are still indexed for keyword search and forms
+   can be laid out by hand. To turn on field detection, search by meaning and AI setup:
+
+   ```bash
+   npm i -g vercel
+   vercel login
+   vercel link          # adds a VERCEL_OIDC_TOKEN to .env.local
+   ```
+
+   The token lasts 12 hours. Refresh it with `npm run env:pull`, which writes
+   `.env.development.local` (it takes precedence over `.env.local` in development). Don't pull
+   into `.env.local`: `vercel env pull` overwrites the file, Supabase keys included. Or set
+   `AI_GATEWAY_API_KEY` in `.env.local` instead.
+
+   AI Gateway refuses requests until the Vercel team has a payment method, even on free credit.
+   Each agency has a monthly AI budget (default $50, set by a platform admin); runs that would
+   exceed it are refused, and every call is logged in `ai_usage`. Prompts only go to providers
+   that don't train on them; `AI_ZERO_DATA_RETENTION=true` also requires zero data retention
+   (Vercel Pro or Enterprise).
+
+5. **Run it.**
 
    ```bash
    npm run dev
@@ -89,6 +110,8 @@ Never run it against production.
 
 `fixtures/forms/` holds a fictional sample storage form, fillable and flat, used by the PDF import
 tests and for trying the form builder. Regenerate it with `node scripts/make-sample-forms.mts`.
+`fixtures/documents/` holds a fictional three-page policy manual excerpt used by the indexing tests
+and for trying AI setup. Regenerate it with `node scripts/make-sample-policy.mts`.
 
 Don't run `npm run build` while `npm run dev` is running: they share `.next/`, and the dev server's
 render worker can crash.

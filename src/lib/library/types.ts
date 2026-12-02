@@ -62,6 +62,10 @@ export type StandardsDocument = {
   version_label: string;
   effective_on: string | null;
   ingest_status: IngestStatus;
+  ingest_error?: string | null;
+  page_count?: number | null;
+  chunk_count?: number;
+  ingested_at?: string | null;
   created_at: string;
 };
 

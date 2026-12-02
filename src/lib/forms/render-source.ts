@@ -16,14 +16,15 @@ export type RenderedSource = {
 type PdfJs = typeof import("pdfjs-dist");
 let pdfjsPromise: Promise<PdfJs> | null = null;
 
-/** Loads pdf.js on first use (it is large) and starts its worker. */
+/**
+ * Loads pdf.js on first use (it is large) and starts its worker. The worker is served from
+ * public/pdfjs/<version>/ (copied by scripts/copy-pdfjs-assets.mjs) rather than bundled, because
+ * pdfjs-dist is a server-external package and the bundler can't resolve it for server rendering.
+ */
 function loadPdfjs(): Promise<PdfJs> {
   pdfjsPromise ??= import("pdfjs-dist").then((pdfjs) => {
     if (!pdfjs.GlobalWorkerOptions.workerPort) {
-      pdfjs.GlobalWorkerOptions.workerPort = new Worker(
-        new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url),
-        { type: "module" },
-      );
+      pdfjs.GlobalWorkerOptions.workerPort = new Worker(`/pdfjs/${pdfjs.version}/pdf.worker.min.mjs`, { type: "module" });
     }
     return pdfjs;
   });

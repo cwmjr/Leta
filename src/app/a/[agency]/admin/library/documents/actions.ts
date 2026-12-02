@@ -5,6 +5,9 @@ import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES, documentPath } from "@/lib/library/storage";
+import { aiErrorMessage } from "@/lib/ai/gateway";
+import { ExtractionError } from "@/lib/ingest/extract";
+import { indexDocument, searchDocuments, type SearchHit } from "@/lib/ingest/ingest";
 import type { ActionState } from "@/lib/types";
 import { dbErrorMessage, invalid } from "@/lib/validation";
 
@@ -59,6 +62,47 @@ export async function recordDocument(slug: string, input: DocumentInput): Promis
   }
   revalidatePath(`/a/${slug}/admin/library/documents`);
   return { ok: true, message: `Uploaded "${d.title}".` };
+}
+
+/** Reads the document's text, splits it into sections and indexes them for search. */
+export async function indexDocumentNow(slug: string, id: string): Promise<ActionState> {
+  const { agency, user } = await requireMembership(slug, ["admin"]);
+  const supabase = await createClient();
+  try {
+    const result = await indexDocument(supabase, agency, user.id, id);
+    revalidatePath(`/a/${slug}/admin/library`, "layout");
+    const sections = `${result.chunks} section${result.chunks === 1 ? "" : "s"}`;
+    return {
+      ok: true,
+      message: result.embedded
+        ? `Indexed ${sections}.`
+        : result.warning
+          ? `Indexed ${sections}. ${result.warning}`
+          : `Indexed ${sections} for keyword search. Search by meaning starts working once AI is connected.`,
+    };
+  } catch (error) {
+    revalidatePath(`/a/${slug}/admin/library`, "layout");
+    return { ok: false, message: error instanceof ExtractionError ? error.message : aiErrorMessage(error, "Indexing failed. Try again.") };
+  }
+}
+
+const searchSchema = z.string().trim().min(2, "Type at least two characters.").max(500);
+
+export type SearchState = ActionState & { hits?: SearchHit[]; semantic?: boolean };
+
+/** Searches the agency's indexed documents, so admins can check what the AI will find. */
+export async function searchLibrary(slug: string, query: string): Promise<SearchState> {
+  const { agency, user } = await requireMembership(slug, ["admin"]);
+  const parsed = searchSchema.safeParse(query);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message };
+  const supabase = await createClient();
+  try {
+    const { hits, semantic } = await searchDocuments(supabase, agency, user.id, parsed.data, { count: 6 });
+    return { ok: true, hits, semantic };
+  } catch (error) {
+    console.error("searchLibrary failed", error);
+    return { ok: false, message: "Search didn't work. Try again." };
+  }
 }
 
 export async function deleteDocument(slug: string, id: string): Promise<ActionState> {

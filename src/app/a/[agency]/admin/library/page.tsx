@@ -6,6 +6,7 @@ import {
   FolderTreeIcon,
   ListChecksIcon,
   ScaleIcon,
+  SparklesIcon,
   TargetIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -37,13 +38,18 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
       .eq("agency_id", agency.id);
     return count ?? 0;
   };
-  const [forms, documents, procedures, rules, categories, objectives] = await Promise.all([
+  const [forms, documents, procedures, rules, categories, objectives, { count: pendingProposals }] = await Promise.all([
     count("department_forms"),
     count("standards_documents"),
     count("procedures"),
     count("policy_rules"),
     count("categories"),
     count("objectives"),
+    supabase
+      .from("ai_proposals")
+      .select("id", { count: "exact", head: true })
+      .eq("agency_id", agency.id)
+      .eq("status", "pending"),
   ]);
 
   const base = `/a/${slug}/admin/library`;
@@ -54,6 +60,13 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
     { href: `${base}/policy-rules`, icon: ScaleIcon, title: "Policy rules", count: rules, text: "Which forms and procedures a situation requires, e.g. a DV arrest requires the LAVNS form." },
     { href: `${base}/categories`, icon: FolderTreeIcon, title: "Categories & events", count: categories, text: "Domestic Violence, Theft, DUI… and events like arrest or impound that trigger policy." },
     { href: `${base}/objectives`, icon: TargetIcon, title: "Objectives", count: objectives, text: "What trainees must be able to do. Lessons teach them; scenarios test them." },
+    {
+      href: `${base}/ai-setup`,
+      icon: SparklesIcon,
+      title: "AI setup",
+      count: pendingProposals ?? 0,
+      text: "AI reads your documents and proposes categories, procedures, rules and form guidance for you to accept. The count is proposals waiting for review.",
+    },
   ];
 
   return (
