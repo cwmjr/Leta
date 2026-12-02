@@ -1,0 +1,230 @@
+// Signs in as each seeded test account and checks that row-level security keeps agencies apart
+// and roles in their lane. Run after `npm run seed:dev`:
+//
+//   npm run test:rls
+//
+// Exits non-zero if any check fails.
+
+import { readFileSync } from "node:fs";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+type Creds = {
+  agencies: { key: string; slug: string; id: string }[];
+  users: Record<string, { email: string; password: string; id: string }>;
+};
+const creds: Creds = JSON.parse(readFileSync(".dev-credentials.json", "utf8"));
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const key = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
+const agency = (k: string) => creds.agencies.find((a) => a.key === k)!.id;
+const ALPHA = agency("alpha");
+const BRAVO = agency("bravo");
+
+async function as(userKey: string): Promise<SupabaseClient> {
+  const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const u = creds.users[userKey];
+  const { error } = await client.auth.signInWithPassword({ email: u.email, password: u.password });
+  if (error) throw new Error(`sign-in ${userKey}: ${error.message}`);
+  return client;
+}
+
+let failures = 0;
+function check(name: string, ok: boolean, detail = "") {
+  if (ok) console.log(`  pass  ${name}`);
+  else {
+    failures++;
+    console.log(`  FAIL  ${name}${detail ? ` (${detail})` : ""}`);
+  }
+}
+const count = async (q: PromiseLike<{ data: unknown[] | null }>) => ((await q).data ?? []).length;
+
+console.log("Tenant isolation");
+{
+  const t = await as("alpha_trainee1");
+  check("trainee sees own agency", (await count(t.from("agencies").select("id").eq("id", ALPHA))) === 1);
+  check("trainee can't see another agency", (await count(t.from("agencies").select("id").eq("id", BRAVO))) === 0);
+  check(
+    "trainee can't see another agency's members",
+    (await count(t.from("memberships").select("id").eq("agency_id", BRAVO))) === 0,
+  );
+  check(
+    "trainee can't see another agency's people",
+    (await count(t.from("profiles").select("id").eq("id", creds.users.bravo_trainee1.id))) === 0,
+  );
+  check(
+    "trainee can't see another agency's cohorts",
+    (await count(t.from("cohorts").select("id").eq("agency_id", BRAVO))) === 0,
+  );
+
+  const a = await as("alpha_admin");
+  const ins = await a.from("memberships").insert({
+    agency_id: BRAVO,
+    user_id: creds.users.alpha_trainee2.id,
+    role: "admin",
+  });
+  check("admin can't add members to another agency", Boolean(ins.error));
+  const upd = await a.from("agencies").update({ name: "pwned" }).eq("id", BRAVO).select("id");
+  check("admin can't edit another agency", (upd.data ?? []).length === 0);
+}
+
+console.log("Roles inside an agency");
+{
+  const t = await as("alpha_trainee1");
+  const roster = (await t.from("memberships").select("user_id, role").eq("agency_id", ALPHA)).data ?? [];
+  check(
+    "trainee sees self and staff, not other trainees",
+    !roster.some((r) => r.user_id === creds.users.alpha_trainee2.id) &&
+      roster.some((r) => r.user_id === creds.users.alpha_trainee1.id),
+  );
+  check(
+    "trainee can't create cohorts",
+    Boolean((await t.from("cohorts").insert({ agency_id: ALPHA, name: "nope" })).error),
+  );
+  check("trainee can't read audit events", (await count(t.from("audit_events").select("id"))) === 0);
+  check("trainee can't read AI usage", (await count(t.from("ai_usage").select("id"))) === 0);
+  const promote = await t
+    .from("memberships")
+    .update({ role: "admin" })
+    .eq("user_id", creds.users.alpha_trainee1.id)
+    .select("id");
+  check("trainee can't promote themselves", (promote.data ?? []).length === 0);
+
+  const t2 = await as("alpha_trainee2");
+  check(
+    "unpaired trainee can't see someone else's pairing",
+    (await count(t2.from("fto_trainees").select("trainee_user_id").eq("agency_id", ALPHA))) === 0,
+  );
+
+  const f = await as("alpha_fto");
+  check(
+    "FTO sees the whole agency roster",
+    (await count(f.from("memberships").select("id").eq("agency_id", ALPHA))) >= 4,
+  );
+  check(
+    "FTO can't change roles",
+    ((await f.from("memberships").update({ role: "admin" }).eq("user_id", creds.users.alpha_fto.id).select("id"))
+      .data ?? []).length === 0,
+  );
+
+  const a = await as("alpha_admin");
+  const guard = await a.from("agencies").update({ status: "suspended" }).eq("id", ALPHA);
+  check("agency admin can't suspend their own agency", Boolean(guard.error));
+  const budget = await a.from("agencies").update({ ai_monthly_budget_usd: 99999 }).eq("id", ALPHA);
+  check("agency admin can't raise their AI budget", Boolean(budget.error));
+  const lastAdmin = await a
+    .from("memberships")
+    .update({ role: "trainee" })
+    .eq("agency_id", ALPHA)
+    .eq("user_id", creds.users.alpha_admin.id);
+  check("the last admin can't be demoted", Boolean(lastAdmin.error));
+}
+
+console.log("Platform admin");
+{
+  const p = await as("platform_admin");
+  check("platform admin sees all agencies", (await count(p.from("agencies").select("id").in("id", [ALPHA, BRAVO]))) === 2);
+  const members = (await p.from("memberships").select("role").eq("agency_id", ALPHA)).data ?? [];
+  check(
+    "platform admin sees agency admins only, not trainees",
+    members.length > 0 && members.every((m) => m.role === "admin"),
+  );
+  check(
+    "platform admin can't read an agency's cohorts without a support grant",
+    (await count(p.from("cohorts").select("id").eq("agency_id", ALPHA))) === 0,
+  );
+  check("platform overview works for platform admins", !(await p.rpc("platform_agency_overview")).error);
+
+  const t = await as("alpha_trainee1");
+  check("platform overview is refused for everyone else", Boolean((await t.rpc("platform_agency_overview")).error));
+}
+
+console.log("Library (phase 2)");
+{
+  const a = await as("alpha_admin");
+  const tag = `rls-${Date.now()}`;
+  const cat = await a.from("categories").insert({ agency_id: ALPHA, name: `Category ${tag}` }).select("id").single();
+  check("admin can add a category", !cat.error, cat.error?.message);
+  const form = await a.from("department_forms").insert({ agency_id: ALPHA, name: `Form ${tag}` }).select("id").single();
+  check("admin can add a form", !form.error, form.error?.message);
+  const page = `${ALPHA}/forms/${form.data?.id}/${tag}/page-1.png`;
+  const version = await a
+    .from("form_versions")
+    .insert({
+      agency_id: ALPHA,
+      form_id: form.data?.id,
+      version_no: 1,
+      source_path: page,
+      source_kind: "image",
+      source_file_name: "blank.png",
+      pages: [{ path: page, width: 100, height: 100 }],
+    })
+    .select("id")
+    .single();
+  check("admin can add a draft form version", !version.error, version.error?.message);
+
+  const b = await as("bravo_admin");
+  check(
+    "another agency's admin can't see the category",
+    (await count(b.from("categories").select("id").eq("id", cat.data?.id ?? ""))) === 0,
+  );
+  check(
+    "another agency's admin can't see the form",
+    (await count(b.from("department_forms").select("id").eq("id", form.data?.id ?? ""))) === 0,
+  );
+  check(
+    "another agency's admin can't add to this agency's library",
+    Boolean((await b.from("categories").insert({ agency_id: ALPHA, name: `Intruder ${tag}` })).error),
+  );
+
+  const t = await as("alpha_trainee1");
+  check("trainee can read the agency's categories", (await count(t.from("categories").select("id").eq("id", cat.data?.id ?? ""))) === 1);
+  check(
+    "trainee can't add categories",
+    Boolean((await t.from("categories").insert({ agency_id: ALPHA, name: `Trainee ${tag}` })).error),
+  );
+  check(
+    "trainee can't see draft form versions",
+    (await count(t.from("form_versions").select("id").eq("id", version.data?.id ?? ""))) === 0,
+  );
+  const f = await as("alpha_fto");
+  check("FTO can see draft form versions", (await count(f.from("form_versions").select("id").eq("id", version.data?.id ?? ""))) === 1);
+  check(
+    "FTO can't change the library",
+    ((await f.from("categories").update({ name: "changed" }).eq("id", cat.data?.id ?? "").select("id")).data ?? []).length === 0,
+  );
+
+  // Storage: files live under <agency id>/...
+  const docPath = `${ALPHA}/standards/${tag}/check.txt`;
+  const up = await a.storage.from("library").upload(docPath, new Blob(["rls check"], { type: "text/plain" }), { contentType: "text/plain" });
+  check("admin can upload to the agency's folder", !up.error, up.error?.message);
+  check("trainee can read the agency's files", !(await t.storage.from("library").download(docPath)).error);
+  check("another agency can't read the file", Boolean((await b.storage.from("library").download(docPath)).error));
+  check(
+    "another agency can't upload into this agency's folder",
+    Boolean((await b.storage.from("library").upload(`${ALPHA}/standards/${tag}/x.txt`, new Blob(["x"]), { contentType: "text/plain" })).error),
+  );
+  check(
+    "trainee can't upload",
+    Boolean((await t.storage.from("library").upload(`${ALPHA}/standards/${tag}/t.txt`, new Blob(["x"]), { contentType: "text/plain" })).error),
+  );
+  check(
+    "files outside an agency folder are refused",
+    Boolean((await a.storage.from("library").upload(`not-an-agency/${tag}.txt`, new Blob(["x"]), { contentType: "text/plain" })).error),
+  );
+
+  // Clean up.
+  await a.storage.from("library").remove([docPath]);
+  if (form.data) await a.from("department_forms").delete().eq("id", form.data.id);
+  if (cat.data) await a.from("categories").delete().eq("id", cat.data.id);
+}
+
+console.log("Signed out");
+{
+  const anon = createClient(url, key, { auth: { persistSession: false } });
+  const r = await anon.from("agencies").select("id");
+  check("anonymous visitors can't read agencies", Boolean(r.error) || (r.data ?? []).length === 0);
+  const m = await anon.from("memberships").select("id");
+  check("anonymous visitors can't read memberships", Boolean(m.error) || (m.data ?? []).length === 0);
+}
+
+console.log(failures ? `\n${failures} check(s) failed.` : "\nAll checks passed.");
+process.exit(failures ? 1 : 0);
