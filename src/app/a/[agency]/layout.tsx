@@ -1,0 +1,87 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Logo } from "@/components/brand/logo";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
+import { AgencySwitcher } from "@/components/shell/agency-switcher";
+import { NavLinks, type NavItem } from "@/components/shell/nav-links";
+import { UserMenu } from "@/components/shell/user-menu";
+import { getMyMemberships, isPlatformAdmin } from "@/lib/auth/dal";
+import { getAgencyContext } from "@/lib/tenant/guards";
+import { ROLE_LABELS, isStaffRole } from "@/lib/types";
+
+export default function AgencyLayout({ children, params }: LayoutProps<"/a/[agency]">) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+        <Suspense fallback={<HeaderSkeleton />}>
+          <AgencyHeader params={params} />
+        </Suspense>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+      <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-xs text-muted-foreground sm:px-6">
+        Training use only. Never enter real case information or criminal justice information.
+      </footer>
+    </div>
+  );
+}
+
+function HeaderSkeleton() {
+  return (
+    <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
+      <Skeleton className="h-6 w-24" />
+      <Skeleton className="h-5 w-40" />
+      <div className="flex-1" />
+      <Skeleton className="size-8 rounded-full" />
+    </div>
+  );
+}
+
+async function AgencyHeader({ params }: { params: Promise<{ agency: string }> }) {
+  const { agency: slug } = await params;
+  const [{ user, agency, membership }, memberships, platformAdmin] = await Promise.all([
+    getAgencyContext(slug),
+    getMyMemberships(),
+    isPlatformAdmin(),
+  ]);
+
+  const base = `/a/${agency.slug}`;
+  const items: NavItem[] = [
+    { href: base, label: "Home", exact: true },
+    { href: `${base}/learn`, label: "Learn" },
+    { href: `${base}/test`, label: "Test" },
+  ];
+  if (isStaffRole(membership.role)) {
+    items.push({ href: `${base}/review`, label: "Review" });
+    items.push({ href: `${base}/trainees`, label: "Trainees" });
+  }
+  if (membership.role === "admin") items.push({ href: `${base}/admin`, label: "Admin" });
+
+  const options = memberships
+    .filter((m) => m.agency.status === "active")
+    .map((m) => ({ slug: m.agency.slug, name: m.agency.name, roleLabel: ROLE_LABELS[m.role] }));
+  const current = { slug: agency.slug, name: agency.name, roleLabel: ROLE_LABELS[membership.role] };
+
+  return (
+    <div
+      style={agency.primary_color ? ({ "--primary": agency.primary_color } as React.CSSProperties) : undefined}
+    >
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <Link href={base} aria-label={`${agency.name} home`} className="shrink-0">
+          <Logo />
+        </Link>
+        <Separator orientation="vertical" className="h-5" />
+        <AgencySwitcher current={current} options={options.length ? options : [current]} />
+        {agency.is_demo && (
+          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
+            DEMO
+          </span>
+        )}
+        <NavLinks items={items} className="ml-2 hidden md:flex" />
+        <div className="flex-1" />
+        <UserMenu name={user.fullName} email={user.email} isPlatformAdmin={platformAdmin} />
+      </div>
+      <NavLinks items={items} className="border-t px-3 py-1 md:hidden" />
+    </div>
+  );
+}

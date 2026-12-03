@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Logo } from "@/components/brand/logo";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { requireUser } from "@/lib/auth/dal";
+import { SetPasswordForm } from "./set-password-form";
+
+export const metadata: Metadata = { title: "Set your password" };
+
+export default function SetPasswordPage() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-muted/40 px-4 py-12">
+      <Link href="/" aria-label="LETA home">
+        <Logo className="text-lg" />
+      </Link>
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle>Set your password</CardTitle>
+          <CardDescription>You&apos;ll use it with your email to sign in.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+            <FormWithUser />
+          </Suspense>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+async function FormWithUser() {
+  const user = await requireUser("/account/set-password");
+  return <SetPasswordForm fullName={user.fullName} />;
+}
