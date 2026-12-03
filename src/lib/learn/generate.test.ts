@@ -179,6 +179,11 @@ describe("building blocks from what the AI wrote", () => {
     expect(lessonProblems(content)).toEqual([]);
   });
 
+  it("tells the reviewer when a lesson has nothing to do in it", () => {
+    const { notes } = buildLesson({ gaps: [], blocks: [ai({ type: "text", text: "Read this." })] }, pack);
+    expect(notes).toEqual([expect.stringContaining("no exercise")]);
+  });
+
   it("keeps the finished blocks of a lesson that was cut off", () => {
     const done = ai({ type: "text", text: "Finished" });
     expect(finishedBlocks({ blocks: [done, { type: "text", title: "Half" }, { type: "fix_it" }] })).toEqual([done]);

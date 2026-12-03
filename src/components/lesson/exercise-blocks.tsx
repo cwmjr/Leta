@@ -213,6 +213,7 @@ function useDraft(storageKey: string | null, initial: string) {
 }
 
 function Feedback({ feedback, notice, labels }: { feedback: WritingFeedback; notice: string | null; labels: Record<string, string> }) {
+  const { slug } = useLesson();
   if (!feedback) return notice ? <p className="rounded-lg bg-muted p-3 text-sm">{notice}</p> : null;
   return (
     <div className="space-y-3" role="status">
@@ -238,7 +239,7 @@ function Feedback({ feedback, notice, labels }: { feedback: WritingFeedback; not
         <span className="font-medium">Work on next: </span>
         {feedback.next}
       </p>
-      <p className="text-xs text-muted-foreground">AI feedback can be wrong. If it doesn&apos;t seem right, ask your FTO.</p>
+      <p className="text-xs text-muted-foreground">AI feedback can be wrong.{slug && <> If it doesn&apos;t seem right, ask your FTO.</>}</p>
     </div>
   );
 }
@@ -263,7 +264,7 @@ export function WritingBlock({ block, saved, submit }: WritingProps) {
 
   return (
     <div className="space-y-4">
-      <LessonText text={block.instructions || (block.type === "fix_it" ? "This report has problems. Rewrite it so it meets your agency's standards." : "")} />
+      <LessonText text={block.instructions || (block.type === "fix_it" ? "This report has problems. Find them and write a corrected version." : "")} />
       <Facts text={block.facts} />
       {block.type === "fix_it" && (
         <section aria-label="Report to fix" className="rounded-lg border p-4">

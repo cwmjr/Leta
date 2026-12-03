@@ -243,7 +243,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
           <section aria-labelledby="notes-title" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
             <div className="flex items-center gap-2">
               <h3 id="notes-title" className="flex-1 font-medium">
-                From the AI writer, for you to check
+                Check these before publishing
               </h3>
               <Button
                 type="button"
@@ -485,7 +485,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               size="sm"
               disabled={pending || total > 0 || content.blocks.length === 0}
               onClick={() => {
-                if (notes.length && !window.confirm(`The AI writer left ${notes.length === 1 ? "a note" : `${notes.length} notes`} you haven't marked as read. Publish anyway?`)) return;
+                if (notes.length && !window.confirm(`There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} you haven't marked as read. Publish anyway?`)) return;
                 run("publish", async () => {
                   if (!(await save())) return;
                   const result = await actions.publish();

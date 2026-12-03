@@ -7,11 +7,11 @@ import type { SourceKind, TutorSource } from "@/lib/tutor/refs";
 
 const ICONS: Record<SourceKind, typeof ScaleIcon> = { law: ScaleIcon, case: GavelIcon, policy: FileTextIcon };
 
-const sourceHref = (slug: string, s: TutorSource) =>
-  !s.id ? null : s.kind === "law" ? `/a/${slug}/law/sections/${s.id}` : s.kind === "case" ? `/a/${slug}/law/cases/${s.id}` : null;
+const sourceHref = (slug: string | null, s: TutorSource) =>
+  !s.id || !slug ? null : s.kind === "law" ? `/a/${slug}/law/sections/${s.id}` : s.kind === "case" ? `/a/${slug}/law/cases/${s.id}` : null;
 
 /** The passages an answer or lesson cites, numbered like its citation chips. */
-export function SourceList({ slug, items, anchorFor }: { slug: string; items: { number: number; source: TutorSource }[]; anchorFor: (ref: string) => string }) {
+export function SourceList({ slug, items, anchorFor }: { slug: string | null; items: { number: number; source: TutorSource }[]; anchorFor: (ref: string) => string }) {
   return (
     <ol className="space-y-1.5">
       {items.map(({ number, source }) => {
@@ -27,7 +27,7 @@ export function SourceList({ slug, items, anchorFor }: { slug: string; items: { 
                   <span className="font-medium">{source.label}</span>
                   {source.title && <span className="text-muted-foreground"> · {source.title}</span>}
                 </span>
-                {!source.in_training && <Badge variant="secondary">Outside training set</Badge>}
+                {slug && !source.in_training && <Badge variant="secondary">Outside training set</Badge>}
               </summary>
               <div className="space-y-2 border-t px-3 py-2">
                 {source.warnings.map((w) => (

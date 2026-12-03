@@ -16,7 +16,8 @@ import { ProgressBar } from "./progress-bar";
 import { AuthorityBlock, ClipBlock, FormWalkthroughBlock, ProcedureBlock, WorkedExampleBlock } from "./reading-blocks";
 
 type Props = {
-  slug: string;
+  /** Null on a public link. */
+  slug: string | null;
   blocks: Block[];
   library: LessonLibrary;
   sources: TutorSource[];

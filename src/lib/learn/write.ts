@@ -55,6 +55,7 @@ ${RULES}
 - Follow the plan. Teach only this lesson's part; the module's other lessons cover theirs.
 - Start with what the trainee will be able to do and why it matters on a call, in two or three sentences. Skip any longer introduction, and don't end with a summary.
 - Teach one idea, then have them use it. Show a worked example before asking for writing. Finish with the trainee doing the thing the lesson is about.
+- Every lesson has at least one exercise (knowledge_check, practice, fix_it or form_practice), and usually two, whether or not the plan mentions them.
 - Use 6 to 10 blocks, for 15 to 25 minutes of work. Keep a text block under 250 words.
 - text: short paragraphs, lists when order or number matters. Use ### for a heading inside a block. A Mermaid diagram in a \`\`\`mermaid block helps when a decision branches; keep it under 12 boxes, with short labels in quotes.
 - authority: shows a statute or case with its elements. Use it for the law the lesson turns on instead of retyping the law in a text block.
@@ -70,7 +71,7 @@ Every block has the same fields. Use the ones listed for its type and leave the 
 ${Object.entries(BLOCK_FIELDS).map(([type, fields]) => `- ${type}: ${fields}`).join("\n")}
 
 # Voice
-Talk to the trainee as "you". Plain words, short sentences, no slang, no filler, no praise.`;
+Talk to the trainee as "you". Plain words, short sentences, American spelling, no slang, no filler, no praise.`;
 
 const PLANNER = `You plan training modules for new police officers on their department's training platform. You get what the training staff want, and what's in the department's library. Plan a module of lessons that another writer will write from your briefs.
 

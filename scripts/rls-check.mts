@@ -502,6 +502,29 @@ console.log("Learn (phase 4)");
   }
 }
 
+console.log("Public links (phase 5)");
+{
+  const tag = `rls-${Date.now()}`;
+  const [a, t, p] = [await as("alpha_admin"), await as("alpha_trainee1"), await as("platform_admin")];
+  const anon = createClient(url, key, { auth: { persistSession: false } });
+  const mod = await a.from("modules").insert({ agency_id: ALPHA, title: `Share ${tag}` }).select("id").single();
+  const link = { agency_id: ALPHA, target: "module", module_id: mod.data?.id };
+  check("agency admin can't make a public link", Boolean((await a.from("public_share_links").insert(link)).error));
+  const byPlatform = await p.from("public_share_links").insert(link);
+  check("platform admin can't make one for a customer agency", Boolean(byPlatform.error?.message.includes("demo agency")), byPlatform.error?.message ?? "it was allowed");
+  check("nobody can choose a link's address", Boolean((await p.from("public_share_links").insert({ ...link, token: "x".repeat(43) })).error));
+  check("agency admin can't see public links", (await count(a.from("public_share_links").select("id"))) === 0 && (await count(a.rpc("share_links_overview"))) === 0);
+  check("trainee can't list or read demo modules", (await count(t.rpc("list_demo_modules"))) === 0 && !(await t.rpc("get_demo_module", { p_module_id: mod.data?.id })).data);
+  check("a customer agency's module can't be read as a demo", !(await a.rpc("get_demo_module", { p_module_id: mod.data?.id })).data);
+  const nothing = await anon.rpc("get_shared_content", { p_token: "x".repeat(43) });
+  check("a made-up link opens nothing", !nothing.error && nothing.data === null, nothing.error?.message);
+  check("visitors can't read links or what others did", Boolean((await anon.from("public_share_links").select("id")).error) && Boolean((await anon.from("public_share_events").select("id")).error));
+  check("visitors can't read lessons or answers", Boolean((await anon.from("lesson_versions").select("id")).error) && Boolean((await anon.from("lesson_keys").select("version_id")).error));
+  const event = { p_token: "x".repeat(43), p_lesson_id: null, p_kind: "view", p_visitor_hash: "x".repeat(32), p_network_hash: "x".repeat(32) };
+  check("only the server records visits", Boolean((await anon.rpc("record_share_event", event)).error) && Boolean((await p.rpc("record_share_event", event)).error));
+  if (mod.data) await a.from("modules").delete().eq("id", mod.data.id);
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });

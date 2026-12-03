@@ -11,7 +11,23 @@ import { COACH_DAILY_LIMIT } from "./limits";
 import type { WritingFeedback } from "./types";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
-type Coaching = { supabase: Db; agency: Agency; userId: string };
+export type Coaching = {
+  supabase: Db;
+  agency: Agency;
+  /** Null for a visitor on a public link. */
+  userId: string | null;
+  /** How the spending is labeled. */
+  feature?: string;
+  /** Asked just before each paid request. Says why not, or null to go ahead. */
+  mayAsk?: () => Promise<string | null>;
+};
+
+/** The limit for people who are signed in. */
+async function memberLimit(userId: string | null): Promise<string | null> {
+  if (!userId) return "AI feedback isn't available here, so compare your answer with the model answer.";
+  if ((await usesInPastDay(userId, "lesson_feedback")) < COACH_DAILY_LIMIT) return null;
+  return `You've had feedback ${COACH_DAILY_LIMIT} times in the past 24 hours, which is the limit. Compare your answer with the model answer for now.`;
+}
 
 /** Thrown when feedback can't be given, with a message for the trainee. */
 export class CoachUnavailable extends Error {
@@ -37,9 +53,9 @@ const inTag = (tag: string, text: string) => `<${tag}>\n${text.replaceAll(`</${t
 
 async function run<T extends z.ZodType>(c: Coaching, opts: { system: string; prompt: string; schema: T }): Promise<z.infer<T>> {
   if (!isAiConfigured()) throw new CoachUnavailable("AI feedback isn't connected, so compare your answer with the model answer yourself.");
-  if ((await usesInPastDay(c.userId, "lesson_feedback")) >= COACH_DAILY_LIMIT) {
-    throw new CoachUnavailable(`You've had feedback ${COACH_DAILY_LIMIT} times in the past 24 hours, which is the limit. Compare your answer with the model answer for now.`);
-  }
+  const refusal = c.mayAsk ? await c.mayAsk() : await memberLimit(c.userId);
+  if (refusal) throw new CoachUnavailable(refusal);
+  const feature = c.feature ?? "lesson_feedback";
   try {
     await assertWithinBudget(c.agency, estimateCostUsd(MODELS.coach, { inputTokens: roughTokens(opts.prompt) + 1_000, outputTokens: 1_500 }));
     const result = await generateText({
@@ -48,12 +64,12 @@ async function run<T extends z.ZodType>(c: Coaching, opts: { system: string; pro
       output: Output.object({ schema: opts.schema }),
       prompt: opts.prompt,
       maxOutputTokens: 5_000,
-      providerOptions: gatewayOptions({ userId: c.userId, agencyId: c.agency.id, feature: "lesson_feedback" }),
+      providerOptions: gatewayOptions({ userId: c.userId, agencyId: c.agency.id, feature }),
     });
     await recordUsage({
       agencyId: c.agency.id,
       userId: c.userId,
-      feature: "lesson_feedback",
+      feature,
       model: MODELS.coach,
       inputTokens: result.usage.inputTokens,
       outputTokens: result.usage.outputTokens,
@@ -63,7 +79,7 @@ async function run<T extends z.ZodType>(c: Coaching, opts: { system: string; pro
     });
     return result.output as z.infer<T>;
   } catch (error) {
-    if (error instanceof AiBudgetError) throw new CoachUnavailable("Your agency has used its AI budget for this month, so compare your answer with the model answer yourself.");
+    if (error instanceof AiBudgetError) throw new CoachUnavailable(c.userId ? "Your agency has used its AI budget for this month, so compare your answer with the model answer yourself." : "AI feedback has run out for this month, so compare your answer with the model answer.");
     if (error instanceof AiNotConfiguredError) throw new CoachUnavailable(error.message);
     aiErrorMessage(error); // logs the details
     throw new CoachUnavailable("AI feedback didn't work this time. Compare your answer with the model answer, or hand it in again.");

@@ -5,16 +5,18 @@ import { caseCitation, type CaseTreatment, type LawDegree, type LawElement } fro
 import { createClient } from "@/lib/supabase/server";
 import type { TutorSource } from "@/lib/tutor/refs";
 import type { Block } from "./blocks";
+import type { Db } from "@/lib/law/owner";
 import { SOURCE_CHANGED, type LessonLibrary, type LessonSource } from "./types";
 
 const unique = (ids: (string | null | undefined)[]) => [...new Set(ids.filter((x): x is string => !!x && /^[0-9a-f-]{36}$/i.test(x)))];
 
 /**
  * Loads the statutes, cases, forms and procedures a lesson's blocks show. Runs as the member, so
- * row-level security applies, and keeps to this agency's library.
+ * row-level security applies, and keeps to this agency's library. For a public link, `db` is the server's
+ * own client, and the blocks must come from get_shared_content.
  */
-export async function loadLessonLibrary(agencyId: string, blocks: Block[]): Promise<LessonLibrary> {
-  const supabase = await createClient();
+export async function loadLessonLibrary(agencyId: string, blocks: Block[], db?: Db): Promise<LessonLibrary> {
+  const supabase = db ?? (await createClient());
   const lawIds = unique(blocks.map((b) => (b.type === "authority" && b.kind === "law" ? b.sourceId : null)));
   const caseIds = unique(blocks.map((b) => (b.type === "authority" && b.kind === "case" ? b.sourceId : null)));
   const versionIds = unique(blocks.map((b) => (b.type === "form_walkthrough" || b.type === "form_practice" ? b.formVersionId : null)));
@@ -96,7 +98,7 @@ export async function loadLessonLibrary(agencyId: string, blocks: Block[]): Prom
         versionId: v.id,
         formId: v.form_id,
         name: v.form?.name ?? "Form",
-        pages: (await signPages(v.pages)).map(({ url, width, height }) => ({ url, width, height })),
+        pages: (await signPages(v.pages, undefined, supabase)).map(({ url, width, height }) => ({ url, width, height })),
         fields: ((fields.data ?? []) as unknown as FieldRow[])
           .filter((f) => f.form_version_id === v.id)
           .map((f) => ({ ...f, font_size: f.font_size === null ? null : Number(f.font_size), points: Number(f.points) })),
@@ -108,8 +110,10 @@ export async function loadLessonLibrary(agencyId: string, blocks: Block[]): Prom
 }
 
 /** A lesson's recorded sources in the form citation chips and source cards use. */
-export async function citableSources(agencyId: string, sources: LessonSource[]): Promise<TutorSource[]> {
-  const supabase = await createClient();
+export type CitedSource = Pick<LessonSource, "kind" | "ref" | "label" | "excerpt" | "law_section_id" | "case_id" | "body_hash">;
+
+export async function citableSources(agencyId: string, sources: CitedSource[], db?: Db): Promise<TutorSource[]> {
+  const supabase = db ?? (await createClient());
   const lawIds = unique(sources.map((s) => s.law_section_id));
   const caseIds = unique(sources.map((s) => s.case_id));
   const none = { data: [] as never[] };

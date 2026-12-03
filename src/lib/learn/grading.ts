@@ -2,20 +2,15 @@ import "server-only";
 import { z } from "zod";
 import { gradeField, totalGrades, type FieldGrade } from "@/lib/forms/grade-field";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { createClient } from "@/lib/supabase/server";
-import type { Agency } from "@/lib/types";
 import { isInteractive, requiredBlocks, type Block, type LessonKeys } from "./blocks";
-import { CoachUnavailable, coachFormText, coachWriting } from "./coach";
+import { CoachUnavailable, coachFormText, coachWriting, type Coaching } from "./coach";
 import { gradeKnowledge } from "./grade";
 import { MAX_WRITING_CHARS } from "./limits";
 import type { AttemptResult, LessonForm, LessonVersion, WritingFeedback } from "./types";
 
-// Checks what a member hands in against the lesson's answers, which only the server can read, and
-// records the result. Callers must first have loaded the version as the member (so row-level security
-// has confirmed they may see it) and pass that version in.
-
-type Db = Awaited<ReturnType<typeof createClient>>;
-type Member = { supabase: Db; agency: Agency; userId: string };
+// Checks what someone hands in against the lesson's answers, which only the server can read, and records
+// the result. Callers must first have made sure they may see the version: by loading it as the member, so
+// row-level security decides, or through get_shared_content for a public link. They pass that version in.
 
 /** A problem with what was handed in, with a message for the member. */
 export class AttemptError extends Error {
@@ -55,7 +50,7 @@ async function withFeedback(get: () => Promise<NonNullable<WritingFeedback>>): P
 
 const points = (feedback: WritingFeedback) => (feedback?.items ?? []).reduce((n, i) => n + (i.met === "yes" ? 1 : i.met === "partly" ? 0.5 : 0), 0);
 
-async function grade(member: Member, block: Block, keys: LessonKeys, form: LessonForm | undefined, input: unknown): Promise<Graded> {
+async function grade(learner: Coaching, block: Block, keys: LessonKeys, form: LessonForm | undefined, input: unknown): Promise<Graded> {
   const key = keys[block.id];
   switch (block.type) {
     case "knowledge_check": {
@@ -69,7 +64,7 @@ async function grade(member: Member, block: Block, keys: LessonKeys, form: Lesso
       if (key?.type !== "practice") throw new AttemptError("This exercise isn't finished yet.");
       const criteria = key.criteria.filter((c) => c.text.trim());
       const { feedback, notice } = await withFeedback(() =>
-        coachWriting(member, { title: block.title, instructions: block.instructions, facts: block.facts, criteria, modelAnswer: key.modelAnswer, answer: response.text }),
+        coachWriting(learner, { title: block.title, instructions: block.instructions, facts: block.facts, criteria, modelAnswer: key.modelAnswer, answer: response.text }),
       );
       return { response, result: { type: "practice", feedback, notice, key }, score: points(feedback), max: feedback?.items.length ?? 0, passed: true };
     }
@@ -77,7 +72,7 @@ async function grade(member: Member, block: Block, keys: LessonKeys, form: Lesso
       const response = read(responses.fix_it, input);
       if (key?.type !== "fix_it") throw new AttemptError("This exercise isn't finished yet.");
       const { feedback, notice } = await withFeedback(() =>
-        coachWriting(member, {
+        coachWriting(learner, {
           title: block.title,
           instructions: block.instructions || "Correct the problems in the report.",
           facts: block.facts,
@@ -102,7 +97,7 @@ async function grade(member: Member, block: Block, keys: LessonKeys, form: Lesso
       let notice: string | null = null;
       if (toReview.length) {
         try {
-          const verdicts = await coachFormText(member, {
+          const verdicts = await coachFormText(learner, {
             form: form.name,
             facts: block.facts,
             fields: toReview.map((g) => ({
@@ -142,26 +137,27 @@ async function grade(member: Member, block: Block, keys: LessonKeys, form: Lesso
 }
 
 /**
- * Grades one block. A member's own work is recorded; staff trying out a lesson in the studio isn't.
+ * Grades one block. A member's own work is recorded under `recordFor`; staff trying out a lesson in the
+ * studio and visitors on a public link aren't.
  * The answers only leave the server as part of the result, after something has been handed in.
  */
 export async function submitAttempt(
-  member: Member,
-  version: LessonVersion,
+  learner: Coaching,
+  version: Pick<LessonVersion, "id" | "lesson_id" | "blocks">,
   blockId: string,
   form: LessonForm | undefined,
   input: unknown,
-  { record }: { record: boolean },
+  { recordFor }: { recordFor: string | null },
 ): Promise<{ result: AttemptResult; passed: boolean }> {
   const block = version.blocks.find((b) => b.id === blockId);
   if (!block || !isInteractive(block.type)) throw new AttemptError("That exercise isn't in this lesson any more. Reload the page.");
-  const graded = await grade(member, block, await readKeys(member.agency.id, version.id), form, input);
-  if (record) {
+  const graded = await grade(learner, block, await readKeys(learner.agency.id, version.id), form, input);
+  if (recordFor) {
     const { error } = await createAdminClient()
       .from("lesson_attempts")
       .insert({
-        agency_id: member.agency.id,
-        user_id: member.userId,
+        agency_id: learner.agency.id,
+        user_id: recordFor,
         lesson_id: version.lesson_id,
         version_id: version.id,
         block_id: block.id,
@@ -178,14 +174,14 @@ export async function submitAttempt(
 }
 
 /** Marks a lesson finished once every exercise in its published version has been passed. */
-export async function completeLesson(member: Member, version: LessonVersion, passed: ReadonlySet<string>): Promise<void> {
+export async function completeLesson(member: { agencyId: string; userId: string }, version: LessonVersion, passed: ReadonlySet<string>): Promise<void> {
   if (version.status !== "published") throw new AttemptError("Only a published lesson can be finished.");
   const left = requiredBlocks(version.blocks).filter((b) => !passed.has(b.id));
   if (left.length) throw new AttemptError(`There ${left.length === 1 ? "is 1 exercise" : `are ${left.length} exercises`} left to do.`);
   const { error } = await createAdminClient()
     .from("lesson_progress")
     .upsert(
-      { agency_id: member.agency.id, user_id: member.userId, lesson_id: version.lesson_id, version_id: version.id },
+      { agency_id: member.agencyId, user_id: member.userId, lesson_id: version.lesson_id, version_id: version.id },
       { onConflict: "user_id,lesson_id", ignoreDuplicates: true },
     );
   if (error) throw new Error(`Couldn't save progress: ${error.message}`);

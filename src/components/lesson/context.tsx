@@ -6,7 +6,8 @@ import type { LessonLibrary } from "@/lib/learn/types";
 import type { TutorSource } from "@/lib/tutor/refs";
 
 type LessonContextValue = {
-  slug: string;
+  /** The agency's address, for links into it. Null on a public link, which leads nowhere else. */
+  slug: string | null;
   library: LessonLibrary;
   sources: ReadonlyMap<string, TutorSource>;
   /** Refs in the order they're numbered across the whole lesson. */

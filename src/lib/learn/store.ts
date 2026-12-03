@@ -233,6 +233,16 @@ export async function versionBlocks(agencyId: string, versionIds: string[]): Pro
   return new Map(((data ?? []) as { id: string; blocks: Block[] }[]).map((v) => [v.id, v.blocks]));
 }
 
+export type DemoModuleSummary = { id: string; title: string; description: string; lessons: number };
+
+/** The demo agency's published modules, which staff of any agency can copy. */
+export async function listDemoModules(): Promise<DemoModuleSummary[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_demo_modules");
+  if (error) console.error("Couldn't list the demo modules", error.message);
+  return (data ?? []) as DemoModuleSummary[];
+}
+
 export type CategoryName = { id: string; name: string };
 
 /** The agency's categories in their own order. */

@@ -16,10 +16,11 @@ import { LessonText, useLesson } from "./context";
 
 /** Shown when something a lesson uses has since been removed from the library. */
 export function Unavailable({ what }: { what: string }) {
+  const { slug } = useLesson();
   return (
     <p className="flex items-start gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
       <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {what} isn&apos;t in your agency&apos;s library any more.
+      {what} isn&apos;t {slug ? <>in your agency&apos;s library</> : "available"} any more.
     </p>
   );
 }
@@ -35,6 +36,12 @@ export function Facts({ text }: { text: string }) {
   );
 }
 
+const OpenLink = ({ href }: { href: string }) => (
+  <Link href={href} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
+    Open <ExternalLinkIcon className="size-3" aria-hidden />
+  </Link>
+);
+
 export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
   const { slug, library } = useLesson();
   if (block.kind === "law") {
@@ -49,9 +56,7 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
               {law.citation} {law.heading}
             </h4>
             {law.removed && <Badge variant="destructive">No longer in the code</Badge>}
-            <Link href={`/a/${slug}/law/sections/${law.id}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
-              Open <ExternalLinkIcon className="size-3" aria-hidden />
-            </Link>
+            {slug && <OpenLink href={`/a/${slug}/law/sections/${law.id}`} />}
           </div>
           {law.elements.length > 0 && (
             <div className="space-y-2">
@@ -90,9 +95,7 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
             {c.name} <span className="text-sm font-normal text-muted-foreground">{[c.citation, c.court].filter(Boolean).join(" · ")}</span>
           </h4>
           <TreatmentBadge treatment={c.treatment} />
-          <Link href={`/a/${slug}/law/cases/${c.id}`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline">
-            Open <ExternalLinkIcon className="size-3" aria-hidden />
-          </Link>
+          {slug && <OpenLink href={`/a/${slug}/law/cases/${c.id}`} />}
         </div>
         {c.treatmentNote && <p className="text-sm">{c.treatmentNote}</p>}
         {c.verified ? (
@@ -106,7 +109,7 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
             )}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Its brief hasn&apos;t been verified yet. Open the case to read the opinion.</p>
+          <p className="text-sm text-muted-foreground">Its brief hasn&apos;t been verified yet.{slug && " Open the case to read the opinion."}</p>
         )}
       </div>
     </div>

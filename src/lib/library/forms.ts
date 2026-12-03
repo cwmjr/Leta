@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import type { DepartmentForm, FormField, FormPage, FormVersion } from "./types";
 import { LIBRARY_BUCKET } from "./storage";
 
+type Db = Pick<Awaited<ReturnType<typeof createClient>>, "storage">;
+
 const FORM_COLUMNS = "id, agency_id, name, code, description, policy_document_id, current_version_id, archived_at, created_at";
 const VERSION_COLUMNS =
   "id, agency_id, form_id, version_no, status, source_path, source_kind, source_file_name, pages, render_dpi, layout_source, published_at, created_at, updated_at";
@@ -59,8 +61,8 @@ export async function getVersionWithFields(agencyId: string, formId: string, ver
 
 export type SignedPage = FormPage & { url: string };
 
-export async function signPages(pages: FormPage[], expiresIn = 60 * 60): Promise<SignedPage[]> {
-  const supabase = await createClient();
+export async function signPages(pages: FormPage[], expiresIn = 60 * 60, db?: Db): Promise<SignedPage[]> {
+  const supabase = db ?? (await createClient());
   const { data } = await supabase.storage.from(LIBRARY_BUCKET).createSignedUrls(
     pages.map((p) => p.path),
     expiresIn,

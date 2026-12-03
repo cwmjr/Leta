@@ -8,6 +8,7 @@ import { aiErrorMessage } from "@/lib/ai/gateway";
 import { recordAudit } from "@/lib/audit";
 import { BLOCK_LABELS, lessonContentSchema, lessonProblems, tidyContent, type Block, type BlockKey, type LessonContent } from "@/lib/learn/blocks";
 import { libraryProblems } from "@/lib/learn/check";
+import { adaptLesson, type DemoLesson, type DemoModule } from "@/lib/learn/copy";
 import { MAX_INSTRUCTION_CHARS, MAX_INTENT_CHARS } from "@/lib/learn/generate";
 import { AttemptError, submitAttempt } from "@/lib/learn/grading";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
@@ -15,10 +16,11 @@ import { lessonSources } from "@/lib/learn/sources";
 import { getLesson, getModule, getStaffKeys, getVersion, isUuid, lessonObjectives, listLessons, listSources, mayPublish } from "@/lib/learn/store";
 import type { LessonForm, ModuleStatus } from "@/lib/learn/types";
 import { LessonWriterError, planModule, rewriteBlock, writeLesson, type LessonPlan } from "@/lib/learn/write";
+import { mapLimit } from "@/lib/map-limit";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import { findLaw, findPolicy } from "@/lib/tutor/find";
-import type { TutorSource } from "@/lib/tutor/refs";
+import { makeRef, type TutorSource } from "@/lib/tutor/refs";
 import type { ActionState, MemberRole } from "@/lib/types";
 import { dbErrorMessage, invalid } from "@/lib/validation";
 
@@ -342,7 +344,7 @@ export async function previewBlock(slug: string, versionId: string, blockId: str
     if (!version) throw new AttemptError("This draft isn't there any more. Reload the page.");
     const block = version.blocks.find((b) => b.id === blockId);
     const form = block?.type === "form_practice" ? (await loadLessonLibrary(agency.id, [block])).forms[block.formVersionId] : undefined;
-    return { ok: true, ...(await submitAttempt({ supabase: await createClient(), agency, userId: user.id }, version, blockId, form, input, { record: false })) };
+    return { ok: true, ...(await submitAttempt({ supabase: await createClient(), agency, userId: user.id }, version, blockId, form, input, { recordFor: null })) };
   } catch (error) {
     if (error instanceof AttemptError) return { ok: false, message: error.message };
     console.error("Preview failed", error);
@@ -381,6 +383,16 @@ export async function loadForm(slug: string, formId: string): Promise<LessonForm
 // ---------------------------------------------------------------------------------------------
 const writerMessage = (error: unknown) => (error instanceof LessonWriterError ? error.message : aiErrorMessage(error, "The AI couldn't finish that. Try again."));
 
+/** A module name nobody in the agency has used, and the place after its last module. */
+async function freeTitle(agencyId: string, wanted: string): Promise<{ title: string; position: number }> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("modules").select("title").eq("agency_id", agencyId).limit(1000);
+  const taken = new Set((data ?? []).map((m) => m.title.toLowerCase()));
+  let title = wanted;
+  for (let n = 2; taken.has(title.toLowerCase()); n++) title = `${wanted.slice(0, 150)} (${n})`;
+  return { title, position: taken.size };
+}
+
 export type PlanState = ActionState & { moduleId?: string; lessons?: number; gaps?: string[] };
 
 /** Plans a module with AI and creates it as a draft: lessons with a written plan each, and no content yet. */
@@ -398,13 +410,10 @@ export async function planModuleWithAi(slug: string, input: { intent: string; ca
     return { ok: false, message: writerMessage(error) };
   }
 
-  const { data: existing } = await supabase.from("modules").select("title").eq("agency_id", agency.id).limit(1000);
-  const taken = new Set((existing ?? []).map((m) => m.title.toLowerCase()));
-  let title = plan.title;
-  for (let n = 2; taken.has(title.toLowerCase()); n++) title = `${plan.title.slice(0, 150)} (${n})`;
+  const { title, position } = await freeTitle(agency.id, plan.title);
   const { data: created, error } = await supabase
     .from("modules")
-    .insert({ agency_id: agency.id, title, description: plan.description, category_id: plan.categoryId, sort_order: taken.size, ai_generated: true, created_by: user.id })
+    .insert({ agency_id: agency.id, title, description: plan.description, category_id: plan.categoryId, sort_order: position, ai_generated: true, created_by: user.id })
     .select("id")
     .single();
   if (error || !created) return { ok: false, message: dbErrorMessage(error, "The plan was made, but it couldn't be saved.") };
@@ -480,6 +489,67 @@ export async function rewriteBlockWithAi(slug: string, lessonId: string, input: 
   } catch (error) {
     return { ok: false, message: writerMessage(error) };
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Demo modules
+// ---------------------------------------------------------------------------------------------
+/** Refs of the shared or own law and cases in these blocks that this agency can use: its state's and federal. */
+async function usableLaw(agency: { id: string; state: string | null }, lessons: DemoLesson[]): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { sources } = await lessonSources(supabase, agency.id, lessons.flatMap((l) => l.blocks), []);
+  const laws = sources.flatMap((s) => s.law_section_id ?? []);
+  const cases = sources.flatMap((s) => s.case_id ?? []);
+  const places = ["US", ...(agency.state ? [agency.state] : [])];
+  const [{ data: sections }, { data: opinions }] = await Promise.all([
+    laws.length ? supabase.from("law_sections").select("id, source:law_sources!inner(jurisdiction)").in("id", laws).is("removed_at", null).in("source.jurisdiction", places) : { data: [] },
+    cases.length ? supabase.from("case_law").select("id").in("id", cases).in("jurisdiction", places) : { data: [] },
+  ]);
+  return new Set([...(sections ?? []).map((s) => makeRef("law", s.id)), ...(opinions ?? []).map((c) => makeRef("case", c.id))]);
+}
+
+/** Copies one of the demo agency's published modules into this agency as drafts to adapt. */
+export async function copyDemoModule(slug: string, demoModuleId: string): Promise<ActionState> {
+  const { agency, user } = await requireMembership(slug, STAFF);
+  if (agency.is_demo || !isUuid(demoModuleId)) return { ok: false, message: "Reload the page and try again." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_demo_module", { p_module_id: demoModuleId });
+  const demo = data as DemoModule | null;
+  if (error || !demo?.lessons?.length) return { ok: false, message: "That demo module isn't available any more." };
+
+  const usable = await usableLaw(agency, demo.lessons);
+  const { title, position } = await freeTitle(agency.id, demo.title);
+  const { data: created, error: moduleError } = await supabase
+    .from("modules")
+    .insert({ agency_id: agency.id, title, description: demo.description, sort_order: position, ai_generated: demo.lessons.some((l) => l.ai_generated), created_by: user.id })
+    .select("id")
+    .single();
+  if (moduleError || !created) return { ok: false, message: dbErrorMessage(moduleError, "Couldn't copy the module.") };
+
+  const { data: lessons, error: lessonError } = await supabase
+    .from("lessons")
+    .insert(demo.lessons.map((l, i) => ({ agency_id: agency.id, module_id: created.id, title: l.title, summary: l.summary, brief: l.brief, sort_order: i, created_by: user.id })))
+    .select("id, sort_order");
+  const problems = lessonError
+    ? [lessonError.message]
+    : (
+        await mapLimit(lessons ?? [], 4, async (row) => {
+          const lesson = demo.lessons[row.sort_order];
+          const { data: versionId, error: draftError } = await supabase.rpc("create_lesson_draft", { p_lesson_id: row.id });
+          if (draftError) return draftError.message;
+          const { content, notes } = adaptLesson(lesson, usable);
+          const saved = await storeDraft(slug, versionId as string, content, { fromAi: lesson.ai_generated, notes });
+          return saved.ok ? null : (saved.message ?? "not saved");
+        })
+      ).filter((m) => m !== null);
+  if (problems.length) {
+    console.error("Copying a demo module failed", problems);
+    await supabase.from("modules").delete().eq("id", created.id).eq("agency_id", agency.id);
+    return { ok: false, message: "The module couldn't be copied. Try again." };
+  }
+  await recordAudit({ agencyId: agency.id, actorId: user.id, action: "module.copied_from_demo", targetType: "module", targetId: created.id, details: { title, demo_module_id: demoModuleId } });
+  refresh(slug);
+  redirect(`/a/${slug}/studio/modules/${created.id}`);
 }
 
 export async function clearReviewNotes(slug: string, versionId: string): Promise<ActionState> {

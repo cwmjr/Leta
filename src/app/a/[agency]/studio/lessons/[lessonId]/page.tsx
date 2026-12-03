@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { SharePanel } from "@/components/share/share-panel";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { listTrainingCases, listTrainingStatutes } from "@/lib/law/training";
 import { caseCitation } from "@/lib/law/types";
@@ -136,6 +137,7 @@ async function Content({ params }: Pick<Props, "params">) {
             </div>
           )}
         </section>
+        <SharePanel agency={agency} target="lesson" targetId={lesson.id} published={isLive && !lesson.archived_at && learnModule.status === "published"} />
         {(canPublish || !isLive) && (
           <section className="flex flex-wrap gap-2 border-t pt-6" aria-label="Archive or delete">
             {lesson.archived_at ? (

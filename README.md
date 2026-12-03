@@ -20,7 +20,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 2b | AI: field detection on scanned and flat forms, document indexing and search (keywords and meaning), AI setup (proposed categories, events, objectives, procedures, policy rules and field guidance, each accepted by an admin), per-agency AI budgets | Built; schema live; RLS checks pass; tried live through AI Gateway. Report templates and rubrics move to phase 6 |
 | 3 | Legal library and tutor: shared and private statutes and cases, each agency's training set (browse, paste citations, AI suggestions), AI-drafted elements and case briefs that an admin verifies, and a tutor that answers from those sources and cites them | Built; schema live; RLS checks pass; tried end to end with a fictional code, ordinances and case. CourtListener import is untried (it needs a token) |
 | 4 | Learn: modules and lessons built from ten kinds of blocks, a studio where AI plans and writes them from the agency's own library, form walkthroughs and practice on the real form, feedback on writing, prerequisites and progress | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee |
-| 5–9 | Demo org & public links, Test, review, audit, dashboards | Planned |
+| 5 | Demo agency: public links to its lessons and modules, limits and bot checks for visitors, link stats, and copying a demo module into an agency | Built; schema live; RLS checks pass; tried end to end signed out. BotID is untried (it only runs on Vercel) |
+| 6–9 | Test, review, audit, dashboards | Planned |
 
 ## Stack
 
@@ -125,8 +126,8 @@ render worker can crash.
 - Server code always goes through `requireMembership(slug, roles)` (`src/lib/tenant/guards.ts`)
   and uses the signed-in user's Supabase client, so the database checks permissions a second time.
   The secret-key client (`src/lib/supabase/admin.ts`) is only for auth-admin calls (invites),
-  writing audit and usage rows, and checking lesson exercises: trainees can't read the answers or
-  write their own results, so the server does both.
+  writing audit and usage rows, checking lesson exercises (trainees can't read the answers or write their
+  own results, so the server does both), and showing the demo agency's library on public links.
 - Platform admins see agency names, admins and counts, never trainees or training content. An
   agency admin can grant time-limited support access (enforced in RLS; UI comes in a later phase).
 - Each agency keeps at least one enabled admin (database trigger). Only a platform admin can change
@@ -174,6 +175,27 @@ render worker can crash.
   work with the model answer instead.
 - **When the law changes,** lessons that cite the old text say so, and the studio asks for them to be
   checked. Removing a statute or case from the training set lists the published lessons that rely on it.
+
+## Demo agency and public links
+
+- **One demo agency.** A platform admin creates it on the Agencies page (tick "demo agency") and becomes its
+  admin. It's an ordinary agency with made-up policy and forms, built with the same studio.
+- **Public links.** On a published module or lesson there, platform admins get **Share publicly**. Anyone with
+  the link opens it at `/share/…` without signing in; search engines are told not to list it. Links can end on
+  a date and be turned off for good. **Platform admin → Public links** lists them all with their numbers.
+- **Only the demo agency.** A database trigger refuses a link for any other agency, for the server's secret key
+  too, and a link stops if its agency stops being the demo agency.
+- **What visitors can reach.** The `anon` role can't read any table and can call one function,
+  `get_shared_content(token)`, which returns published titles and blocks and never answers. The server checks
+  exercises and keeps none of what visitors write. Their progress is in their own browser.
+- **AI feedback** is off unless the link has it. Then it's limited for each visitor, each network and the whole
+  link per day (`record_share_event`), charged to the demo agency's AI budget, and refused when Vercel BotID
+  thinks the visitor is a bot. BotID only runs on Vercel; locally everyone counts as a person.
+- **Counting visitors** uses a random cookie and a hash of the network address that changes daily. Neither
+  identifies anyone.
+- **Copying.** Admins and FTOs of any agency can copy a published demo module into their studio as drafts.
+  References to the demo agency's documents, forms and procedures are taken out, and each lesson lists what to
+  put in their place.
 
 ## Cache Components
 

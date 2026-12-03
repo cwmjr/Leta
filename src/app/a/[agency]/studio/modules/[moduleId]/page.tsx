@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { SharePanel } from "@/components/share/share-panel";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { getModule, listCategoryNames, listDrafts, listLessons, listModules, listPrerequisites, mayPublish } from "@/lib/learn/store";
 import { MODULE_STATUS_LABELS } from "@/lib/learn/types";
@@ -112,6 +113,7 @@ async function Content({ params }: Pick<Props, "params">) {
             save={saveModule.bind(null, slug, learnModule.id)}
           />
         </section>
+        <SharePanel agency={agency} target="module" targetId={learnModule.id} published={published && anyLive} />
         {(canPublish || !published) && (
           <section className="flex flex-wrap gap-2 border-t pt-6" aria-label="Archive or delete">
             {learnModule.status === "archived" ? (

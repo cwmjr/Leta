@@ -38,7 +38,7 @@ export async function submitBlock(slug: string, versionId: string, blockId: stri
     const block = version.blocks.find((b) => b.id === blockId);
     const form = block?.type === "form_practice" ? (await loadLessonLibrary(ctx.agency.id, [block])).forms[block.formVersionId] : undefined;
     const member = { supabase: await createClient(), agency: ctx.agency, userId: ctx.user.id };
-    return { ok: true, ...(await submitAttempt(member, version, blockId, form, input, { record: true })) };
+    return { ok: true, ...(await submitAttempt(member, version, blockId, form, input, { recordFor: ctx.user.id })) };
   } catch (error) {
     return failure(error, "Your answer couldn't be checked.");
   }
@@ -49,7 +49,7 @@ export async function finishLesson(slug: string, versionId: string): Promise<Act
   try {
     const version = await openLesson(ctx, versionId);
     const { passed } = await lessonAttempts(ctx.agency.id, ctx.user.id, version.lesson_id);
-    await completeLesson({ supabase: await createClient(), agency: ctx.agency, userId: ctx.user.id }, version, passed);
+    await completeLesson({ agencyId: ctx.agency.id, userId: ctx.user.id }, version, passed);
   } catch (error) {
     return failure(error, "Your progress couldn't be saved.");
   }

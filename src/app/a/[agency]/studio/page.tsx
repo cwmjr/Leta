@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PencilRulerIcon } from "lucide-react";
+import { CopyIcon, PencilRulerIcon } from "lucide-react";
+import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
-import { listCategoryNames, listDrafts, listLessons, listModules } from "@/lib/learn/store";
+import { listCategoryNames, listDemoModules, listDrafts, listLessons, listModules } from "@/lib/learn/store";
 import { requireMembership } from "@/lib/tenant/guards";
-import { createModule, planModuleWithAi, reorderModules } from "./actions";
+import { copyDemoModule, createModule, planModuleWithAi, reorderModules } from "./actions";
 import { NewModuleDialog, PlanModuleForm } from "./module-forms";
 import { ModuleList, type ModuleRow } from "./module-list";
 
@@ -26,12 +27,13 @@ export default function StudioPage({ params }: PageProps<"/a/[agency]/studio">) 
 async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params">) {
   const { agency: slug } = await params;
   const { agency } = await requireMembership(slug, ["admin", "fto"]);
-  const [modules, lessons, drafts, categories, spent] = await Promise.all([
+  const [modules, lessons, drafts, categories, spent, demos] = await Promise.all([
     listModules(agency.id),
     listLessons(agency.id),
     listDrafts(agency.id),
     listCategoryNames(agency.id),
     getMonthSpend(agency.id),
+    agency.is_demo ? [] : listDemoModules(),
   ]);
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const rows = modules.map((m): ModuleRow => {
@@ -75,6 +77,33 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
               Modules
             </h2>
             <ModuleList slug={slug} modules={active} reorder={reorderModules.bind(null, slug)} />
+          </section>
+        )}
+        {demos.length > 0 && (
+          <section className="space-y-3" aria-labelledby="demos-title">
+            <div className="space-y-1">
+              <h2 id="demos-title" className="text-lg font-semibold">
+                Start from a demo module
+              </h2>
+              <p className="text-sm text-muted-foreground">Copies its lessons here as drafts. You swap in your own policy, forms and procedures before publishing.</p>
+            </div>
+            <ul className="divide-y rounded-xl border">
+              {demos.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <div className="min-w-60 flex-1">
+                    <p className="font-medium">{d.title}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {d.lessons} {Number(d.lessons) === 1 ? "lesson" : "lessons"}
+                      {d.description && `. ${d.description}`}
+                    </p>
+                  </div>
+                  <ConfirmActionButton label={`Copy ${d.title}`} action={copyDemoModule.bind(null, slug, d.id)}>
+                    <CopyIcon aria-hidden />
+                    Copy
+                  </ConfirmActionButton>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
         {archived.length > 0 && (

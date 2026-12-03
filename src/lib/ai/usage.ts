@@ -51,7 +51,8 @@ export async function usesInPastDay(userId: string, feature: string): Promise<nu
 
 type UsageInput = TokenCounts & {
   agencyId: string | null;
-  userId: string;
+  /** Null: a visitor on a public link. */
+  userId: string | null;
   feature: string;
   model: string;
   reportedCostUsd?: number | null;

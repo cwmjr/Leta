@@ -7,7 +7,7 @@ import { MODELS, estimateCostUsd } from "@/lib/ai/models";
 import { isBlank, normalizeText, parseDate, parseNumber, parseTime } from "@/lib/forms/grade-field";
 import type { FormField, ProcedureStep } from "@/lib/library/types";
 import { keepCitations, makeRef, parseRef, type TutorSource } from "@/lib/tutor/refs";
-import { newBlockId, tidyContent, type Block, type BlockKey, type BlockType, type FormFieldKey, type LessonContent, type LessonKeys } from "./blocks";
+import { newBlockId, requiredBlocks, tidyContent, type Block, type BlockKey, type BlockType, type FormFieldKey, type LessonContent, type LessonKeys } from "./blocks";
 
 export const MAX_INTENT_CHARS = 2_000;
 export const MAX_INSTRUCTION_CHARS = 1_000;
@@ -359,6 +359,7 @@ export function buildLesson(output: z.infer<typeof lessonOutputSchema>, pack: So
     blocks.push(built.block);
     if (built.key) keys[built.block.id] = built.key;
   }
+  if (blocks.length && !requiredBlocks(blocks).length) notes.push("This lesson has no exercise, so trainees would only read it. Add a knowledge check or some practice.");
   return { content: tidyContent({ blocks, keys }), notes: [...new Set(notes)].slice(0, 60) };
 }
 
