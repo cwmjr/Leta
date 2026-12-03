@@ -19,11 +19,17 @@ const agency = (k: string) => creds.agencies.find((a) => a.key === k)!.id;
 const ALPHA = agency("alpha");
 const BRAVO = agency("bravo");
 
+// Each account signs in once per run: Supabase limits how many sign-ins it takes in five minutes.
+const signedIn = new Map<string, SupabaseClient>();
+
 async function as(userKey: string): Promise<SupabaseClient> {
+  const existing = signedIn.get(userKey);
+  if (existing) return existing;
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const u = creds.users[userKey];
   const { error } = await client.auth.signInWithPassword({ email: u.email, password: u.password });
   if (error) throw new Error(`sign-in ${userKey}: ${error.message}`);
+  signedIn.set(userKey, client);
   return client;
 }
 
@@ -36,6 +42,13 @@ function check(name: string, ok: boolean, detail = "") {
   }
 }
 const count = async (q: PromiseLike<{ data: unknown[] | null }>) => ((await q).data ?? []).length;
+
+// Trying pages by hand can leave the platform admin in a test agency, which would rightly give it
+// access the checks below expect it not to have. Each agency's admin takes it out again.
+for (const [admin, agencyId] of [["alpha_admin", ALPHA], ["bravo_admin", BRAVO]]) {
+  const client = await as(admin);
+  await client.from("memberships").delete().eq("agency_id", agencyId).eq("user_id", creds.users.platform_admin.id);
+}
 
 console.log("Tenant isolation");
 {
@@ -289,6 +302,143 @@ console.log("AI library (phase 2b)");
 
   if (job.data) await a.from("generation_jobs").delete().eq("id", job.data.id);
   if (doc.data) await a.from("standards_documents").delete().eq("id", docId);
+}
+
+console.log("Legal library and tutor (phase 3)");
+{
+  const p = await as("platform_admin");
+  const a = await as("alpha_admin");
+  const b = await as("bravo_admin");
+  const f = await as("alpha_fto");
+  const t = await as("alpha_trainee1");
+  const tag = `rls-law-${Date.now()}`;
+  const embedding = JSON.stringify(Array.from({ length: 1536 }, (_, i) => (i === 1 ? 1 : 0)));
+  const newSource = (agencyId: string | null) => {
+    const id = crypto.randomUUID();
+    return {
+      id,
+      agency_id: agencyId,
+      title: `${agencyId ? "Own" : "Shared"} ${tag} ${id.slice(0, 4)}`,
+      level: "state",
+      jurisdiction: "UT",
+      storage_path: `${agencyId ?? "shared"}/law/${id}/check.txt`,
+      file_name: "check.txt",
+      mime_type: "text/plain",
+      size_bytes: 10,
+    };
+  };
+  const newSection = (sourceId: string, number: string) => ({
+    source_id: sourceId,
+    ordinal: 0,
+    number,
+    number_key: number,
+    citation: `Check § ${number}`,
+    heading: "Check",
+    body: `Assault check ${tag}`,
+    embedding,
+  });
+
+  const shared = await p.from("law_sources").insert(newSource(null)).select("id").single();
+  check("platform admin can add shared law", !shared.error, shared.error?.message);
+  check("agency admin can't add shared law", Boolean((await a.from("law_sources").insert(newSource(null))).error));
+  check("platform admin can't add to an agency's own law", Boolean((await p.from("law_sources").insert(newSource(ALPHA))).error));
+  const own = await a.from("law_sources").insert(newSource(ALPHA)).select("id").single();
+  check("agency admin can add private law", !own.error, own.error?.message);
+  const sharedId = shared.data?.id ?? "";
+  const ownId = own.data?.id ?? "";
+
+  const s = await p.from("law_sections").insert(newSection(sharedId, "90-9-901")).select("id, agency_id").single();
+  const o = await a.from("law_sections").insert(newSection(ownId, "90-9-902")).select("id, agency_id").single();
+  check("sections belong to their source's library", s.data?.agency_id === null && o.data?.agency_id === ALPHA, s.error?.message ?? o.error?.message);
+  const sharedSection = s.data?.id ?? "";
+  const ownSection = o.data?.id ?? "";
+  check(
+    "another agency can't add sections to private law",
+    Boolean((await b.from("law_sections").insert({ ...newSection(ownId, "90-9-903"), agency_id: BRAVO })).error),
+  );
+  check("every agency reads shared sections", (await count(b.from("law_sections").select("id").eq("id", sharedSection))) === 1);
+  check("another agency can't read private sections", (await count(b.from("law_sections").select("id").eq("id", ownSection))) === 0);
+  check("platform admin can't read private sections", (await count(p.from("law_sections").select("id").eq("id", ownSection))) === 0);
+
+  const train = (who: SupabaseClient, agencyId: string, sectionId: string) =>
+    who.from("agency_training_statutes").insert({ agency_id: agencyId, law_section_id: sectionId }).select("id").single();
+  check("agency admin can train on shared law", !(await train(a, ALPHA, sharedSection)).error);
+  check("FTO can't change the training set", Boolean((await train(f, ALPHA, ownSection)).error));
+  check("an agency can't train on another's private law", Boolean((await train(b, BRAVO, ownSection)).error));
+  check("another agency can't see the training set", (await count(b.from("agency_training_statutes").select("id").eq("agency_id", ALPHA))) === 0);
+  check("shared law in use can't be deleted", (await p.from("law_sources").delete().eq("id", sharedId)).error?.code === "23503");
+
+  const search = { p_agency_id: ALPHA, p_query: "assault check", p_query_embedding: embedding, p_match_count: 60 };
+  const mine = await t.rpc("match_law_sections", search);
+  const ids = ((mine.data ?? []) as { id: string }[]).map((r) => r.id);
+  check("training search finds trained sections only", !mine.error && ids.includes(sharedSection) && !ids.includes(ownSection), mine.error?.message);
+  const theirs = await b.rpc("match_law_sections", { ...search, p_training_only: false });
+  check("search returns nothing for another agency", !theirs.error && (theirs.data ?? []).length === 0, theirs.error?.message);
+
+  const note = `secret ${tag}`;
+  const { data: bodyRow } = await a.from("law_sections").select("body_hash").eq("id", sharedSection).single();
+  await a
+    .from("agency_training_statutes")
+    .update({
+      elements: [{ id: "1", text: "Check", quote: "Assault", quote_verified: true }],
+      note,
+      elements_status: "verified",
+      elements_origin: "manual",
+      elements_body_hash: bodyRow?.body_hash,
+      elements_verified_at: new Date().toISOString(),
+    })
+    .eq("agency_id", ALPHA)
+    .eq("law_section_id", sharedSection);
+  const offered = await b.rpc("verified_elements_elsewhere", { p_agency_id: BRAVO, p_law_section_id: sharedSection });
+  const offeredText = JSON.stringify(offered.data ?? null);
+  check(
+    "verified elements are offered to other agencies without saying whose they are",
+    !offered.error && offered.data?.length === 1 && !offeredText.includes(note) && !offeredText.includes(ALPHA),
+    offered.error?.message,
+  );
+  check(
+    "trainees can't ask for them",
+    Boolean((await t.rpc("verified_elements_elsewhere", { p_agency_id: ALPHA, p_law_section_id: sharedSection })).error),
+  );
+
+  const courtCase = await p.from("case_law").insert({ name: `Case ${tag}`, citation: tag, citation_key: tag, jurisdiction: "US" }).select("id").single();
+  check("platform admin can add a shared case", !courtCase.error, courtCase.error?.message);
+  check(
+    "agency admin can't change a shared case",
+    ((await a.from("case_law").update({ treatment: "good_law" }).eq("id", courtCase.data?.id ?? "").select("id")).data ?? []).length === 0,
+  );
+
+  const threadId = crypto.randomUUID();
+  const trainee = creds.users.alpha_trainee1.id;
+  const thread = await t.from("tutor_threads").insert({ id: threadId, agency_id: ALPHA, user_id: trainee, title: tag });
+  const message = { thread_id: threadId, agency_id: ALPHA, user_id: trainee, role: "user", parts: [{ type: "text", text: tag }] };
+  check("trainee can start a tutor conversation", !thread.error && !(await t.from("tutor_messages").insert(message)).error, thread.error?.message);
+  const others: [string, SupabaseClient][] = [["agency admin", a], ["FTO", f], ["platform admin", p]];
+  for (const [who, client] of others) {
+    check(`${who} can't read a trainee's tutor conversation`, (await count(client.from("tutor_messages").select("id").eq("thread_id", threadId))) === 0);
+  }
+  check("nobody else can write into it", Boolean((await a.from("tutor_messages").insert(message)).error));
+
+  const sharedPath = `shared/law/${tag}/check.txt`;
+  const file = () => new Blob(["rls check"], { type: "text/plain" });
+  const upload = await p.storage.from("library").upload(sharedPath, file(), { contentType: "text/plain" });
+  check("platform admin can upload to the shared folder", !upload.error, upload.error?.message);
+  check(
+    "agency admin can't upload there",
+    Boolean((await a.storage.from("library").upload(`shared/law/${tag}/a.txt`, file(), { contentType: "text/plain" })).error),
+  );
+  check(
+    "platform admin can't upload to an agency's folder",
+    Boolean((await p.storage.from("library").upload(`${ALPHA}/law/${tag}/p.txt`, file(), { contentType: "text/plain" })).error),
+  );
+
+  // Clean up.
+  await p.storage.from("library").remove([sharedPath]);
+  await t.from("tutor_threads").delete().eq("id", threadId);
+  await a.from("agency_training_statutes").delete().eq("agency_id", ALPHA).in("law_section_id", [sharedSection, ownSection].filter(Boolean));
+  if (courtCase.data) await p.from("case_law").delete().eq("id", courtCase.data.id);
+  if (shared.data) await p.from("law_sources").delete().eq("id", sharedId);
+  if (own.data) await a.from("law_sources").delete().eq("id", ownId);
 }
 
 console.log("Signed out");

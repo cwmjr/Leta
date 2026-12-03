@@ -20,7 +20,11 @@ export default function PlatformLayout({ children }: LayoutProps<"/platform">) {
           <Suspense fallback={null}>
             <NavLinks
               className="ml-2"
-              items={[{ href: "/platform", label: "Agencies", exact: true }]}
+              items={[
+                { href: "/platform", label: "Agencies", exact: true },
+                { href: "/platform/law", label: "Shared law" },
+                { href: "/platform/cases", label: "Shared cases" },
+              ]}
             />
           </Suspense>
           <div className="flex-1" />

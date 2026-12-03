@@ -50,6 +50,8 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
     { href: base, label: "Home", exact: true },
     { href: `${base}/learn`, label: "Learn" },
     { href: `${base}/test`, label: "Test" },
+    { href: `${base}/law`, label: "Law" },
+    { href: `${base}/tutor`, label: "Tutor" },
   ];
   if (isStaffRole(membership.role)) {
     items.push({ href: `${base}/review`, label: "Review" });

@@ -1,6 +1,7 @@
 import "server-only";
 import { generateText, Output } from "ai";
 import type { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { AiNotConfiguredError, gatewayOptions, isAiConfigured } from "@/lib/ai/gateway";
 import { finishJob, startJob } from "@/lib/ai/jobs";
 import { MODELS } from "@/lib/ai/models";
@@ -43,14 +44,16 @@ Rules for every proposal:
 async function loadContext(supabase: Db, agencyId: string, documentIds: string[]): Promise<LibraryContext> {
   const [docs, chunks, categories, events, objectives, procedures, rules, forms] = await Promise.all([
     supabase.from("standards_documents").select("id, title, ingest_status").eq("agency_id", agencyId).in("id", documentIds),
-    supabase
-      .from("standards_chunks")
-      .select("document_id, ordinal, content, page_from")
-      .eq("agency_id", agencyId)
-      .in("document_id", documentIds)
-      .order("document_id")
-      .order("ordinal")
-      .limit(20_000),
+    fetchAll<{ document_id: string; ordinal: number; content: string; page_from: number | null }>((from, to) =>
+      supabase
+        .from("standards_chunks")
+        .select("document_id, ordinal, content, page_from")
+        .eq("agency_id", agencyId)
+        .in("document_id", documentIds)
+        .order("document_id")
+        .order("ordinal")
+        .range(from, to),
+    ),
     supabase.from("categories").select("id, name").eq("agency_id", agencyId).is("archived_at", null),
     supabase.from("event_tags").select("id, key, label").eq("agency_id", agencyId),
     supabase.from("objectives").select("code, title").eq("agency_id", agencyId),
@@ -69,7 +72,7 @@ async function loadContext(supabase: Db, agencyId: string, documentIds: string[]
   // Rebuild each document's text from its sections, marking where pages start.
   const text = new Map<string, string[]>();
   const lastPage = new Map<string, number | null>();
-  for (const c of chunks.data ?? []) {
+  for (const c of chunks) {
     const parts = text.get(c.document_id) ?? [];
     if (c.page_from != null && c.page_from !== lastPage.get(c.document_id)) parts.push(`[page ${c.page_from}]`);
     lastPage.set(c.document_id, c.page_from);
@@ -144,7 +147,7 @@ export async function runLibraryProposals(
   try {
     const result = await generateText({
       model: MODELS.libraryProposals,
-      system: SYSTEM,
+      instructions: SYSTEM,
       output: Output.object({ schema: proposalOutputSchema }),
       prompt: `Agency: ${agency.name}\n\n${describeLibrary(ctx)}\n\nPropose the library setup these documents support.`,
       maxOutputTokens: 32_000,

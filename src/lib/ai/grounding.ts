@@ -15,23 +15,31 @@ export function normalizeForQuote(text: string): string {
 }
 
 const MIN_QUOTE_CHARS = 12;
+const ELLIPSIS = /\.\.\.|…/;
+const EDGE_PUNCTUATION = /^[\s"'.,;:]+|[\s"'.,;:]+$/g;
 
 /**
- * True when every part of the quote (split at "..." or "…") appears in the text, in order. Very
- * short quotes don't count as evidence.
+ * Prepares a text once and returns a check for quotes from it. A quote counts when every part of it
+ * (split at "..." or "…") appears in the text, in order. Quotes shorter than `minChars` don't count
+ * as evidence; a statute's can be one word ("knowingly").
  */
-export function quoteAppears(quote: string, text: string): boolean {
+export function quoteFinder(text: string, minChars = MIN_QUOTE_CHARS): (quote: string) => boolean {
   const haystack = normalizeForQuote(text);
-  const parts = normalizeForQuote(quote)
-    .split(/\.\.\.|…/)
-    .map((p) => p.replace(/^[\s"'.,;:]+|[\s"'.,;:]+$/g, ""))
-    .filter(Boolean);
-  if (parts.length === 0 || parts.join(" ").length < MIN_QUOTE_CHARS) return false;
-  let from = 0;
-  for (const part of parts) {
-    const at = haystack.indexOf(part, from);
-    if (at < 0) return false;
-    from = at + part.length;
-  }
-  return true;
+  return (quote) => {
+    const parts = normalizeForQuote(quote)
+      .split(ELLIPSIS)
+      .map((p) => p.replace(EDGE_PUNCTUATION, ""))
+      .filter(Boolean);
+    if (parts.length === 0 || parts.join(" ").length < minChars) return false;
+    let from = 0;
+    for (const part of parts) {
+      const at = haystack.indexOf(part, from);
+      if (at < 0) return false;
+      from = at + part.length;
+    }
+    return true;
+  };
 }
+
+/** Checks one quote against one text. */
+export const quoteAppears = (quote: string, text: string): boolean => quoteFinder(text)(quote);

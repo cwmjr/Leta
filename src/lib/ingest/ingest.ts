@@ -1,9 +1,7 @@
 import "server-only";
-import { embed, embedMany } from "ai";
 import type { createClient } from "@/lib/supabase/server";
-import { aiErrorMessage, gatewayOptions, isAiConfigured } from "@/lib/ai/gateway";
-import { EMBEDDING_DIMENSIONS, MODELS, estimateCostUsd, roughTokens } from "@/lib/ai/models";
-import { assertWithinBudget, recordUsage } from "@/lib/ai/usage";
+import { embedQuery, embedTexts } from "@/lib/ai/embed";
+import { aiErrorMessage, isAiConfigured } from "@/lib/ai/gateway";
 import { LIBRARY_BUCKET } from "@/lib/library/storage";
 import { chunkDocument, type DocumentChunk } from "./chunk";
 import { ExtractionError, extractText } from "./extract";
@@ -51,26 +49,8 @@ export async function indexDocument(supabase: Db, agency: AgencyRef, userId: str
     let warning: string | null = null;
     if (isAiConfigured()) {
       const values = chunks.map((c) => embeddingInput(doc.title, c));
-      const estimate = estimateCostUsd(MODELS.embedding, { inputTokens: values.reduce((n, v) => n + roughTokens(v), 0) });
       try {
-        await assertWithinBudget(agency, estimate);
-        const result = await embedMany({
-          model: MODELS.embedding,
-          values,
-          maxParallelCalls: 4,
-          providerOptions: gatewayOptions({ userId, agencyId: agency.id, feature: "document_indexing" }),
-        });
-        costUsd = await recordUsage({
-          agencyId: agency.id,
-          userId,
-          feature: "document_indexing",
-          model: MODELS.embedding,
-          inputTokens: result.usage.tokens,
-        });
-        if (result.embeddings.some((e) => e.length !== EMBEDDING_DIMENSIONS)) {
-          throw new Error(`Embeddings came back with ${result.embeddings[0]?.length} dimensions, expected ${EMBEDDING_DIMENSIONS}.`);
-        }
-        embeddings = result.embeddings;
+        ({ embeddings, costUsd } = await embedTexts(agency, userId, "document_indexing", values));
       } catch (error) {
         // Keyword search works without embeddings, so an AI problem (budget, credits, gateway
         // outage) shouldn't keep the document out of search. Re-indexing later adds them.
@@ -142,27 +122,7 @@ export async function searchDocuments(
   query: string,
   opts: { count?: number; documentIds?: string[] } = {},
 ): Promise<{ hits: SearchHit[]; semantic: boolean }> {
-  let queryEmbedding: number[] | null = null;
-  if (isAiConfigured()) {
-    try {
-      await assertWithinBudget(agency, estimateCostUsd(MODELS.embedding, { inputTokens: roughTokens(query) }));
-      const result = await embed({
-        model: MODELS.embedding,
-        value: query,
-        providerOptions: gatewayOptions({ userId, agencyId: agency.id, feature: "document_search" }),
-      });
-      queryEmbedding = result.embedding;
-      await recordUsage({
-        agencyId: agency.id,
-        userId,
-        feature: "document_search",
-        model: MODELS.embedding,
-        inputTokens: result.usage.tokens,
-      });
-    } catch (error) {
-      console.error("Search embedding failed; using keywords only", error);
-    }
-  }
+  const queryEmbedding = await embedQuery(agency, userId, "document_search", query);
   const { data, error } = await supabase.rpc("match_standards_chunks", {
     p_agency_id: agency.id,
     p_query: query,

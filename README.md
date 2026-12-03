@@ -18,7 +18,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 1 | Agencies, memberships, invites, roles, FTO pairings, cohorts, RLS, platform admin | Built; schema live; RLS checks pass |
 | 2a | Library: fillable form builder (upload, page rendering, PDF field import, layout editor, versions, preview), documents, procedures, policy rules, categories & events, objectives | Built; schema live; RLS checks pass; tried end to end signed in |
 | 2b | AI: field detection on scanned and flat forms, document indexing and search (keywords and meaning), AI setup (proposed categories, events, objectives, procedures, policy rules and field guidance, each accepted by an admin), per-agency AI budgets | Built; schema live; RLS checks pass; tried live through AI Gateway. Report templates and rubrics move to phase 6 |
-| 3–9 | Legal library & tutor, Learn, demo org & public links, Test, review, audit, dashboards | Planned |
+| 3 | Legal library and tutor: shared and private statutes and cases, each agency's training set (browse, paste citations, AI suggestions), AI-drafted elements and case briefs that an admin verifies, and a tutor that answers from those sources and cites them | Built; schema live; RLS checks pass; tried end to end with a fictional code, ordinances and case. CourtListener import is untried (it needs a token) |
+| 4–9 | Learn, demo org & public links, Test, review, audit, dashboards | Planned |
 
 ## Stack
 
@@ -27,8 +28,9 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 - **Supabase**: Postgres, Auth, Storage, `pgvector`. Row-level security enforces tenant isolation
   and roles.
 - **shadcn/ui** (Base UI primitives) and Tailwind CSS 4.
-- **Vercel** for hosting. **AI SDK 7 through Vercel AI Gateway**: Claude Opus 5.5 reads form pages
-  and documents, `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
+- **Vercel** for hosting. **AI SDK 7 through Vercel AI Gateway**: Claude Opus 5.5 reads form pages,
+  documents, statutes and opinions, Claude Sonnet 5.5 is the tutor, and
+  `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
 
 ## Set up
 
@@ -112,6 +114,8 @@ Never run it against production.
 tests and for trying the form builder. Regenerate it with `node scripts/make-sample-forms.mts`.
 `fixtures/documents/` holds a fictional three-page policy manual excerpt used by the indexing tests
 and for trying AI setup. Regenerate it with `node scripts/make-sample-policy.mts`.
+`fixtures/law/` holds a fictional criminal code, city ordinances and court opinion for trying the legal
+library and tutor. Regenerate the code with `node scripts/make-sample-law.mts`.
 
 Don't run `npm run build` while `npm run dev` is running: they share `.next/`, and the dev server's
 render worker can crash.
@@ -129,6 +133,26 @@ render worker can crash.
   agency admin can grant time-limited support access (enforced in RLS; UI comes in a later phase).
 - Each agency keeps at least one enabled admin (database trigger). Only a platform admin can change
   an agency's slug, status, demo flag or AI budget.
+
+## Legal library
+
+- **Shared and private.** Law and cases with no `agency_id` are the shared library: platform admins
+  manage it under **Platform admin → Shared law / Shared cases**, and every agency sees its own
+  state's and federal law. Agency admins add private law and cases under **Library**.
+- **Reading a code.** `src/lib/law/parse-statutes.ts` splits a file into numbered sections and works
+  out what its numbers look like. If it splits a file wrongly, enter an example section number on the
+  source and read it again. Uploading a new version matches sections by number, so training sets
+  carry over. Elements are flagged when their statute's text changed.
+- **Training set.** The sections and cases an agency picks are what its tutor (and later its lessons
+  and scenarios) use. Elements and case briefs are drafted by AI or typed, and every quote is checked
+  against the text. Trainees only see them once an admin verifies them.
+- **Treatment.** Whether a case is still good law is recorded by a person. AI never sets it.
+- **CourtListener (optional).** Set `COURTLISTENER_API_TOKEN` to import opinions by citation. Only the
+  citation is sent. Without it, upload or paste the opinion.
+- **Tutor.** It searches the agency's training set (or the whole library, if the agency allows it in
+  Settings) and its documents, and cites each passage it used. A citation that matches nothing it
+  looked up is marked as unsupported. Conversations are private to the person having them. Each
+  member can ask 60 questions in 24 hours (`src/lib/tutor/limits.ts`), within the agency's AI budget.
 
 ## Cache Components
 

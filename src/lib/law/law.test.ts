@@ -1,0 +1,158 @@
+import { describe, expect, it } from "vitest";
+import { caseCitationKey, findCaseCitations, findSectionNumbers, formatCitation, numberKey, numberPatternFrom, parseCitationList } from "./citations";
+import { StatuteParseError, parseStatutes, splitHeading } from "./parse-statutes";
+
+// Every statute below is invented. Only the numbering and layout follow real codes.
+const text = (s: string) => [{ page: null, text: s }];
+
+describe("section number keys", () => {
+  it("treats different ways of writing a section as the same", () => {
+    for (const s of ["76-5-102", "§ 76-5-102", "Sec. 76-5-102.", "Section 76-5-102(1)(a)", "76‑5‑102", "  76-5-102 "]) {
+      expect(numberKey(s)).toBe("76-5-102");
+    }
+    expect(numberKey("13A-6-132")).toBe("13a-6-132");
+  });
+
+  it("finds section numbers in a question", () => {
+    expect(findSectionNumbers("Does 76-5-102.5(2) apply, or § 76-6-206?")).toEqual(["76-5-102.5", "76-6-206"]);
+    expect(findSectionNumbers("PC 273.5 versus section 240")).toEqual(["273.5", "240"]);
+    expect(findSectionNumbers("720 ILCS 5/12-3 and 2C:12-1")).toEqual(["5/12-3", "2c:12-1"]);
+    expect(findSectionNumbers("I arrested 2 people at 5")).toEqual([]);
+  });
+
+  it("builds a pattern from an example", () => {
+    const re = new RegExp(`^${numberPatternFrom("76-5-102")}$`);
+    for (const ok of ["76-5-102", "76-10-1801", "76-5-102.5", "13A-6-132"]) expect(ok).toMatch(re);
+    for (const no of ["76-5", "76.5.102", "102"]) expect(no).not.toMatch(re);
+    expect(numberPatternFrom("not a number")).toBeNull();
+  });
+
+  it("reads a pasted list and says what it couldn't read", () => {
+    expect(parseCitationList("76-5-102, 76-5-103; § 76-6-206\nUtah Code 41-6a-502\nassault")).toEqual({
+      keys: ["76-5-102", "76-5-103", "76-6-206", "41-6a-502"],
+      unreadable: ["assault"],
+    });
+    expect(parseCitationList("240, 242").keys).toEqual(["240", "242"]);
+  });
+
+  it("formats citations", () => {
+    expect(formatCitation("Utah Code §", "76-5-102")).toBe("Utah Code § 76-5-102");
+    expect(formatCitation("", "10.04.020")).toBe("10.04.020");
+  });
+});
+
+describe("case citations", () => {
+  it("matches reporter citations however they're punctuated", () => {
+    expect(caseCitationKey("392 U.S. 1, 30 (1968)")).toBe("392 us 1");
+    expect(caseCitationKey("392 US 1")).toBe("392 us 1");
+    expect(caseCitationKey("2010 UT 12")).toBe("2010 ut 12");
+    expect(caseCitationKey("")).toBe("");
+    expect(findCaseCitations("Compare 490 U.S. 386 with 392 U.S. 1.")).toEqual(["490 us 386", "392 us 1"]);
+  });
+});
+
+describe("reading a code", () => {
+  it("reads a dash-numbered code with a hierarchy and a contents page", () => {
+    const { sections, empty } = parseStatutes(
+      text(`TITLE 76 SAMPLE CRIMINAL CODE
+CHAPTER 5
+OFFENSES AGAINST THE INDIVIDUAL
+76-5-101. Definitions ........ 2
+76-5-102. Assault -- Penalties ........ 2
+
+Chapter 5. Offenses Against the Individual
+Part 1 Assault and Related Offenses
+76-5-101. Definitions.
+As used in this part, "bodily injury" means physical pain or illness.
+
+76-5-102. Assault -- Penalties.
+(1) An actor commits assault if the actor attempts, with unlawful force, to do bodily injury to another under Section
+76-5-101 or as provided in
+76-5-102.5(1).
+(2) A violation of Subsection (1) is a class B misdemeanor.
+76-5-102.5 Assault by a prisoner -- Definitions --
+Penalties.
+(1) A prisoner who commits assault is guilty of a third degree felony.
+Part 2 Other Offenses
+76-5-201. Stalking.
+(1) A person may not stalk another.`),
+    );
+    expect(sections.map((s) => s.number)).toEqual(["76-5-101", "76-5-102", "76-5-102.5", "76-5-201"]);
+    expect(empty).toBe(2);
+    expect(sections[1]).toMatchObject({ heading: "Assault -- Penalties", ordinal: 1 });
+    expect(sections[1].body).toContain("76-5-102.5(1).");
+    expect(sections[1].body).toContain("class B misdemeanor");
+    expect(sections[1].path).toEqual(["Title 76 SAMPLE CRIMINAL CODE", "Chapter 5 Offenses Against the Individual", "Part 1 Assault and Related Offenses"]);
+    expect(sections[2].heading).toBe("Assault by a prisoner -- Definitions -- Penalties");
+    expect(sections[2].body).toMatch(/^\(1\) A prisoner/);
+    expect(sections[3].path.at(-1)).toBe("Part 2 Other Offenses");
+  });
+
+  it("reads 'Sec. 22.01. HEADING. (a) …' with the body on the same line", () => {
+    const { sections } = parseStatutes(
+      text(`PENAL CODE
+TITLE 5. OFFENSES AGAINST THE PERSON
+CHAPTER 22. ASSAULTIVE OFFENSES
+Sec. 22.01.  ASSAULT.  (a)  A person commits an offense if the person causes bodily injury to another.
+(b)  An offense under this section is a Class A misdemeanor.
+Sec. 22.02.  AGGRAVATED ASSAULT.  (a)  A person commits an offense if the person commits assault as defined in
+Sec. 22.01 and uses a deadly weapon.`),
+    );
+    expect(sections.map((s) => [s.number, s.heading])).toEqual([
+      ["22.01", "ASSAULT"],
+      ["22.02", "AGGRAVATED ASSAULT"],
+    ]);
+    expect(sections[0].body).toMatch(/^\(a\) A person commits an offense/);
+    expect(sections[1].body).toContain("Sec. 22.01 and uses a deadly weapon.");
+    expect(sections[0].path).toEqual(["Title 5 OFFENSES AGAINST THE PERSON", "Chapter 22 ASSAULTIVE OFFENSES"]);
+  });
+
+  it("reads bare numbers from an example, with no headings", () => {
+    const code = `240. An assault is an unlawful attempt, coupled with a present ability, to injure another person.
+241. (a) An assault is punishable by a fine not exceeding 1000 dollars.
+243.4. Any person who touches another against their will is guilty of an offense.`;
+    const { sections } = parseStatutes(text(code), { sectionExample: "240" });
+    expect(sections.map((s) => s.number)).toEqual(["240", "241", "243.4"]);
+    expect(sections[0].heading).toBe("");
+    expect(sections[0].body).toMatch(/^An assault is an unlawful attempt/);
+  });
+
+  it("reads § numbers with the heading on the next line", () => {
+    const { sections } = parseStatutes(
+      text(`§ 18.2-57
+Assault and battery
+A. Any person who commits a simple assault is guilty of a Class 1 misdemeanor.
+§ 18.2-57.2
+Assault against a family member
+A. Any person who commits an assault against a family member is guilty of a Class 1 misdemeanor.`),
+    );
+    expect(sections.map((s) => [s.number, s.heading])).toEqual([
+      ["18.2-57", "Assault and battery"],
+      ["18.2-57.2", "Assault against a family member"],
+    ]);
+  });
+
+  it("drops running headers but keeps section numbers that sit alone on a line", () => {
+    const page = (n: number, number: string, body: string) => ({ page: n, text: `Sample Code Title 9\n${number}\n${body}\nPage ${n} of 3` });
+    const { sections } = parseStatutes([
+      page(1, "9-1-101", "Purpose\n(1) This title governs training."),
+      page(2, "9-1-102", "Scope\n(1) This title applies to all officers."),
+      page(3, "9-1-103", "Penalties\n(1) A violation is an infraction."),
+    ]);
+    expect(sections.map((s) => s.number)).toEqual(["9-1-101", "9-1-102", "9-1-103"]);
+    expect(sections.map((s) => s.body).join(" ")).not.toMatch(/Page \d|Sample Code/);
+  });
+
+  it("explains what to do when it can't read the file", () => {
+    expect(() => parseStatutes(text("A policy with no numbered sections.\nAnother paragraph."))).toThrow(StatuteParseError);
+    expect(() => parseStatutes(text("76-5-101. Definitions\n76-5-102. Assault"))).toThrow(/table of contents/);
+    expect(() => parseStatutes(text("76-5-101. Definitions.\nText here."), { sectionExample: "22.01" })).toThrow(/no sections numbered like/);
+    expect(() => parseStatutes(text("x"), { sectionExample: "abc" })).toThrow(/doesn't look like a section number/);
+  });
+
+  it("separates headings from sentences", () => {
+    expect(splitHeading("Assault -- Penalties.")).toMatchObject({ heading: "Assault -- Penalties", body: "" });
+    expect(splitHeading("An assault is an unlawful attempt.")).toMatchObject({ heading: "", body: "An assault is an unlawful attempt." });
+    expect(splitHeading("Crimes against U.S. mail. (a) Text")).toMatchObject({ heading: "Crimes against U.S. mail", body: "(a) Text" });
+  });
+});

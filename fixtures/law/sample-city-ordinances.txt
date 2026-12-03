@@ -1,0 +1,27 @@
+SAMPLE CITY MUNICIPAL CODE (fictional, for training only)
+
+TITLE 10 VEHICLES AND TRAFFIC
+
+CHAPTER 10.04 STOPPING AND PARKING
+
+10.04.010 Definitions.
+"Street" means the entire width between the boundary lines of every way open to the public for vehicle travel.
+
+10.04.020 Parking that obstructs traffic.
+A. No person shall park a vehicle on a street so that less than ten feet of the roadway is left free for the movement of traffic.
+B. An officer may have a vehicle parked in violation of this section removed and stored at the owner's expense.
+
+10.04.030 Seventy-two hour limit.
+A. No person shall leave a vehicle parked on a street in one place for more than seventy-two consecutive hours.
+B. An officer shall post a written warning on the vehicle at least twenty-four hours before it is stored under this section.
+
+TITLE 9 PUBLIC PEACE
+
+CHAPTER 9.12 NOISE
+
+9.12.010 Loud noise prohibited.
+No person shall make, between the hours of 10 p.m. and 7 a.m., any noise that can be heard inside a closed residence one hundred feet or more from its source.
+
+9.12.020 Enforcement.
+A. An officer shall give one verbal warning before issuing a citation under this chapter, unless the person has been warned within the previous thirty days.
+B. A violation of this chapter is an infraction.
