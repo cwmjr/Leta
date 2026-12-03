@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { LayoutListIcon, ScanIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,19 +13,35 @@ import { cn } from "@/lib/utils";
 export type FillValue = string | boolean;
 export type FillValues = Record<string, FillValue>;
 type Page = { url: string; width: number; height: number };
+/** How a graded cell is colored. */
+export type FieldMark = "correct" | "partial" | "incorrect" | "review";
+
+const MARK_RING: Record<FieldMark, string> = {
+  correct: "ring-2 ring-emerald-500",
+  partial: "ring-2 ring-amber-500",
+  incorrect: "ring-2 ring-red-500",
+  review: "ring-2 ring-amber-500 ring-offset-1",
+};
+const MARK_LABEL: Record<FieldMark, string> = { correct: "right", partial: "partly right", incorrect: "not right", review: "compare it yourself" };
+
+const PHONE = "(max-width: 639px)";
+const isPhone = () => window.matchMedia(PHONE).matches;
+const watchPhone = (changed: () => void) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
 
 const pct = (b: Box) => ({ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` });
-const INPUT_TYPE: Partial<Record<FormField["field_type"], string>> = {
-  number: "number",
-  date: "date",
-  time: "time",
-  datetime: "datetime-local",
-};
+const INPUT_TYPE: Partial<Record<FormField["field_type"], string>> = { number: "number", date: "date" };
+// Times are typed, the way officers write them. A browser's own time box shows AM and PM in the US, where
+// reports use a 24-hour clock. Grading reads any common way of writing a time.
+const PLACEHOLDER: Partial<Record<FormField["field_type"], string>> = { time: "HH:MM", datetime: "YYYY-MM-DD HH:MM" };
 
 /**
  * A form to fill in. "Form" view shows the original pages with inputs placed over each cell;
  * "List" view shows the same fields as a plain, accessible form. Both edit the same values.
- * Used for the admin preview now, and for trainee practice and tests later.
+ * Used for the admin preview, walkthroughs and practice in lessons, and for tests later.
  */
 export function FormFiller({
   pages,
@@ -34,6 +50,9 @@ export function FormFiller({
   onChange,
   readOnly = false,
   showRequired = false,
+  marks,
+  activeKey,
+  onSelect,
   className,
 }: {
   pages: Page[];
@@ -42,9 +61,19 @@ export function FormFiller({
   onChange: (key: string, value: FillValue) => void;
   readOnly?: boolean;
   showRequired?: boolean;
+  /** Colors graded cells. */
+  marks?: Record<string, FieldMark>;
+  /** The cell being explained. */
+  activeKey?: string | null;
+  /** Makes the cells of a read-only form clickable, to read about each one. */
+  onSelect?: (key: string) => void;
   className?: string;
 }) {
-  const [view, setView] = useState<"form" | "list">("form");
+  // Cells are too small to fill in on a phone's copy of the page, so start with the list there.
+  const onPhone = useSyncExternalStore(watchPhone, isPhone, () => false);
+  const [toFillIn] = useState(!readOnly);
+  const [chosen, setView] = useState<"form" | "list" | null>(null);
+  const view = chosen ?? (onPhone && toFillIn ? "list" : "form");
   const [zoom, setZoom] = useState(100);
   const ordered = useMemo(() => [...fields].sort((a, b) => a.tab_order - b.tab_order), [fields]);
 
@@ -99,21 +128,49 @@ export function FormFiller({
                         showRequired={showRequired}
                       />
                     ))}
+                  {ordered
+                    .filter((f) => f.page === i + 1 && (marks?.[f.key] || activeKey === f.key || onSelect))
+                    .map((f) => (
+                      <CellOutline key={f.key} field={f} mark={marks?.[f.key]} active={activeKey === f.key} onSelect={onSelect} />
+                    ))}
                 </div>
               </figure>
             ))}
           </div>
         </div>
       ) : (
-        <ListView fields={ordered} pageCount={pages.length} values={values} onChange={onChange} readOnly={readOnly} showRequired={showRequired} />
+        <ListView fields={ordered} pageCount={pages.length} values={values} onChange={onChange} readOnly={readOnly} showRequired={showRequired} marks={marks} activeKey={activeKey} />
       )}
     </div>
   );
 }
 
-/** Text sized to the cell: a share of the cell height, in container units so it follows zoom. */
+/** Drawn over a cell to show its result, that it's being explained, or that it can be chosen. */
+function CellOutline({ field, mark, active, onSelect }: { field: FormField; mark?: FieldMark; active: boolean; onSelect?: (key: string) => void }) {
+  const boxes = field.field_type === "radio" ? field.options.flatMap((o) => (o.box ? [o.box] : [])) : [field];
+  const look = cn("absolute rounded-[2px]", mark && MARK_RING[mark], active && "bg-amber-200/40 ring-3 ring-amber-500");
+  return boxes.map((box, i) =>
+    onSelect ? (
+      <button
+        key={i}
+        type="button"
+        aria-label={`${field.label}${mark ? `, ${MARK_LABEL[mark]}` : ""}`}
+        aria-pressed={active}
+        tabIndex={i === 0 ? 0 : -1}
+        onClick={() => onSelect(field.key)}
+        className={cn(look, "cursor-pointer outline-none hover:bg-sky-200/40 focus-visible:ring-3 focus-visible:ring-sky-500")}
+        style={pct(box)}
+      />
+    ) : (
+      <span key={i} aria-hidden className={cn(look, "pointer-events-none")} style={pct(box)} />
+    ),
+  );
+}
+
+/** Text sized to the cell: a share of the cell height, in container units so it follows zoom. A tall cell is for more lines, not bigger ones. */
 function fontSize(field: FormField, aspect: number) {
-  const fitted = field.h * aspect * 100 * (field.field_type === "multiline" ? 0.32 : 0.62);
+  const height = field.h * aspect * 100;
+  const fitted = field.field_type === "multiline" ? Math.min(height * 0.32, 1.5) : height * 0.62;
   const cq = field.font_size ? field.font_size / 8.5 : fitted; // 8.5in page: pt -> cqw
   return `clamp(7px, ${cq.toFixed(3)}cqw, 28px)`;
 }
@@ -223,6 +280,7 @@ function OverlayInput({
     <input
       {...common}
       type={INPUT_TYPE[field.field_type] ?? "text"}
+      placeholder={readOnly ? undefined : PLACEHOLDER[field.field_type]}
       value={typeof value === "string" ? value : ""}
       maxLength={field.max_length ?? undefined}
       onChange={(e) => onChange(e.target.value)}
@@ -243,6 +301,8 @@ function ListView({
   onChange,
   readOnly,
   showRequired,
+  marks,
+  activeKey,
 }: {
   fields: FormField[];
   pageCount: number;
@@ -250,6 +310,8 @@ function ListView({
   onChange: (key: string, value: FillValue) => void;
   readOnly: boolean;
   showRequired: boolean;
+  marks?: Record<string, FieldMark>;
+  activeKey?: string | null;
 }) {
   const pages = Array.from({ length: pageCount }, (_, i) => fields.filter((f) => f.page === i + 1)).filter((p) => p.length);
   return (
@@ -268,7 +330,7 @@ function ListView({
               </>
             );
             return (
-              <div key={f.key} className="space-y-1.5">
+              <div key={f.key} className={cn("space-y-1.5 rounded-md", marks?.[f.key] && cn("p-2", MARK_RING[marks[f.key]]), activeKey === f.key && "bg-amber-50 p-2 dark:bg-amber-950")}>
                 {f.field_type === "checkbox" ? (
                   <label className="flex items-center gap-2 text-sm">
                     <input
@@ -325,6 +387,7 @@ function ListView({
                       <Input
                         id={id}
                         type={INPUT_TYPE[f.field_type] ?? "text"}
+                        placeholder={readOnly ? undefined : PLACEHOLDER[f.field_type]}
                         value={typeof v === "string" ? v : ""}
                         maxLength={f.max_length ?? undefined}
                         disabled={readOnly}

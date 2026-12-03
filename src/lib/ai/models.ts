@@ -11,6 +11,10 @@ export const MODELS = {
   legalAnalysis: "anthropic/claude-opus-5.5",
   /** Picks statutes and cases from the library that fit what an agency wants to train on. */
   trainingSuggestions: "anthropic/claude-opus-5.5",
+  /** Plans modules and writes lessons from the agency's law, cases and documents. */
+  lessonWriter: "anthropic/claude-opus-5.5",
+  /** Gives trainees feedback on practice writing and free-text form answers. */
+  coach: "anthropic/claude-sonnet-5.5",
   /** Answers members' questions from the agency's law, cases and policy. */
   tutor: "anthropic/claude-sonnet-5.5",
   /** Embeddings for searching documents, law and cases by meaning. */

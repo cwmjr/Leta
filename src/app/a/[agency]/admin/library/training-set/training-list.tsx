@@ -13,6 +13,7 @@ import { ReviewBadge, TreatmentBadge } from "@/components/law/badges";
 import { formatUsd } from "@/lib/ai/models";
 import { MAX_ELEMENTS_BATCH, estimateElementsCost } from "@/lib/law/analysis";
 import type { CaseTreatment, ReviewStatus } from "@/lib/law/types";
+import { listTitles } from "@/lib/learn/check";
 import type { ActionState } from "@/lib/types";
 
 export type TrainingItem = {
@@ -23,6 +24,8 @@ export type TrainingItem = {
   subtitle: string;
   categoryIds: string[];
   status: ReviewStatus;
+  /** Published lessons that rely on it. */
+  usedIn: string[];
   /** Statutes only. */
   textChanged?: boolean;
   removed?: boolean;
@@ -182,7 +185,11 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
               onClick={() => {
                 const verified = kind === "statute" ? selected.filter((i) => i.status === "verified").length : 0;
                 const lost = verified ? ` The elements you verified for ${verified === selected.length ? "them" : `${verified} of them`} will be deleted.` : "";
-                if (window.confirm(`Remove ${selected.length} ${kind === "statute" ? "statute" : "case"}${selected.length === 1 ? "" : "s"} from your training set?${lost}`)) {
+                const lessons = [...new Set(selected.flatMap((i) => i.usedIn))];
+                const used = lessons.length
+                  ? `\n\nPublished lessons rely on ${selected.length === 1 ? "it" : "some of them"}: ${listTitles(lessons)}. They'll stay up and be marked as outside your training set${verified ? ", without the elements you verified" : ""}. Review them afterwards.`
+                  : "";
+                if (window.confirm(`Remove ${selected.length} ${kind === "statute" ? "statute" : "case"}${selected.length === 1 ? "" : "s"} from your training set?${lost}${used}`)) {
                   run("remove", () => remove(selected.map((i) => i.id)));
                 }
               }}
@@ -218,7 +225,9 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
                   {i.title}
                 </Link>
                 <p className="text-xs text-muted-foreground">
-                  {[i.subtitle, i.categoryIds.map((id) => names.get(id)).filter(Boolean).join(", ") || "No category"].filter(Boolean).join(" · ")}
+                  {[i.subtitle, i.categoryIds.map((id) => names.get(id)).filter(Boolean).join(", ") || "No category", i.usedIn.length > 0 && `used in ${i.usedIn.length} published ${i.usedIn.length === 1 ? "lesson" : "lessons"}`]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               </div>
               {i.removed && <Badge variant="destructive">No longer in the code</Badge>}

@@ -441,6 +441,67 @@ console.log("Legal library and tutor (phase 3)");
   if (own.data) await a.from("law_sources").delete().eq("id", ownId);
 }
 
+console.log("Learn (phase 4)");
+{
+  const tag = `rls-${Date.now()}`;
+  const [a, f, t, t2, b, p] = [await as("alpha_admin"), await as("alpha_fto"), await as("alpha_trainee1"), await as("alpha_trainee2"), await as("bravo_admin"), await as("platform_admin")];
+  const sees = (who: SupabaseClient, table: string, column: string, id: string) => count(who.from(table).select(column).eq(column, id));
+
+  const mod = await f.from("modules").insert({ agency_id: ALPHA, title: `Module ${tag}` }).select("id").single();
+  const moduleId = mod.data?.id ?? "";
+  check("FTO can draft a module", !mod.error, mod.error?.message);
+  const les = await f.from("lessons").insert({ agency_id: ALPHA, module_id: moduleId, title: `Lesson ${tag}` }).select("id").single();
+  const lessonId = les.data?.id ?? "";
+  const draft = await f.rpc("create_lesson_draft", { p_lesson_id: lessonId });
+  const versionId = (draft.data as string | null) ?? "";
+  const saved = await f.rpc("save_lesson_draft", {
+    p_version_id: versionId,
+    p_blocks: [{ id: "t001", type: "text", title: "", body: tag }],
+    p_keys: { t001: { secret: tag } },
+    p_sources: [{ kind: "policy", ref: "policy:00000000", label: tag }],
+    p_review_notes: [tag],
+  });
+  check("FTO can write a lesson", !les.error && !draft.error && !saved.error, (les.error ?? draft.error ?? saved.error)?.message);
+  check("trainee can't see drafts", (await sees(t, "modules", "id", moduleId)) + (await sees(t, "lessons", "id", lessonId)) + (await sees(t, "lesson_versions", "id", versionId)) === 0);
+  check("another agency can't see them", (await sees(b, "modules", "id", moduleId)) + (await sees(b, "lesson_keys", "version_id", versionId)) === 0);
+  check("platform admin can't see them", (await sees(p, "modules", "id", moduleId)) + (await sees(p, "lesson_versions", "id", versionId)) === 0);
+  check("trainee can't draft a module", Boolean((await t.from("modules").insert({ agency_id: ALPHA, title: `No ${tag}` })).error));
+  check("another agency can't add lessons here", Boolean((await b.from("lessons").insert({ agency_id: ALPHA, module_id: moduleId, title: "No" })).error));
+
+  // The seed leaves fto_can_publish off.
+  check("FTO can't publish a lesson", Boolean((await f.rpc("publish_lesson", { p_version_id: versionId })).error));
+  check("FTO can't publish a module", Boolean((await f.from("modules").update({ status: "published" }).eq("id", moduleId)).error));
+  const live = await a.rpc("publish_lesson", { p_version_id: versionId });
+  const liveModule = await a.from("modules").update({ status: "published" }).eq("id", moduleId);
+  check("agency admin can publish both", !live.error && !liveModule.error, (live.error ?? liveModule.error)?.message);
+  check(
+    "trainee sees them once they're published",
+    (await sees(t, "modules", "id", moduleId)) === 1 && (await sees(t, "lessons", "id", lessonId)) === 1 && (await sees(t, "lesson_versions", "id", versionId)) === 1 && (await sees(t, "lesson_sources", "version_id", versionId)) === 1,
+  );
+  check("trainee can't read the answers", (await sees(t, "lesson_keys", "version_id", versionId)) === 0);
+  check("another agency still can't see them", (await sees(b, "modules", "id", moduleId)) === 0);
+  check("FTO can't change what's published", Boolean((await f.from("lessons").update({ title: "Changed" }).eq("id", lessonId)).error));
+  check("nobody can change a published lesson's answers", Boolean((await a.from("lesson_keys").update({ keys: {} }).eq("version_id", versionId)).error));
+
+  const attempt = { agency_id: ALPHA, user_id: creds.users.alpha_trainee1.id, lesson_id: lessonId, version_id: versionId, block_id: "t001", block_type: "text", response: {}, result: {}, passed: true };
+  check("trainee can't record their own score", Boolean((await t.from("lesson_attempts").insert(attempt)).error));
+  check("trainee can't mark a lesson finished", Boolean((await t.from("lesson_progress").insert({ agency_id: ALPHA, user_id: creds.users.alpha_trainee1.id, lesson_id: lessonId, version_id: versionId })).error));
+  check("admins can't either", Boolean((await a.from("lesson_progress").insert({ agency_id: ALPHA, user_id: creds.users.alpha_trainee1.id, lesson_id: lessonId, version_id: versionId })).error));
+  check("a trainee can't see another's attempts", (await count(t2.from("lesson_attempts").select("id").eq("user_id", creds.users.alpha_trainee1.id))) === 0);
+
+  const second = await a.from("modules").insert({ agency_id: ALPHA, title: `Second ${tag}` }).select("id").single();
+  const secondId = second.data?.id ?? "";
+  const needs = await a.from("module_prerequisites").insert({ agency_id: ALPHA, module_id: secondId, requires_module_id: moduleId });
+  const circle = await a.from("module_prerequisites").insert({ agency_id: ALPHA, module_id: moduleId, requires_module_id: secondId });
+  check("modules can require each other, but not in a circle", !needs.error && Boolean(circle.error), needs.error?.message);
+
+  // Clean up.
+  for (const id of [secondId, moduleId].filter(Boolean)) {
+    const gone = await a.from("modules").delete().eq("id", id).select("id");
+    if (!gone.data?.length) check("test module can be deleted", false, gone.error?.message);
+  }
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });

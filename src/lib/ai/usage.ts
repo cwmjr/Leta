@@ -34,6 +34,21 @@ export function reportedCost(providerMetadata: unknown): number | null {
   return gateway && gateway.cost != null && Number.isFinite(cost) && cost >= 0 ? cost : null;
 }
 
+/**
+ * How often a member used an AI feature in the past 24 hours, for per-person limits. Counted from
+ * usage rows, which members can't delete.
+ */
+export async function usesInPastDay(userId: string, feature: string): Promise<number> {
+  const { count, error } = await createAdminClient()
+    .from("ai_usage")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("feature", feature)
+    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  if (error) throw new Error(`Couldn't count AI use: ${error.message}`);
+  return count ?? 0;
+}
+
 type UsageInput = TokenCounts & {
   agencyId: string | null;
   userId: string;

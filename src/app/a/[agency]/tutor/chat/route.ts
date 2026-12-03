@@ -3,8 +3,7 @@ import { createUIMessageStreamResponse, isStepCount, streamText, toUIMessageStre
 import { z } from "zod";
 import { AiBudgetError, aiErrorMessage, gatewayOptions, isAiConfigured } from "@/lib/ai/gateway";
 import { MODELS, estimateCostUsd } from "@/lib/ai/models";
-import { assertWithinBudget, recordUsage, reportedCost } from "@/lib/ai/usage";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { assertWithinBudget, recordUsage, reportedCost, usesInPastDay } from "@/lib/ai/usage";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import { TUTOR_DAILY_LIMIT, TUTOR_MAX_QUESTION_CHARS } from "@/lib/tutor/limits";
@@ -30,18 +29,6 @@ const bodySchema = z.object({
 /** The chat shows this text to the member. */
 const refuse = (status: number, message: string) => new Response(message, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
-/** Questions this member has asked in the past 24 hours. Counted from usage rows, which members can't delete. */
-async function questionsToday(userId: string): Promise<number> {
-  const { count, error } = await createAdminClient()
-    .from("ai_usage")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("feature", "tutor")
-    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
-  if (error) throw new Error(`Couldn't count questions: ${error.message}`);
-  return count ?? 0;
-}
-
 export async function POST(request: Request, ctx: RouteContext<"/a/[agency]/tutor/chat">) {
   const { agency: slug } = await ctx.params;
   const { agency, user } = await requireMembership(slug);
@@ -56,7 +43,7 @@ export async function POST(request: Request, ctx: RouteContext<"/a/[agency]/tuto
     if (error instanceof AiBudgetError) return refuse(402, "Your agency has used its AI budget for this month, so the tutor is paused. Ask your agency's admin.");
     throw error;
   }
-  if ((await questionsToday(user.id)) >= TUTOR_DAILY_LIMIT) {
+  if ((await usesInPastDay(user.id, "tutor")) >= TUTOR_DAILY_LIMIT) {
     return refuse(429, `You've reached the limit of ${TUTOR_DAILY_LIMIT} questions in 24 hours. Try again later.`);
   }
 

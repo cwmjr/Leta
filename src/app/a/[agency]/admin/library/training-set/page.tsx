@@ -8,6 +8,7 @@ import { isAiConfigured } from "@/lib/ai/gateway";
 import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
 import { listTrainingCases, listTrainingStatutes } from "@/lib/law/training";
+import { lessonsByLaw } from "@/lib/learn/store";
 import { caseCitation } from "@/lib/law/types";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -34,11 +35,12 @@ async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug } = await params;
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
-  const [statutes, cases, { data: categories }, spent] = await Promise.all([
+  const [statutes, cases, { data: categories }, spent, usedIn] = await Promise.all([
     listTrainingStatutes(agency.id),
     listTrainingCases(agency.id),
     supabase.from("categories").select("id, name").eq("agency_id", agency.id).is("archived_at", null).order("sort_order").order("name"),
     getMonthSpend(agency.id),
+    lessonsByLaw(agency.id),
   ]);
   const base = `/a/${slug}/admin/library`;
   const aiReady = isAiConfigured();
@@ -84,6 +86,7 @@ async function Content({ params }: Pick<Props, "params">) {
                 status: s.elements_status,
                 textChanged: s.textChanged,
                 removed: s.section.removed_at !== null,
+                usedIn: usedIn.get(s.law_section_id) ?? [],
               }))}
               categories={categories ?? []}
               setCategories={setTrainingCategories.bind(null, slug, "statute")}
@@ -116,6 +119,7 @@ async function Content({ params }: Pick<Props, "params">) {
                 categoryIds: c.categoryIds,
                 status: c.caseLaw.summary_status,
                 treatment: c.caseLaw.treatment,
+                usedIn: usedIn.get(c.case_id) ?? [],
               }))}
               categories={categories ?? []}
               setCategories={setTrainingCategories.bind(null, slug, "case")}
