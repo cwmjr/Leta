@@ -18,6 +18,7 @@ import {
   PlusIcon,
   Redo2Icon,
   SaveIcon,
+  SparklesIcon,
   Trash2Icon,
   Undo2Icon,
   XIcon,
@@ -122,6 +123,7 @@ export function LayoutEditor({
   title,
   save,
   publish,
+  detect,
 }: {
   pages: SignedPage[];
   initialFields: FormField[];
@@ -130,8 +132,11 @@ export function LayoutEditor({
   title: string;
   save: (fields: FormField[]) => Promise<ActionState>;
   publish: () => Promise<ActionState>;
+  /** AI field detection, when AI is connected. `estimate` is the formatted cost of one run. */
+  detect?: { run: () => Promise<ActionState>; estimate: string };
 }) {
   const router = useRouter();
+  const [detecting, startDetecting] = useTransition();
   const nextUid = useRef(initialFields.length);
   const [fields, setFields] = useState<EditorField[]>(() => initialFields.map((f, i) => ({ ...f, uid: `f${i}` })));
   const [selected, setSelected] = useState<string[]>([]);
@@ -336,6 +341,26 @@ export function LayoutEditor({
     );
   };
 
+  const doDetect = () => {
+    if (!detect) return;
+    const current = fieldsRef.current.length;
+    if (
+      (current > 0 || dirty) &&
+      !window.confirm(
+        `Replace ${current > 0 ? `all ${current} field${current === 1 ? "" : "s"}` : "this layout"} with what AI finds? Unsaved changes are lost. It costs about ${detect.estimate}.`,
+      )
+    ) {
+      return;
+    }
+    startDetecting(async () => {
+      const result = await detect.run();
+      if (!result.ok) return void toast.error(result.message ?? "AI couldn't read this form.");
+      toast.success(result.message ?? "Fields found.");
+      setDirty(false);
+      router.refresh();
+    });
+  };
+
   // Warn before leaving with unsaved changes.
   useEffect(() => {
     if (!dirty) return;
@@ -531,8 +556,14 @@ export function LayoutEditor({
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
+          {detecting ? "AI is reading the form…" : saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
         </span>
+        {detect && fields.length > 0 && (
+          <Button variant="outline" size="sm" onClick={doDetect} disabled={detecting || saving}>
+            {detecting ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
+            Re-detect with AI
+          </Button>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -549,6 +580,24 @@ export function LayoutEditor({
           Publish
         </Button>
       </div>
+
+      {detect && fields.length === 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+          <SparklesIcon className="size-5 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-medium">Let AI find the fields</p>
+            <p className="text-muted-foreground">
+              AI reads the page{pages.length === 1 ? "" : "s"} and places a box on every cell to fill in, with a label and
+              type. You check and adjust them before publishing. About {detect.estimate} for {pages.length} page
+              {pages.length === 1 ? "" : "s"}; it takes a minute or two.
+            </p>
+          </div>
+          <Button size="sm" onClick={doDetect} disabled={detecting}>
+            {detecting ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
+            {detecting ? "Reading the form…" : "Find fields with AI"}
+          </Button>
+        </div>
+      )}
 
       {/* Toolbar */}
       <div className="sticky top-14 z-20 flex flex-wrap items-center gap-1 rounded-lg border bg-background/95 p-1.5 backdrop-blur">

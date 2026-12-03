@@ -6,7 +6,14 @@ import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
 import { layoutSchema, type LayoutInput } from "@/lib/forms/schema";
-import { LIBRARY_BUCKET, formUploadFolder } from "@/lib/library/storage";
+import { fieldsFromDetection } from "@/lib/forms/detected";
+import { DETECTION_TOKENS_PER_PAGE, detectPage, mapLimit } from "@/lib/forms/detect-fields";
+import { AiNotConfiguredError, aiErrorMessage, isAiConfigured } from "@/lib/ai/gateway";
+import { finishJob, startJob } from "@/lib/ai/jobs";
+import { MODELS, estimateCostUsd } from "@/lib/ai/models";
+import { assertWithinBudget } from "@/lib/ai/usage";
+import { LIBRARY_BUCKET, formUploadFolder, isInFolder } from "@/lib/library/storage";
+import type { FormPage } from "@/lib/library/types";
 import type { ActionState } from "@/lib/types";
 import { dbErrorMessage, invalid } from "@/lib/validation";
 
@@ -205,6 +212,81 @@ export async function saveLayout(slug: string, formId: string, versionId: string
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't save the layout.") };
   revalidatePath(`${formsPath(slug)}/${formId}`, "layout");
   return { ok: true, message: `Saved ${parsed.data.length} field${parsed.data.length === 1 ? "" : "s"}.` };
+}
+
+/**
+ * Reads each page image of a draft with the vision model and saves the cells it finds as the
+ * draft's fields, replacing any saved fields. The admin then checks every box in the editor.
+ */
+export async function detectFieldsWithAi(slug: string, formId: string, versionId: string): Promise<ActionState> {
+  const { agency, user } = await requireMembership(slug, ["admin"]);
+  const supabase = await createClient();
+  const { data: version } = await supabase
+    .from("form_versions")
+    .select("id, pages")
+    .eq("id", versionId)
+    .eq("form_id", formId)
+    .eq("agency_id", agency.id)
+    .eq("status", "draft")
+    .maybeSingle();
+  if (!version) return { ok: false, message: "Only a draft layout can be read by AI." };
+  const pages = version.pages as FormPage[];
+  const folder = `${agency.id}/forms/${formId}`;
+  if (pages.some((p) => !isInFolder(p.path, folder))) return { ok: false, message: "This draft's pages aren't where they should be." };
+
+  let jobId: string | null = null;
+  let cost = 0;
+  try {
+    if (!isAiConfigured()) throw new AiNotConfiguredError();
+    const estimate = estimateCostUsd(MODELS.formVision, {
+      inputTokens: DETECTION_TOKENS_PER_PAGE.inputTokens * pages.length,
+      outputTokens: DETECTION_TOKENS_PER_PAGE.outputTokens * pages.length,
+    });
+    await assertWithinBudget(agency, estimate);
+    jobId = await startJob(supabase, {
+      agencyId: agency.id,
+      userId: user.id,
+      kind: "form_field_detection",
+      model: MODELS.formVision,
+      input: { form_id: formId, version_id: versionId, pages: pages.length },
+    });
+    const id = jobId;
+
+    const detected = await mapLimit(pages, 4, async (p, i) => {
+      const { data: file, error } = await supabase.storage.from(LIBRARY_BUCKET).download(p.path);
+      if (error || !file) throw new Error(`Couldn't read page ${i + 1}: ${error?.message ?? "missing"}`);
+      const result = await detectPage({
+        image: new Uint8Array(await file.arrayBuffer()),
+        page: i + 1,
+        pageCount: pages.length,
+        agencyId: agency.id,
+        userId: user.id,
+        jobId: id,
+      });
+      cost += result.costUsd;
+      return result.detected;
+    });
+
+    const fields = fieldsFromDetection(detected);
+    const parsed = layoutSchema.safeParse(fields);
+    if (!parsed.success) throw new Error(`Detected layout failed validation: ${parsed.error.issues[0]?.message}`);
+    const { error: saveError } = await supabase.rpc("save_form_fields", { p_version_id: versionId, p_fields: parsed.data });
+    if (saveError) throw new Error(`Couldn't save detected fields: ${saveError.message}`);
+    await supabase.from("form_versions").update({ layout_source: "ai_detected" }).eq("id", versionId);
+
+    await finishJob(supabase, id, { ok: true, costUsd: cost, summary: { fields: fields.length, pages: pages.length } });
+    revalidatePath(`${formsPath(slug)}/${formId}`, "layout");
+    return {
+      ok: true,
+      message:
+        fields.length === 0
+          ? "AI didn't find any cells to fill in. Draw them yourself."
+          : `Found ${fields.length} field${fields.length === 1 ? "" : "s"}. Check every box and type before you publish.`,
+    };
+  } catch (error) {
+    if (jobId) await finishJob(supabase, jobId, { ok: false, costUsd: cost, error: error instanceof Error ? error.message : String(error) });
+    return { ok: false, message: aiErrorMessage(error, "AI couldn't read this form. Try again, or draw the fields yourself.") };
+  }
 }
 
 export async function publishVersion(slug: string, formId: string, versionId: string): Promise<ActionState> {

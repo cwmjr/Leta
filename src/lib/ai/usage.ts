@@ -1,0 +1,65 @@
+import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { AiBudgetError } from "./gateway";
+import { estimateCostUsd, formatUsd, type TokenCounts } from "./models";
+
+/** This month's AI spend for an agency, in US dollars. */
+export async function getMonthSpend(agencyId: string): Promise<number> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("agency_ai_month_spend", { p_agency_id: agencyId });
+  if (error) throw new Error(`Couldn't read AI spend: ${error.message}`);
+  return Number(data ?? 0);
+}
+
+/**
+ * Stops a run that would take the agency past its monthly AI budget. Call it with an estimate
+ * before every AI call; the platform admin sets each agency's budget.
+ */
+export async function assertWithinBudget(agency: { id: string; ai_monthly_budget_usd: number }, estimateUsd: number) {
+  const spent = await getMonthSpend(agency.id);
+  const budget = Number(agency.ai_monthly_budget_usd);
+  if (spent + estimateUsd > budget) {
+    throw new AiBudgetError(
+      `This would take your agency past its AI budget: ${formatUsd(spent)} of ${formatUsd(budget)} used this month, and this run costs about ${formatUsd(estimateUsd)}. Your platform administrator can raise the budget.`,
+    );
+  }
+  return { spent, budget };
+}
+
+/** The cost AI Gateway reported for a call, if it reported one. */
+export function reportedCost(providerMetadata: unknown): number | null {
+  const gateway = (providerMetadata as { gateway?: Record<string, unknown> } | undefined)?.gateway;
+  const cost = Number(gateway?.cost);
+  return gateway && gateway.cost != null && Number.isFinite(cost) && cost >= 0 ? cost : null;
+}
+
+type UsageInput = TokenCounts & {
+  agencyId: string;
+  userId: string;
+  feature: string;
+  model: string;
+  reportedCostUsd?: number | null;
+  jobId?: string | null;
+};
+
+/**
+ * Records one AI call against the agency's budget and returns its cost. Uses the gateway's own
+ * figure when it gave one, otherwise the price table. A failed write is logged, never thrown: the
+ * work has already been paid for.
+ */
+export async function recordUsage(u: UsageInput): Promise<number> {
+  const cost = u.reportedCostUsd ?? estimateCostUsd(u.model, u);
+  const admin = createAdminClient();
+  const { error } = await admin.from("ai_usage").insert({
+    agency_id: u.agencyId,
+    user_id: u.userId,
+    feature: u.feature,
+    model: u.model,
+    input_tokens: u.inputTokens ?? 0,
+    output_tokens: u.outputTokens ?? 0,
+    cost_usd: cost,
+    generation_job_id: u.jobId ?? null,
+  });
+  if (error) console.error("ai_usage insert failed", error.message);
+  return cost;
+}

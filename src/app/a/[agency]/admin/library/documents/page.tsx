@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DownloadIcon, FileTextIcon } from "lucide-react";
+import { AlertTriangleIcon, DownloadIcon, FileTextIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
@@ -8,12 +8,16 @@ import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
 import { formatBytes } from "@/lib/library/storage";
 import { DOC_TYPE_LABELS, type StandardsDocument } from "@/lib/library/types";
-import { deleteDocument, recordDocument } from "./actions";
+import { deleteDocument, indexDocumentNow, recordDocument, searchLibrary } from "./actions";
+import { DocumentSearch } from "./document-search";
 import { UploadDocumentForm } from "./upload-document";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 
 export const metadata: Metadata = { title: "Documents" };
+
+// Indexing a long manual can take a minute or two; this also applies to the page's Server Actions.
+export const maxDuration = 300;
 
 export default function DocumentsPage({ params }: PageProps<"/a/[agency]/admin/library/documents">) {
   return (
@@ -23,6 +27,27 @@ export default function DocumentsPage({ params }: PageProps<"/a/[agency]/admin/l
   );
 }
 
+function IndexStatus({ doc }: { doc: StandardsDocument }) {
+  switch (doc.ingest_status) {
+    case "ready":
+      return (
+        <Badge variant="outline" title={doc.ingested_at ? `Indexed ${new Date(doc.ingested_at).toLocaleString("en-US")}` : undefined}>
+          Indexed · {doc.chunk_count} section{doc.chunk_count === 1 ? "" : "s"}
+        </Badge>
+      );
+    case "processing":
+      return <Badge variant="secondary">Indexing…</Badge>;
+    case "failed":
+      return (
+        <Badge variant="destructive" title={doc.ingest_error ?? undefined}>
+          Couldn&apos;t index
+        </Badge>
+      );
+    default:
+      return <Badge variant="secondary">Not indexed</Badge>;
+  }
+}
+
 async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admin/library/documents">, "params">) {
   const { agency: slug } = await params;
   const { agency } = await requireMembership(slug, ["admin"]);
@@ -30,21 +55,26 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
   const { data } = await supabase
     .from("standards_documents")
     .select(
-      "id, agency_id, title, doc_type, storage_path, file_name, mime_type, size_bytes, version_label, effective_on, ingest_status, created_at",
+      "id, agency_id, title, doc_type, storage_path, file_name, mime_type, size_bytes, version_label, effective_on, ingest_status, ingest_error, page_count, chunk_count, ingested_at, created_at",
     )
     .eq("agency_id", agency.id)
     .order("doc_type")
     .order("title");
   const docs = (data ?? []) as StandardsDocument[];
+  const indexed = docs.filter((d) => d.ingest_status === "ready").length;
 
   return (
     <>
       <PageHeader
         title="Documents"
-        description="Your report-writing manual, policies and procedures. They stay private to your agency. Once AI is switched on, lessons, scenarios and the compliance audit are grounded in them."
+        description="Your report-writing manual, policies and procedures. They stay private to your agency. Each upload is read and indexed, so AI setup, lessons, scenarios and the compliance audit can quote it."
       />
       <div className="space-y-6">
-        <UploadDocumentForm agencyId={agency.id} record={recordDocument.bind(null, slug)} />
+        <UploadDocumentForm
+          agencyId={agency.id}
+          record={recordDocument.bind(null, slug)}
+          index={indexDocumentNow.bind(null, slug)}
+        />
         {docs.length === 0 ? (
           <EmptyState icon={FileTextIcon} title="No documents yet">
             Start with your report-writing manual and the policies behind your forms, for example your
@@ -59,11 +89,31 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
                   <p className="font-medium">{d.title}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {d.file_name} · {formatBytes(d.size_bytes)}
+                    {d.page_count ? ` · ${d.page_count} page${d.page_count === 1 ? "" : "s"}` : ""}
                     {d.version_label && ` · ${d.version_label}`}
                     {d.effective_on && ` · effective ${new Date(`${d.effective_on}T00:00:00`).toLocaleDateString("en-US", { dateStyle: "medium" })}`}
                   </p>
+                  {d.ingest_status === "failed" && d.ingest_error && (
+                    <p className="mt-1 text-xs text-destructive">{d.ingest_error}</p>
+                  )}
+                  {d.ingest_status === "ready" && d.ingest_error && (
+                    <p className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
+                      <AlertTriangleIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                      {d.ingest_error}
+                    </p>
+                  )}
                 </div>
                 <Badge variant="secondary">{DOC_TYPE_LABELS[d.doc_type]}</Badge>
+                <IndexStatus doc={d} />
+                {d.ingest_status !== "processing" && (
+                  <ConfirmActionButton
+                    label={`${d.ingest_status === "ready" ? "Re-index" : "Index"} ${d.title}`}
+                    action={indexDocumentNow.bind(null, slug, d.id)}
+                    variant="ghost"
+                  >
+                    {d.ingest_status === "ready" ? "Re-index" : d.ingest_status === "failed" ? "Retry" : "Index"}
+                  </ConfirmActionButton>
+                )}
                 <a
                   href={`/a/${slug}/admin/library/documents/${d.id}/download`}
                   className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
@@ -80,6 +130,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
             ))}
           </ul>
         )}
+        {indexed > 0 && <DocumentSearch search={searchLibrary.bind(null, slug)} />}
       </div>
     </>
   );
