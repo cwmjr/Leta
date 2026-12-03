@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  BookMarkedIcon,
   ClipboardListIcon,
   FileTextIcon,
   FolderTreeIcon,
+  GavelIcon,
   ListChecksIcon,
+  ListPlusIcon,
   ScaleIcon,
   SparklesIcon,
   TargetIcon,
@@ -13,6 +16,7 @@ import {
 import { PageHeader } from "@/components/shell/empty-state";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
+import { listCases, listLawSources } from "@/lib/law/queries";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 
@@ -38,13 +42,17 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
       .eq("agency_id", agency.id);
     return count ?? 0;
   };
-  const [forms, documents, procedures, rules, categories, objectives, { count: pendingProposals }] = await Promise.all([
+  const [forms, documents, procedures, rules, categories, objectives, trainingStatutes, trainingCases, sources, cases, { count: pendingProposals }] = await Promise.all([
     count("department_forms"),
     count("standards_documents"),
     count("procedures"),
     count("policy_rules"),
     count("categories"),
     count("objectives"),
+    count("agency_training_statutes"),
+    count("agency_training_cases"),
+    listLawSources(agency),
+    listCases(agency),
     supabase
       .from("ai_proposals")
       .select("id", { count: "exact", head: true })
@@ -61,6 +69,21 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
     { href: `${base}/categories`, icon: FolderTreeIcon, title: "Categories & events", count: categories, text: "Domestic Violence, Theft, DUI… and events like arrest or impound that trigger policy." },
     { href: `${base}/objectives`, icon: TargetIcon, title: "Objectives", count: objectives, text: "What trainees must be able to do. Lessons teach them; scenarios test them." },
     {
+      href: `${base}/law`,
+      icon: BookMarkedIcon,
+      title: "Law",
+      count: sources.length,
+      text: "State codes from the shared library, plus your own ordinances. Choose the sections you train on.",
+    },
+    { href: `${base}/cases`, icon: GavelIcon, title: "Cases", count: cases.length, text: "Court decisions that control stops, searches, force and arrests." },
+    {
+      href: `${base}/training-set`,
+      icon: ListPlusIcon,
+      title: "Training set",
+      count: trainingStatutes + trainingCases,
+      text: "The statutes and cases your lessons, scenarios and tutor use, with the elements trainees must know.",
+    },
+    {
       href: `${base}/ai-setup`,
       icon: SparklesIcon,
       title: "AI setup",
@@ -73,7 +96,7 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
     <>
       <PageHeader
         title="Library"
-        description="Your agency's own standards. Everything here is private to your agency."
+        description="Your agency's standards and the law you train on. What you add here is private to your agency."
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => (

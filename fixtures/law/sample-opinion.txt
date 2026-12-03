@@ -1,0 +1,42 @@
+STATE v. HARLOW
+118 Sample 2d 204 (2014)
+Supreme Court of the Sample State
+(A fictional decision, written for training only.)
+
+OPINION OF THE COURT
+
+OKAFOR, Justice:
+
+We are asked whether an officer who has lawfully stopped a person to ask questions may, for that reason alone, pat the person down for weapons. We hold that the officer may not. The stop and the frisk are separate intrusions, and each must be justified by its own facts.
+
+BACKGROUND
+
+At 11:40 p.m. on a weeknight, Officer Dana Reyes was patrolling a row of closed shops where three burglaries had been reported in two weeks. She saw Marcus Harlow standing in the recessed doorway of a hardware store. He looked up and down the street, tried the door handle, stepped back, and tried it again. When he saw the patrol car he began to walk away quickly. Officer Reyes stopped him and asked his name and what he was doing. Harlow gave his name and said he was waiting for a friend. He was calm, his hands were empty and in view, and he answered each question.
+
+Officer Reyes then told him to face the wall and patted down his jacket. She felt a hard object, reached into the pocket, and removed a glass pipe. Harlow was charged with possession of drug paraphernalia. At the hearing the officer testified that she frisked Harlow because "I frisk everybody I stop. It's how I was trained." The trial court admitted the pipe. The court of appeals reversed.
+
+THE STOP
+
+An officer may briefly stop a person when the officer can point to specific and articulable facts which, taken together with rational inferences from those facts, lead to a reasonable suspicion that the person has committed, is committing, or is about to commit a crime. A hunch is not enough, and neither is presence in a high-crime area by itself.
+
+The stop here was lawful. Officer Reyes described what she saw: a person trying the handle of a closed business twice, late at night, after looking up and down the street, in a block with three recent burglaries, who left when he noticed police. No single one of these facts would be sufficient. Together they supported a reasonable suspicion that Harlow was attempting a burglary.
+
+THE FRISK
+
+A lawful stop does not carry with it the right to search. An officer may frisk a person who has been lawfully stopped only when the officer has a reasonable belief, based on specific and articulable facts, that the person is armed and presently dangerous. The question is whether a reasonably prudent officer in the same circumstances would believe that the officer's safety or the safety of others was in danger.
+
+Those facts may come from the person's conduct, a visible bulge, the nature of the suspected offense, a threat, a refusal to show the hands, or what the officer knows about the person. The State argues that burglary suspects often carry tools that can be used as weapons. That may be true in some cases, and an officer may say so. But the officer must explain why, in this encounter, she believed this person was armed. Officer Reyes gave no such explanation. She testified that she frisks everyone. A practice of frisking every person who is stopped is the opposite of the individual judgment the law requires.
+
+THE SCOPE OF THE FRISK
+
+Even a justified frisk is limited to what is necessary to discover weapons. The officer may pat down the outer clothing. The officer may reach into a pocket only when the pat-down reveals an object that the officer reasonably believes is a weapon, or an object whose identity as contraband is immediately apparent from its feel. Officer Reyes testified that she "didn't know what it was." That does not meet either test, and it is a second and independent reason the pipe should have been suppressed.
+
+REPORTS
+
+Because the reasons must exist before the frisk, we add a word about how they are recorded. An officer's report should state the facts that led to the stop and, separately, the facts that led the officer to believe the person was armed and dangerous. A report that says only that a frisk was conducted "for officer safety" states a conclusion, not a reason.
+
+The judgment of the court of appeals is affirmed.
+
+VALE, Justice, dissenting:
+
+I agree that the stop was lawful, but I would uphold the frisk. A person who appears to be breaking into a building at midnight can be expected to carry something to break in with. I would hold that reasonable suspicion of burglary is always enough to justify a frisk for weapons. The majority asks officers to wait for a sign of danger that may come too late.

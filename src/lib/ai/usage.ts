@@ -3,8 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AiBudgetError } from "./gateway";
 import { estimateCostUsd, formatUsd, type TokenCounts } from "./models";
 
-/** This month's AI spend for an agency, in US dollars. */
-export async function getMonthSpend(agencyId: string): Promise<number> {
+/** This month's AI spend for an agency, in US dollars. Null: the platform's own spend on the shared library. */
+export async function getMonthSpend(agencyId: string | null): Promise<number> {
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("agency_ai_month_spend", { p_agency_id: agencyId });
   if (error) throw new Error(`Couldn't read AI spend: ${error.message}`);
@@ -13,9 +13,11 @@ export async function getMonthSpend(agencyId: string): Promise<number> {
 
 /**
  * Stops a run that would take the agency past its monthly AI budget. Call it with an estimate
- * before every AI call; the platform admin sets each agency's budget.
+ * before every AI call; the platform admin sets each agency's budget. Work on the shared law
+ * library (null) belongs to no agency and has no budget: only platform admins can start it.
  */
-export async function assertWithinBudget(agency: { id: string; ai_monthly_budget_usd: number }, estimateUsd: number) {
+export async function assertWithinBudget(agency: { id: string; ai_monthly_budget_usd: number } | null, estimateUsd: number) {
+  if (!agency) return;
   const spent = await getMonthSpend(agency.id);
   const budget = Number(agency.ai_monthly_budget_usd);
   if (spent + estimateUsd > budget) {
@@ -23,7 +25,6 @@ export async function assertWithinBudget(agency: { id: string; ai_monthly_budget
       `This would take your agency past its AI budget: ${formatUsd(spent)} of ${formatUsd(budget)} used this month, and this run costs about ${formatUsd(estimateUsd)}. Your platform administrator can raise the budget.`,
     );
   }
-  return { spent, budget };
 }
 
 /** The cost AI Gateway reported for a call, if it reported one. */
@@ -34,7 +35,7 @@ export function reportedCost(providerMetadata: unknown): number | null {
 }
 
 type UsageInput = TokenCounts & {
-  agencyId: string;
+  agencyId: string | null;
   userId: string;
   feature: string;
   model: string;

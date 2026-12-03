@@ -40,7 +40,7 @@ export async function detectPage(opts: {
 
   const result = await generateText({
     model: MODELS.formVision,
-    system: SYSTEM,
+    instructions: SYSTEM,
     output: Output.object({ schema: pageDetectionSchema }),
     messages: [
       {
@@ -75,18 +75,4 @@ export async function detectPage(opts: {
     detected: { page: opts.page, imageWidth: size.width, imageHeight: size.height, fields: result.output.fields },
     costUsd,
   };
-}
-
-/** Runs `fn` over items with at most `limit` running at once, keeping the input order. */
-export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++;
-      results[i] = await fn(items[i], i);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
 }

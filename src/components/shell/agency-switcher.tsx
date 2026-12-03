@@ -22,7 +22,7 @@ export function AgencySwitcher({ current, options }: { current: Option; options:
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "max-w-64 gap-1 px-2")}
+        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "max-w-64 min-w-0 shrink gap-1 px-2")}
       >
         <span className="truncate font-medium">{current.name}</span>
         <ChevronsUpDownIcon className="text-muted-foreground" aria-hidden />

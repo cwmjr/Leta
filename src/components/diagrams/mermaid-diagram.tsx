@@ -15,8 +15,16 @@ function loadMermaid(): Promise<Mermaid> {
   return mermaidPromise;
 }
 
-/** Renders Mermaid source to SVG in the browser. Shows the parser's message when the source is invalid. */
-export function MermaidDiagram({ code, className, label }: { code: string; className?: string; label: string }) {
+type Props = {
+  code: string;
+  className?: string;
+  label: string;
+  /** Shown when the source is invalid, instead of the parser's message (which only helps an editor). */
+  fallback?: React.ReactNode;
+};
+
+/** Renders Mermaid source to SVG in the browser. */
+export function MermaidDiagram({ code, className, label, fallback }: Props) {
   const id = `mmd-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [result, setResult] = useState<{ code: string; svg?: string; error?: string } | null>(null);
 
@@ -37,6 +45,7 @@ export function MermaidDiagram({ code, className, label }: { code: string; class
     return <div className={cn("h-24 animate-pulse rounded-lg bg-muted", className)} aria-label="Drawing diagram" />;
   }
   if (result.error) {
+    if (fallback !== undefined) return fallback;
     return (
       <p className={cn("rounded-lg bg-destructive/10 p-3 font-mono text-xs whitespace-pre-wrap text-destructive", className)} role="alert">
         {result.error.split("\n").slice(0, 4).join("\n")}

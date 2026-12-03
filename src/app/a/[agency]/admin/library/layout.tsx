@@ -17,7 +17,7 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
   const base = `/a/${agency}/admin/library`;
   return (
     <NavLinks
-      className="text-xs"
+      className="flex-wrap"
       items={[
         { href: base, label: "Overview", exact: true },
         { href: `${base}/forms`, label: "Forms" },
@@ -26,6 +26,9 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
         { href: `${base}/policy-rules`, label: "Policy rules" },
         { href: `${base}/categories`, label: "Categories & events" },
         { href: `${base}/objectives`, label: "Objectives" },
+        { href: `${base}/law`, label: "Law" },
+        { href: `${base}/cases`, label: "Cases" },
+        { href: `${base}/training-set`, label: "Training set" },
         { href: `${base}/ai-setup`, label: "AI setup" },
       ]}
     />

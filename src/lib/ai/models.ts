@@ -7,11 +7,17 @@ export const MODELS = {
   formVision: "anthropic/claude-opus-5.5",
   /** Reads the agency's documents and proposes categories, procedures, rules and guidance. */
   libraryProposals: "anthropic/claude-opus-5.5",
-  /** Embeddings for searching the agency's documents by meaning. */
+  /** Drafts a statute's elements and degrees, and briefs a court opinion, for an admin to verify. */
+  legalAnalysis: "anthropic/claude-opus-5.5",
+  /** Picks statutes and cases from the library that fit what an agency wants to train on. */
+  trainingSuggestions: "anthropic/claude-opus-5.5",
+  /** Answers members' questions from the agency's law, cases and policy. */
+  tutor: "anthropic/claude-sonnet-5.5",
+  /** Embeddings for searching documents, law and cases by meaning. */
   embedding: "openai/text-embedding-3-small",
 } as const;
 
-/** Size of the embedding vectors stored in standards_chunks.embedding. */
+/** Size of the embedding vectors stored with documents, law sections and cases. */
 export const EMBEDDING_DIMENSIONS = 1536;
 
 type Price = { input: number; output: number; cacheRead?: number; cacheWrite?: number };

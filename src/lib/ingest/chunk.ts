@@ -30,7 +30,8 @@ const NUMBERED_HEADING =
 const KEYWORD_ONLY_HEADING = /^(section|policy|chapter|article|part|procedure|appendix)\s+(\d+(?:\.\d+)*|[A-Z]|[IVXLC]+)\.?$/i;
 
 function normalizeLine(line: string): string {
-  return line.replace(/ /g, " ").replace(/[ \t]+/g, " ").trim();
+  // Some PDFs contain NUL characters, which the database can't store.
+  return line.replace(/\u0000/g, "").replace(/ /g, " ").replace(/[ \t]+/g, " ").trim();
 }
 
 /** A line's shape with its digits blanked, to spot running headers like "Page 3 of 40". */
@@ -38,9 +39,9 @@ const shape = (line: string) => line.toLowerCase().replace(/\d+/g, "#");
 
 /**
  * Lines of the whole document, without page numbers and without running headers and footers
- * (lines that repeat on most pages).
+ * (lines that repeat on most pages). `shapeOf` decides when two lines count as the same.
  */
-export function cleanLines(pages: PageText[]): Line[] {
+export function cleanLines(pages: PageText[], shapeOf: (line: string) => string = shape): Line[] {
   const perPage = pages.map((p) => ({
     page: p.page,
     lines: p.text.replace(/\r\n?/g, "\n").split("\n").map(normalizeLine),
@@ -50,7 +51,7 @@ export function cleanLines(pages: PageText[]): Line[] {
   if (perPage.length >= 3) {
     const counts = new Map<string, number>();
     for (const p of perPage) {
-      for (const s of new Set(p.lines.filter(Boolean).map(shape))) counts.set(s, (counts.get(s) ?? 0) + 1);
+      for (const s of new Set(p.lines.filter(Boolean).map(shapeOf))) counts.set(s, (counts.get(s) ?? 0) + 1);
     }
     const threshold = Math.max(3, Math.ceil(perPage.length * 0.6));
     for (const [s, n] of counts) if (n >= threshold) boilerplate.add(s);
@@ -64,7 +65,7 @@ export function cleanLines(pages: PageText[]): Line[] {
         if (out.length && out[out.length - 1].text !== "") out.push({ text: "", page: p.page });
         continue;
       }
-      if (PAGE_NUMBER.test(text) || boilerplate.has(shape(text))) continue;
+      if (PAGE_NUMBER.test(text) || boilerplate.has(shapeOf(text))) continue;
       out.push({ text, page: p.page });
     }
   }
