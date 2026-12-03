@@ -66,7 +66,7 @@ export async function embedTexts(
  * Embeds a search query, or returns null when AI is off, over budget or failing: search then falls
  * back to keywords.
  */
-export async function embedQuery(agency: BudgetedAgency, userId: string, feature: string, query: string): Promise<number[] | null> {
+export async function embedQuery(agency: BudgetedAgency, userId: string | null, feature: string, query: string): Promise<number[] | null> {
   if (!isAiConfigured()) return null;
   try {
     await assertWithinBudget(agency, estimateCostUsd(MODELS.embedding, { inputTokens: roughTokens(query) }));

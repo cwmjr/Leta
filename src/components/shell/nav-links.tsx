@@ -9,7 +9,7 @@ export type NavItem = { href: string; label: string; exact?: boolean };
 export function NavLinks({ items, className }: { items: NavItem[]; className?: string }) {
   const pathname = usePathname();
   return (
-    <nav className={cn("flex items-center gap-1 overflow-x-auto", className)} aria-label="Main">
+    <nav className={cn("flex items-center gap-1 overflow-x-auto [scrollbar-width:none]", className)} aria-label="Main">
       {items.map((item) => {
         const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
         return (

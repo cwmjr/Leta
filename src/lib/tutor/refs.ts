@@ -33,7 +33,27 @@ export function parseRef(ref: string): { kind: SourceKind; prefix: string } | nu
   return m ? { kind: m[1] as SourceKind, prefix: m[2] } : null;
 }
 
+/** The lowest and highest ids a ref can stand for, to look its source up by. */
+export const refRange = (prefix: string): [string, string] => [`${prefix}-0000-0000-0000-000000000000`, `${prefix}-ffff-ffff-ffff-ffffffffffff`];
+
 const MARKER = /\[\[\s*((?:law|case|policy):[0-9a-f]{8}(?:\s*[,;]\s*(?:law|case|policy):[0-9a-f]{8})*)\s*\]\]/gi;
+/** Drops citations of anything that isn't in `known`, and says which. An empty set removes them all. */
+export function keepCitations(text: string, known: ReadonlySet<string>): { text: string; dropped: string[] } {
+  const dropped: string[] = [];
+  const kept = text.replace(MARKER, (_, refs: string) =>
+    refs
+      .split(/[,;]/)
+      .map((r) => r.trim().toLowerCase())
+      .map((r) => {
+        if (known.has(r)) return `[[${r}]]`;
+        dropped.push(r);
+        return "";
+      })
+      .join(""),
+  );
+  return { text: dropped.length ? kept.replace(/[ \t]+([.,;:])/g, "$1").replace(/[ \t]+$/gm, "") : kept, dropped };
+}
+
 const FENCE = /(```[\s\S]*?(?:```|$))/g;
 
 /** Refs cited in an answer, in order, each once. Diagrams and code don't count. */
@@ -49,11 +69,10 @@ export function citedRefs(text: string): string[] {
 export const CITE_HREF = "#cite-";
 
 /**
- * Turns markers into Markdown links the page renders as citation chips, numbered in order of first
- * use. A marker still being streamed ("[[law:3f2") is held back until it's complete.
+ * Turns markers into Markdown links the page renders as citation chips, numbered by their place in
+ * `order` (by default, the order they first appear in this text). A marker still being streamed ("[[law:3f2") is held back until it's complete.
  */
-export function linkCitations(text: string): string {
-  const order = citedRefs(text);
+export function linkCitations(text: string, order: string[] = citedRefs(text)): string {
   return text
     .split(FENCE)
     .map((part) => {

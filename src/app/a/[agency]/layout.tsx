@@ -54,6 +54,7 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
     { href: `${base}/tutor`, label: "Tutor" },
   ];
   if (isStaffRole(membership.role)) {
+    items.push({ href: `${base}/studio`, label: "Studio" });
     items.push({ href: `${base}/review`, label: "Review" });
     items.push({ href: `${base}/trainees`, label: "Trainees" });
   }
@@ -79,11 +80,11 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
             DEMO
           </span>
         )}
-        <NavLinks items={items} className="ml-2 hidden md:flex" />
+        <NavLinks items={items} className="ml-2 hidden xl:flex" />
         <div className="flex-1" />
         <UserMenu name={user.fullName} email={user.email} isPlatformAdmin={platformAdmin} />
       </div>
-      <NavLinks items={items} className="border-t px-3 py-1 md:hidden" />
+      <NavLinks items={items} className="border-t px-3 py-1 xl:hidden" />
     </div>
   );
 }

@@ -11,13 +11,14 @@ export function isAiConfigured(): boolean {
 
 /**
  * Gateway options for every LETA request. Spend is attributed to the user and tagged with the
- * feature and agency for AI Gateway's reports; a null agency is work on the shared law library.
+ * feature and agency for AI Gateway's reports; a null agency is work on the shared law library, and a
+ * null user is a visitor on a public link.
  * Prompts are only routed to providers that don't train on them. Set AI_ZERO_DATA_RETENTION=true
  * to also require zero data retention (Vercel Pro or Enterprise only; requests fail on Hobby).
  */
-export function gatewayOptions(opts: { userId: string; agencyId: string | null; feature: string }) {
+export function gatewayOptions(opts: { userId: string | null; agencyId: string | null; feature: string }) {
   const gateway = {
-    user: opts.userId,
+    user: opts.userId ?? "public-link",
     tags: [`feature:${opts.feature}`, opts.agencyId ? `agency:${opts.agencyId}` : "platform"],
     disallowPromptTraining: true,
     ...(process.env.AI_ZERO_DATA_RETENTION === "true" ? { zeroDataRetention: true } : {}),

@@ -118,7 +118,7 @@ export type SearchHit = {
 export async function searchDocuments(
   supabase: Db,
   agency: AgencyRef,
-  userId: string,
+  userId: string | null,
   query: string,
   opts: { count?: number; documentIds?: string[] } = {},
 ): Promise<{ hits: SearchHit[]; semantic: boolean }> {

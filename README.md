@@ -19,7 +19,9 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 2a | Library: fillable form builder (upload, page rendering, PDF field import, layout editor, versions, preview), documents, procedures, policy rules, categories & events, objectives | Built; schema live; RLS checks pass; tried end to end signed in |
 | 2b | AI: field detection on scanned and flat forms, document indexing and search (keywords and meaning), AI setup (proposed categories, events, objectives, procedures, policy rules and field guidance, each accepted by an admin), per-agency AI budgets | Built; schema live; RLS checks pass; tried live through AI Gateway. Report templates and rubrics move to phase 6 |
 | 3 | Legal library and tutor: shared and private statutes and cases, each agency's training set (browse, paste citations, AI suggestions), AI-drafted elements and case briefs that an admin verifies, and a tutor that answers from those sources and cites them | Built; schema live; RLS checks pass; tried end to end with a fictional code, ordinances and case. CourtListener import is untried (it needs a token) |
-| 4–9 | Learn, demo org & public links, Test, review, audit, dashboards | Planned |
+| 4 | Learn: modules and lessons built from ten kinds of blocks, a studio where AI plans and writes them from the agency's own library, form walkthroughs and practice on the real form, feedback on writing, prerequisites and progress | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee |
+| 5 | Demo agency: public links to its lessons and modules, limits and bot checks for visitors, link stats, and copying a demo module into an agency | Built; schema live; RLS checks pass; tried end to end signed out. BotID is untried (it only runs on Vercel) |
+| 6–9 | Test, review, audit, dashboards | Planned |
 
 ## Stack
 
@@ -29,8 +31,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
   and roles.
 - **shadcn/ui** (Base UI primitives) and Tailwind CSS 4.
 - **Vercel** for hosting. **AI SDK 7 through Vercel AI Gateway**: Claude Opus 5.5 reads form pages,
-  documents, statutes and opinions, Claude Sonnet 5.5 is the tutor, and
-  `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
+  documents, statutes and opinions and writes lessons, Claude Sonnet 5.5 is the tutor and gives
+  feedback on practice, and `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
 
 ## Set up
 
@@ -46,18 +48,14 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
    npx supabase config push    # invite-only sign-up, password rules, email templates
    ```
 
-   **Email templates need custom SMTP first.** On the free plan Supabase rejects template changes
-   while the project uses its built-in sender, and that sender only delivers to members of your
-   Supabase organization, a few emails an hour. Invites to anyone else need custom SMTP (e.g.
-   Resend) under Authentication → Emails → SMTP Settings. Then uncomment the `template` block in
-   `supabase/config.jsonc` and run `config push` again. Until then, invite links don't land on
-   `/auth/confirm` and won't sign people in.
+   **Set up custom SMTP before `config push`** (e.g. Resend) under Authentication → Emails → SMTP
+   Settings. On the free plan Supabase rejects LETA's email templates while the project uses its
+   built-in sender, and that sender only delivers to members of your Supabase organization. Without
+   the templates, invite links don't land on `/auth/confirm` and won't sign people in.
 
-   `config push` also pushes `auth.site_url` from `supabase/config.jsonc`, which is
-   `http://localhost:3000` for local work. Before pushing to a shared project, change it to your
-   deployed URL (email links are built from it), and add `http://localhost:3000/**` to
-   `additional_redirect_urls` if you also develop against that project. Configure custom SMTP
-   (e.g. Resend) before inviting real users: Supabase's built-in sender is heavily rate-limited.
+   `config push` also pushes `auth.site_url` from `supabase/config.jsonc`, which every email link is
+   built from. It's set to the live site, so change it (and `additional_redirect_urls`) for another
+   deployment. Emailed links expire after one hour.
 
 3. **Make yourself a platform admin.**
 
@@ -127,8 +125,9 @@ render worker can crash.
   `has_support_grant`.
 - Server code always goes through `requireMembership(slug, roles)` (`src/lib/tenant/guards.ts`)
   and uses the signed-in user's Supabase client, so the database checks permissions a second time.
-  The secret-key client (`src/lib/supabase/admin.ts`) is only for auth-admin calls (invites) and
-  writing audit and usage rows.
+  The secret-key client (`src/lib/supabase/admin.ts`) is only for auth-admin calls (invites),
+  writing audit and usage rows, checking lesson exercises (trainees can't read the answers or write their
+  own results, so the server does both), and showing the demo agency's library on public links.
 - Platform admins see agency names, admins and counts, never trainees or training content. An
   agency admin can grant time-limited support access (enforced in RLS; UI comes in a later phase).
 - Each agency keeps at least one enabled admin (database trigger). Only a platform admin can change
@@ -143,8 +142,8 @@ render worker can crash.
   out what its numbers look like. If it splits a file wrongly, enter an example section number on the
   source and read it again. Uploading a new version matches sections by number, so training sets
   carry over. Elements are flagged when their statute's text changed.
-- **Training set.** The sections and cases an agency picks are what its tutor (and later its lessons
-  and scenarios) use. Elements and case briefs are drafted by AI or typed, and every quote is checked
+- **Training set.** The sections and cases an agency picks are what its tutor and lessons (and later its
+  scenarios) use. Elements and case briefs are drafted by AI or typed, and every quote is checked
   against the text. Trainees only see them once an admin verifies them.
 - **Treatment.** Whether a case is still good law is recorded by a person. AI never sets it.
 - **CourtListener (optional).** Set `COURTLISTENER_API_TOKEN` to import opinions by citation. Only the
@@ -153,6 +152,50 @@ render worker can crash.
   Settings) and its documents, and cites each passage it used. A citation that matches nothing it
   looked up is marked as unsupported. Conversations are private to the person having them. Each
   member can ask 60 questions in 24 hours (`src/lib/tutor/limits.ts`), within the agency's AI budget.
+
+## Learn
+
+- **Modules and lessons.** A module is a short course in one category. A lesson is an ordered list of
+  blocks (`src/lib/learn/blocks.ts`): text, a statute or case, a procedure, a worked example, a report to
+  fix, writing practice, a knowledge check, a form walkthrough, form practice and a YouTube clip.
+  Statutes, cases, forms and procedures are shown from the library as they are now, not copied in.
+- **Studio** (admins and FTOs). Lessons have versions like forms do: draft, published, retired. Trainees
+  keep the published version until a new one replaces it, and what they've finished stays finished.
+  Publishing needs an admin, or an FTO when `fto_can_publish` is on.
+- **AI writer.** "Plan a module" drafts the lessons and a plan for each from the agency's training set,
+  documents, forms and procedures; then AI writes lessons from those plans, or rewrites one block. It's
+  given the passages it may use, and `src/lib/learn/generate.ts` checks what comes back: citations of
+  anything else, quotes that aren't in the text, and answers a form's cell can't hold are dropped. What was
+  dropped, and what the library didn't cover, is listed for the reviewer. Nothing is published by AI.
+- **Answers** are in `lesson_keys`, which trainees can't read. The server checks each exercise and shows
+  the answers only with the result. A lesson is finished once every exercise has been passed: knowledge
+  checks need every answer right, with any number of tries, and the others count when they're handed in.
+- **Feedback.** Claude Sonnet 5.5 compares writing with the lesson's criteria and the agency's standards.
+  When AI is off, over budget or over the daily limit (`src/lib/learn/limits.ts`), trainees compare their
+  work with the model answer instead.
+- **When the law changes,** lessons that cite the old text say so, and the studio asks for them to be
+  checked. Removing a statute or case from the training set lists the published lessons that rely on it.
+
+## Demo agency and public links
+
+- **One demo agency.** A platform admin creates it on the Agencies page (tick "demo agency") and becomes its
+  admin. It's an ordinary agency with made-up policy and forms, built with the same studio.
+- **Public links.** On a published module or lesson there, platform admins get **Share publicly**. Anyone with
+  the link opens it at `/share/…` without signing in; search engines are told not to list it. Links can end on
+  a date and be turned off for good. **Platform admin → Public links** lists them all with their numbers.
+- **Only the demo agency.** A database trigger refuses a link for any other agency, for the server's secret key
+  too, and a link stops if its agency stops being the demo agency.
+- **What visitors can reach.** The `anon` role can't read any table and can call one function,
+  `get_shared_content(token)`, which returns published titles and blocks and never answers. The server checks
+  exercises and keeps none of what visitors write. Their progress is in their own browser.
+- **AI feedback** is off unless the link has it. Then it's limited for each visitor, each network and the whole
+  link per day (`record_share_event`), charged to the demo agency's AI budget, and refused when Vercel BotID
+  thinks the visitor is a bot. BotID only runs on Vercel; locally everyone counts as a person.
+- **Counting visitors** uses a random cookie and a hash of the network address that changes daily. Neither
+  identifies anyone.
+- **Copying.** Admins and FTOs of any agency can copy a published demo module into their studio as drafts.
+  References to the demo agency's documents, forms and procedures are taken out, and each lesson lists what to
+  put in their place.
 
 ## Cache Components
 

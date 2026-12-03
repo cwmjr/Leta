@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { UsersIcon } from "lucide-react";
 import {
   Table,
@@ -8,7 +9,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ProgressBar } from "@/components/lesson/progress-bar";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
+import { publishedLessonIds } from "@/lib/learn/store";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
@@ -54,7 +58,16 @@ async function TraineesPageContent({ params }: Pick<PageProps<"/a/[agency]/train
     .eq("role", "trainee")
     .neq("status", "disabled");
   if (traineeIds) query = query.in("user_id", traineeIds.length ? traineeIds : ["00000000-0000-0000-0000-000000000000"]);
-  const { data } = await query;
+  const [{ data }, lessonIds, done] = await Promise.all([
+    query,
+    publishedLessonIds(agency.id),
+    // Row-level security keeps this to people the viewer may follow.
+    fetchAll<{ user_id: string; lesson_id: string; completed_at: string }>((from, to) =>
+      supabase.from("lesson_progress").select("user_id, lesson_id, completed_at").eq("agency_id", agency.id).order("user_id").order("lesson_id").range(from, to),
+    ),
+  ]);
+  const finished = new Map<string, number>();
+  for (const d of done) if (lessonIds.has(d.lesson_id)) finished.set(d.user_id, (finished.get(d.user_id) ?? 0) + 1);
   const rows = ((data ?? []) as unknown as Row[]).sort((a, b) =>
     (a.profile?.full_name ?? "").localeCompare(b.profile?.full_name ?? ""),
   );
@@ -90,13 +103,24 @@ async function TraineesPageContent({ params }: Pick<PageProps<"/a/[agency]/train
               {rows.map((r) => (
                 <TableRow key={r.user_id}>
                   <TableCell>
-                    <div className="font-medium">{r.profile?.full_name || "—"}</div>
+                    <Link href={`/a/${slug}/trainees/${r.user_id}`} className="font-medium hover:underline">
+                      {r.profile?.full_name || r.profile?.email || "—"}
+                    </Link>
                     <div className="text-xs text-muted-foreground">{r.profile?.email}</div>
                   </TableCell>
                   <TableCell>{r.cohort?.name ?? "—"}</TableCell>
                   <TableCell>{r.badge_number ?? "—"}</TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">
-                    No training assigned yet
+                  <TableCell className="hidden md:table-cell">
+                    {lessonIds.size === 0 ? (
+                      <span className="text-muted-foreground">No lessons published yet</span>
+                    ) : (
+                      <div className="w-44 space-y-1">
+                        <p className="text-xs text-muted-foreground">
+                          {finished.get(r.user_id) ?? 0} of {lessonIds.size} lessons
+                        </p>
+                        <ProgressBar value={finished.get(r.user_id) ?? 0} max={lessonIds.size} label={`Lessons finished by ${r.profile?.full_name || "this trainee"}`} />
+                      </div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
