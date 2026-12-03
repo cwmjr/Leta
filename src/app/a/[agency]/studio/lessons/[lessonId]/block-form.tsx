@@ -1,48 +1,20 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { AddButton, AnswerSection, RemoveButton, replace } from "@/components/studio/bits";
+import { useEditor } from "@/components/studio/editor-context";
+import { FormChooser, PracticeAnswers, WalkthroughSteps } from "@/components/studio/form-answers";
+import { MarkdownField } from "@/components/studio/markdown-field";
+import { QuestionForm } from "@/components/studio/question-form";
+import { toClock, toSeconds } from "@/lib/clock";
 import { emptyBlock, newBlockId, youtubeIdFrom, type Block, type BlockKey, type BlockOf, type KeyOf } from "@/lib/learn/blocks";
 import type { LessonForm } from "@/lib/learn/types";
-import { useEditor } from "./editor-context";
-import { FormChooser, PracticeAnswers, WalkthroughSteps } from "./form-answers";
-import { MarkdownField } from "./markdown-field";
 
 type Change = (block: Block, key?: BlockKey) => void;
-
-/** A heading for the part of a block trainees don't see until they've handed something in. */
-function AnswerSection({ children }: { children: React.ReactNode }) {
-  return (
-    <section aria-label="Answers" className="space-y-4 rounded-lg border border-dashed bg-muted/30 p-4">
-      <p className="text-xs font-medium text-muted-foreground uppercase">Shown only after the trainee hands it in</p>
-      {children}
-    </section>
-  );
-}
-
-function AddButton({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
-  return (
-    <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={disabled}>
-      <PlusIcon aria-hidden />
-      {children}
-    </Button>
-  );
-}
-
-function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <Button type="button" variant="ghost" size="icon-sm" aria-label={label} onClick={onClick}>
-      <Trash2Icon aria-hidden />
-    </Button>
-  );
-}
-
-const replace = <T,>(items: T[], item: T, change: Partial<T>) => items.map((x) => (x === item ? { ...x, ...change } : x));
 
 /** Words that have to match the text they're taken from. */
 function QuoteInput({ label, value, text, onChange }: { label: string; value: string; text: string; onChange: (quote: string) => void }) {
@@ -171,94 +143,6 @@ function PracticeForm({ block, answers, onChange }: { block: BlockOf<"practice">
 
 type Question = BlockOf<"knowledge_check">["questions"][number];
 
-function QuestionForm({
-  n,
-  question: q,
-  answer,
-  onChange,
-  onRemove,
-}: {
-  n: number;
-  question: Question;
-  answer: { correct: string[]; explanation: string };
-  onChange: (question: Question, answer: { correct: string[]; explanation: string }) => void;
-  onRemove: () => void;
-}) {
-  const id = useId();
-  // Steps to put in order are edited in their right order, which is how the answer is stored.
-  const choices = q.kind === "order" ? [...q.choices].sort((a, b) => answer.correct.indexOf(a.id) - answer.correct.indexOf(b.id)) : q.choices;
-  const setChoices = (next: Question["choices"], correct = answer.correct) => onChange({ ...q, choices: next }, { ...answer, correct: q.kind === "order" ? next.map((c) => c.id) : correct.filter((c) => next.some((x) => x.id === c)) });
-  const move = (from: number, to: number) => {
-    const next = [...choices];
-    next.splice(to, 0, ...next.splice(from, 1));
-    setChoices(next);
-  };
-  return (
-    <fieldset className="space-y-3 rounded-lg border p-3">
-      <legend className="sr-only">Question {n}</legend>
-      <div className="flex items-start gap-2">
-        <span className="pt-1.5 text-sm text-muted-foreground tabular-nums">{n}.</span>
-        <Textarea aria-label={`Question ${n}`} rows={1} maxLength={2000} value={q.prompt} placeholder="What do you do first?" onChange={(e) => onChange({ ...q, prompt: e.target.value }, answer)} />
-        <RemoveButton label={`Remove question ${n}`} onClick={onRemove} />
-      </div>
-      <div className="max-w-60 space-y-1.5">
-        <Label htmlFor={`${id}-kind`}>Kind</Label>
-        <NativeSelect
-          id={`${id}-kind`}
-          value={q.kind}
-          onChange={(e) => {
-            const kind = e.target.value as Question["kind"];
-            const correct = kind === "order" ? choices.map((c) => c.id) : q.kind === "order" ? [] : kind === "single" ? answer.correct.slice(0, 1) : answer.correct;
-            onChange({ ...q, kind }, { ...answer, correct });
-          }}
-        >
-          <option value="single">One right answer</option>
-          <option value="multiple">Several right answers</option>
-          <option value="order">Put steps in order</option>
-        </NativeSelect>
-      </div>
-      <div className="space-y-1.5">
-        <p className="text-sm font-medium">{q.kind === "order" ? "Steps, in the right order" : "Choices. Tick what's right."}</p>
-        {choices.map((c, i) => (
-          <div key={c.id} className="flex items-center gap-2">
-            {q.kind === "order" ? (
-              <span className="w-5 text-right text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
-            ) : (
-              <input
-                type={q.kind === "single" ? "radio" : "checkbox"}
-                name={`${id}-correct`}
-                aria-label={`Choice ${i + 1} is right`}
-                className="size-4 shrink-0 accent-primary"
-                checked={answer.correct.includes(c.id)}
-                onChange={(e) => onChange(q, { ...answer, correct: q.kind === "single" ? [c.id] : e.target.checked ? [...answer.correct, c.id] : answer.correct.filter((x) => x !== c.id) })}
-              />
-            )}
-            <Input aria-label={q.kind === "order" ? `Step ${i + 1}` : `Choice ${i + 1}`} value={c.text} maxLength={600} onChange={(e) => setChoices(replace(choices, c, { text: e.target.value }))} />
-            {q.kind === "order" && (
-              <>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move step ${i + 1} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
-                  <ArrowUpIcon aria-hidden />
-                </Button>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move step ${i + 1} down`} disabled={i === choices.length - 1} onClick={() => move(i, i + 1)}>
-                  <ArrowDownIcon aria-hidden />
-                </Button>
-              </>
-            )}
-            <RemoveButton label={q.kind === "order" ? `Remove step ${i + 1}` : `Remove choice ${i + 1}`} onClick={() => setChoices(choices.filter((x) => x !== c))} />
-          </div>
-        ))}
-        <AddButton disabled={choices.length >= 10} onClick={() => setChoices([...choices, { id: newBlockId(), text: "" }])}>
-          {q.kind === "order" ? "Add step" : "Add choice"}
-        </AddButton>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${id}-why`}>Explanation, shown after they answer</Label>
-        <Textarea id={`${id}-why`} rows={1} maxLength={2000} value={answer.explanation} onChange={(e) => onChange(q, { ...answer, explanation: e.target.value })} />
-      </div>
-    </fieldset>
-  );
-}
-
 function KnowledgeCheckForm({ block, answers, onChange }: { block: BlockOf<"knowledge_check">; answers: KeyOf<"knowledge_check">; onChange: Change }) {
   const blank = { correct: [], explanation: "" };
   return (
@@ -309,17 +193,6 @@ function ProcedureForm({ block, onChange }: { block: BlockOf<"procedure">; onCha
     </div>
   );
 }
-
-const toSeconds = (s: string): number | null => {
-  const parts = s.trim().split(":").map(Number);
-  if (!s.trim() || parts.length > 3 || parts.some((p) => !Number.isInteger(p) || p < 0)) return null;
-  return Math.min(86_400, parts.reduce((total, p) => total * 60 + p, 0));
-};
-const toClock = (s: number | null) => {
-  if (s === null) return "";
-  const two = (n: number) => String(n).padStart(2, "0");
-  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
-};
 
 function ClipForm({ block, onChange }: { block: BlockOf<"clip">; onChange: Change }) {
   const id = useId();
@@ -400,7 +273,7 @@ export function BlockForm({ block, answers, onChange }: { block: Block; answers:
           <MarkdownField label="Facts to fill it in from" value={block.facts} plain hint="Use made-up facts only." onChange={(facts) => onChange({ ...block, facts }, current)} />
           {block.formVersionId && (
             <AnswerSection>
-              <PracticeAnswers block={block} answers={current} onChange={(k) => onChange(block, k)} />
+              <PracticeAnswers formVersionId={block.formVersionId} answers={current.fields} onChange={(fields) => onChange(block, { ...current, fields })} />
             </AnswerSection>
           )}
         </div>

@@ -6,7 +6,7 @@ import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { CaseView } from "@/components/law/library-views";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { listTitles } from "@/lib/learn/check";
-import { lessonsByLaw } from "@/lib/learn/store";
+import { contentByLaw } from "@/lib/scenarios/usage";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import { addCase, removeCases } from "../../training-set/actions";
@@ -29,7 +29,7 @@ async function Content({ params }: Pick<Props, "params">) {
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
   const { data: training } = await supabase.from("agency_training_cases").select("id").eq("agency_id", agency.id).eq("case_id", caseId).maybeSingle();
-  const lessons = training ? ((await lessonsByLaw(agency.id)).get(caseId) ?? []) : [];
+  const usedIn = training ? ((await contentByLaw(agency.id)).get(caseId) ?? []) : [];
   return (
     <CaseView
       agency={agency}
@@ -54,7 +54,7 @@ async function Content({ params }: Pick<Props, "params">) {
             <ConfirmActionButton
               label="Remove from training set"
               action={removeCases.bind(null, slug, [caseId])}
-              confirm={lessons.length ? `Published lessons rely on this case: ${listTitles(lessons)}. They'll stay up and mark it as outside your training set. Remove it?` : undefined}
+              confirm={usedIn.length ? `Published lessons or scenarios rely on this case: ${listTitles(usedIn)}. They'll stay up and mark it as outside your training set. Remove it?` : undefined}
             >
               Remove
             </ConfirmActionButton>

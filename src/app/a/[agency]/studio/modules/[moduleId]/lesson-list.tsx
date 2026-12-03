@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
-import { CheckIcon, Loader2Icon, PlusIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react";
+import { useActionState } from "react";
+import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { WriteStatus, useBatchWrite } from "@/components/studio/batch-write";
 import { formatUsd } from "@/lib/ai/models";
 import { LESSON_COST } from "@/lib/learn/generate";
 import { initialActionState, type ActionState } from "@/lib/types";
@@ -26,8 +27,6 @@ export type LessonRow = {
   draftBlocks: number | null;
 };
 
-type Progress = { state: "waiting" | "writing" | "done" | "failed"; message?: string; notes?: number };
-
 const unwritten = (l: LessonRow) => !l.live && !l.archived && !l.draftBlocks;
 
 type Props = {
@@ -40,53 +39,20 @@ type Props = {
 
 export function LessonList({ slug, lessons, reorder, write }: Props) {
   const { ordered, move, pending } = useOrder(lessons, reorder);
-  const [progress, setProgress] = useState<Record<string, Progress>>({});
-  const [running, setRunning] = useState(false);
-  const stop = useRef(false);
+  const { progress, running, start, stop } = useBatchWrite(write);
   const toWrite = ordered.filter(unwritten);
   const writing = ordered.findIndex((l) => progress[l.id]?.state === "writing");
-
-  // One at a time, driven from this page, so each lesson is saved as it's finished and the rest can be
-  // stopped.
-  const writeAll = async (targets: LessonRow[]) => {
-    if (!write) return;
-    stop.current = false;
-    setRunning(true);
-    setProgress(Object.fromEntries(targets.map((l) => [l.id, { state: "waiting" }])));
-    for (const lesson of targets) {
-      if (stop.current) break;
-      const set = (p: Progress) => setProgress((all) => ({ ...all, [lesson.id]: p }));
-      set({ state: "writing" });
-      try {
-        const result = await write(lesson.id);
-        set(result.ok ? { state: "done", notes: result.notes?.length } : { state: "failed", message: result.message ?? "That didn't work." });
-        // An empty budget or a missing connection would fail every other lesson too.
-        if (!result.ok && /budget|credits|AI Gateway/i.test(result.message ?? "")) break;
-      } catch {
-        set({ state: "failed", message: "The connection was lost while this was being written. Reload the page to see whether it was saved." });
-        break;
-      }
-    }
-    setProgress((all) => Object.fromEntries(Object.entries(all).filter(([, p]) => p.state !== "waiting")));
-    setRunning(false);
-  };
 
   return (
     <div className="space-y-3">
       {write && (toWrite.length > 0 || running) && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
-          <Button type="button" disabled={running} onClick={() => writeAll(toWrite)}>
+          <Button type="button" disabled={running} onClick={() => start(toWrite.map((l) => l.id))}>
             {running ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
             {running ? `Writing lesson ${writing + 1}…` : toWrite.length === 1 ? "Write the lesson with AI" : `Write all ${toWrite.length} lessons with AI`}
           </Button>
           {running && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                stop.current = true;
-              }}
-            >
+            <Button type="button" variant="outline" onClick={stop}>
               Stop after this one
             </Button>
           )}
@@ -116,26 +82,7 @@ export function LessonList({ slug, lessons, reorder, write }: Props) {
                   {unwritten(l) && !p && <Badge variant="outline">Not written</Badge>}
                   <OrderButtons index={i} count={ordered.length} label={l.title} move={move} disabled={pending || running} />
                 </div>
-                {p && (
-                  <p role="status" className={`flex items-center gap-1.5 text-xs ${p.state === "failed" ? "text-destructive" : "text-muted-foreground"}`}>
-                    {p.state === "waiting" && "Waiting"}
-                    {p.state === "writing" && (
-                      <>
-                        <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> Writing…
-                      </>
-                    )}
-                    {p.state === "done" && (
-                      <>
-                        <CheckIcon className="size-3.5 text-emerald-600" aria-hidden /> Written{p.notes ? `, with ${p.notes} ${p.notes === 1 ? "note" : "notes"} for you to read` : ""}
-                      </>
-                    )}
-                    {p.state === "failed" && (
-                      <>
-                        <TriangleAlertIcon className="size-3.5 shrink-0" aria-hidden /> {p.message}
-                      </>
-                    )}
-                  </p>
-                )}
+                <WriteStatus progress={p} />
                 {l.brief && unwritten(l) && (
                   <details className="text-sm">
                     <summary className="cursor-pointer text-xs text-muted-foreground">Plan</summary>

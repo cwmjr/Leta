@@ -109,6 +109,8 @@ const fieldKey = z.object({
   /** Minutes for times, days for dates, units for numbers. */
   tolerance: z.number().min(0).max(100_000).nullable(),
   explanation: short,
+  /** Scenarios only: the words of the facts this comes from. */
+  quote: short.optional(),
 });
 export type FormFieldKey = z.infer<typeof fieldKey>;
 

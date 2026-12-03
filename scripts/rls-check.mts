@@ -525,6 +525,72 @@ console.log("Public links (phase 5)");
   if (mod.data) await a.from("modules").delete().eq("id", mod.data.id);
 }
 
+console.log("Test (phase 6)");
+{
+  const tag = `rls-${Date.now()}`;
+  const [a, f, t, t2, b, p] = [await as("alpha_admin"), await as("alpha_fto"), await as("alpha_trainee1"), await as("alpha_trainee2"), await as("bravo_admin"), await as("platform_admin")];
+  const sees = (who: SupabaseClient, table: string, column: string, id: string) => count(who.from(table).select(column).eq(column, id));
+  const [trainee1, trainee2] = [creds.users.alpha_trainee1.id, creds.users.alpha_trainee2.id];
+
+  const draft = async (who: SupabaseClient, agencyId: string, title: string) => {
+    const s = await who.from("scenarios").insert({ agency_id: agencyId, title }).select("id").single();
+    const v = s.data ? await who.rpc("create_scenario_draft", { p_scenario_id: s.data.id }) : null;
+    const saved = v?.data ? await who.rpc("save_scenario_draft", { p_version_id: v.data, p_content: { narrative: tag, tasks: [{ id: "t001", type: "report" }] }, p_keys: { secret: tag }, p_sources: [{ kind: "policy", ref: "policy:00000000", label: tag }] }) : null;
+    return { scenarioId: (s.data?.id as string) ?? "", versionId: (v?.data as string) ?? "", error: s.error ?? v?.error ?? saved?.error ?? null };
+  };
+  const one = await draft(f, ALPHA, `Scenario ${tag}`);
+  check("FTO can draft a scenario", !one.error, one.error?.message);
+  check("trainee and another agency can't", Boolean((await draft(t, ALPHA, "No")).error) && Boolean((await draft(b, ALPHA, "No")).error));
+  check("FTO can't publish by default", Boolean((await f.rpc("publish_scenario", { p_version_id: one.versionId })).error));
+  const live = await a.rpc("publish_scenario", { p_version_id: one.versionId });
+  check("admin can publish", !live.error, live.error?.message);
+  check("nobody changes a published scenario's answers", Boolean((await a.from("scenario_keys").update({ keys: {} }).eq("version_id", one.versionId)).error));
+  check(
+    "trainee sees nothing of a scenario that isn't theirs",
+    (await sees(t, "scenarios", "id", one.scenarioId)) + (await sees(t, "scenario_versions", "id", one.versionId)) + (await sees(t, "scenario_keys", "version_id", one.versionId)) + (await sees(t, "scenario_sources", "version_id", one.versionId)) === 0,
+  );
+  check("another agency and the platform admin see nothing either", (await sees(b, "scenarios", "id", one.scenarioId)) + (await sees(b, "scenario_keys", "version_id", one.versionId)) + (await sees(p, "scenarios", "id", one.scenarioId)) + (await sees(p, "scenario_keys", "version_id", one.versionId)) === 0);
+
+  const save = (who: SupabaseClient, id: string | null, recipients: string[], title = `Assignment ${tag}`) =>
+    who.rpc("save_assignment", {
+      p_assignment_id: id,
+      p_agency_id: ALPHA,
+      p_details: { title, instructions: "", forms_mode: "identify", library_open: false, tutor_allowed: false, time_limit_minutes: 30, max_attempts: 1, results: "after_review", lessons_first: false, opens_at: new Date(Date.now() + 86_400_000).toISOString(), due_at: null },
+      p_items: [{ scenario_id: one.scenarioId, sort_order: 0 }],
+      p_category_ids: [],
+      p_recipient_ids: recipients,
+    });
+  const assigned = await save(f, null, [trainee1]);
+  const assignmentId = (assigned.data as string | null) ?? "";
+  check("FTO can assign to their own trainee", !assigned.error, assigned.error?.message);
+  check("but not to someone else's", Boolean((await save(f, null, [trainee2], `No ${tag}`)).error) && (await count(a.from("assignments").select("id").eq("title", `No ${tag}`))) === 0);
+  check("trainee can't assign anything", Boolean((await save(t, null, [trainee1])).error) && Boolean((await t.from("assignment_recipients").insert({ agency_id: ALPHA, assignment_id: assignmentId, user_id: trainee1 })).error));
+  check("the trainee sees the assignment and the title, but not the facts or answers", (await sees(t, "assignments", "id", assignmentId)) === 1 && (await sees(t, "scenarios", "id", one.scenarioId)) === 1 && (await sees(t, "scenario_versions", "id", one.versionId)) + (await sees(t, "scenario_keys", "version_id", one.versionId)) === 0);
+  check("others don't see it", (await sees(t2, "assignments", "id", assignmentId)) + (await sees(b, "assignments", "id", assignmentId)) === 0);
+  // Nothing is really started: work can't be deleted again.
+  const early = await t.rpc("start_submission", { p_scenario_id: one.scenarioId, p_assignment_id: assignmentId });
+  check("it can't be started before it opens", Boolean(early.error?.message.includes("open yet")), early.error?.message ?? "it started");
+  check("or by someone it isn't for", Boolean((await t2.rpc("start_submission", { p_scenario_id: one.scenarioId, p_assignment_id: assignmentId })).error) && Boolean((await t.rpc("start_submission", { p_scenario_id: one.scenarioId, p_assignment_id: null })).error));
+  const work = { agency_id: ALPHA, user_id: trainee1, scenario_id: one.scenarioId, version_id: one.versionId, attempt_no: 1, forms_mode: "shown", library_open: true, tutor_allowed: true, results: "immediate" };
+  check("trainee can't write work or scores directly", Boolean((await t.from("submissions").insert(work)).error) && Boolean((await t.rpc("save_submission_scores", { p_submission_version_id: one.versionId, p_scores: [], p_percent: 100, p_waiting: 0 })).error));
+
+  const path = `${ALPHA}/${crypto.randomUUID()}/clip.mp4`;
+  const file = () => new Blob([new Uint8Array(32)], { type: "video/mp4" });
+  const up = (who: SupabaseClient, to: string) => who.storage.from("footage").upload(to, file(), { contentType: "video/mp4" });
+  const sent = await up(a, path);
+  check("admin can upload footage", !sent.error, sent.error?.message);
+  check("FTO, trainee and another agency can't", Boolean((await up(f, path.replace("clip", "f"))).error) && Boolean((await up(t, path.replace("clip", "t"))).error) && Boolean((await up(b, path.replace("clip", "b"))).error));
+  check("only admins can make a link to it", Boolean((await a.storage.from("footage").createSignedUrl(path, 60)).data?.signedUrl) && !(await t.storage.from("footage").createSignedUrl(path, 60)).data && !(await b.storage.from("footage").createSignedUrl(path, 60)).data);
+  check("its address doesn't work without a link", !(await fetch(`${url}/storage/v1/object/public/footage/${path}`)).ok);
+  check("trainee can't see footage or report types", (await count(t.from("video_assets").select("id"))) + (await count(t.from("report_types").select("id"))) + (await count(t.from("video_access_log").select("id"))) === 0);
+
+  // Clean up.
+  await a.storage.from("footage").remove([path]);
+  if (assignmentId) await a.from("assignments").delete().eq("id", assignmentId);
+  const gone = await a.from("scenarios").delete().eq("id", one.scenarioId).select("id");
+  check("test scenario can be deleted", gone.data?.length === 1, gone.error?.message);
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });

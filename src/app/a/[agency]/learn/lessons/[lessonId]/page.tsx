@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LockIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { LessonPlayer } from "@/components/lesson/lesson-player";
+import { closedBook } from "@/components/scenario/closed-book";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
@@ -30,6 +31,8 @@ export default function LessonPage({ params }: Props) {
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, lessonId } = await params;
   const { agency, membership, user } = await requireMembership(slug);
+  const closed = await closedBook(slug, agency.id, user.id, "library");
+  if (closed) return closed;
   const staff = isStaffRole(membership.role);
   const { modules, completed } = await memberModules(agency.id, user.id);
   const entry = modules.find((m) => m.lessons.some((l) => l.id === lessonId));

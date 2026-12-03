@@ -23,6 +23,8 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
         { href: `${base}/forms`, label: "Forms" },
         { href: `${base}/documents`, label: "Documents" },
         { href: `${base}/procedures`, label: "Procedures" },
+        { href: `${base}/report-types`, label: "Report types" },
+        { href: `${base}/footage`, label: "Footage" },
         { href: `${base}/policy-rules`, label: "Policy rules" },
         { href: `${base}/categories`, label: "Categories & events" },
         { href: `${base}/objectives`, label: "Objectives" },

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BookMarkedIcon } from "lucide-react";
 import { TreatmentBadge } from "@/components/law/badges";
+import { closedBook } from "@/components/scenario/closed-book";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { listTrainingCases, listTrainingStatutes, type TrainingCaseRow, type TrainingStatuteRow } from "@/lib/law/training";
@@ -55,7 +56,9 @@ function Group({ slug, title, statutes, cases }: { slug: string; title: string; 
 
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug } = await params;
-  const { agency, membership } = await requireMembership(slug);
+  const { agency, membership, user } = await requireMembership(slug);
+  const closed = await closedBook(slug, agency.id, user.id, "library");
+  if (closed) return closed;
   const supabase = await createClient();
   const [statutes, cases, { data: categories }] = await Promise.all([
     listTrainingStatutes(agency.id),

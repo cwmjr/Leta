@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AiBudgetError, aiErrorMessage, gatewayOptions, isAiConfigured } from "@/lib/ai/gateway";
 import { MODELS, estimateCostUsd } from "@/lib/ai/models";
 import { assertWithinBudget, recordUsage, reportedCost, usesInPastDay } from "@/lib/ai/usage";
+import { openTest } from "@/lib/scenarios/store";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import { TUTOR_DAILY_LIMIT, TUTOR_MAX_QUESTION_CHARS } from "@/lib/tutor/limits";
@@ -32,6 +33,7 @@ const refuse = (status: number, message: string) => new Response(message, { stat
 export async function POST(request: Request, ctx: RouteContext<"/a/[agency]/tutor/chat">) {
   const { agency: slug } = await ctx.params;
   const { agency, user } = await requireMembership(slug);
+  if (await openTest(agency.id, user.id)) return refuse(403, "The tutor is off while you have a test open. Hand it in first.");
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return refuse(400, `Questions can be up to ${TUTOR_MAX_QUESTION_CHARS.toLocaleString("en-US")} characters.`);
   const { threadId, messageId, text } = parsed.data;

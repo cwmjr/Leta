@@ -10,6 +10,7 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { BLOCK_LABELS, type BlockType } from "@/lib/learn/blocks";
 import { isUuid, memberModules } from "@/lib/learn/store";
 import type { AttemptResult } from "@/lib/learn/types";
+import { listScenarios, listSubmissions } from "@/lib/scenarios/store";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -49,8 +50,10 @@ async function Content({ params }: Pick<Props, "params">) {
   if (!member) notFound();
   const person = member as unknown as { badge_number: string | null; cohort: { name: string } | null; profile: { full_name: string; email: string } | null };
 
-  const [{ modules, completed, started }, finishedRows, attempts, writing] = await Promise.all([
+  const [{ modules, completed, started }, tests, scenarios, finishedRows, attempts, writing] = await Promise.all([
     memberModules(agency.id, userId),
+    listSubmissions(agency.id, { userId }),
+    listScenarios(agency.id),
     fetchAll<{ lesson_id: string; completed_at: string }>((from, to) =>
       supabase.from("lesson_progress").select("lesson_id, completed_at").eq("agency_id", agency.id).eq("user_id", userId).order("lesson_id").range(from, to),
     ),
@@ -87,6 +90,7 @@ async function Content({ params }: Pick<Props, "params">) {
     } else list.push({ type: a.block_type, first: a, last: a, tries: 1 });
     exercises.set(a.lesson_id, list);
   }
+  const titleOf = new Map(scenarios.map((s) => [s.id, s.title]));
   const total = modules.reduce((n, m) => n + m.lessons.length, 0);
   const done = modules.reduce((n, m) => n + m.completed, 0);
 
@@ -101,6 +105,38 @@ async function Content({ params }: Pick<Props, "params">) {
         title={person.profile?.full_name || person.profile?.email || "Trainee"}
         description={[person.profile?.email, person.cohort?.name, person.badge_number && `#${person.badge_number}`].filter(Boolean).join(" · ")}
       />
+      {tests.length > 0 && (
+        <section aria-labelledby="tests-title" className="mb-8 max-w-4xl space-y-2">
+          <h2 id="tests-title" className="font-semibold">
+            Scenarios
+          </h2>
+          <ul className="divide-y rounded-xl border text-sm">
+            {tests.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
+                <span className="min-w-48 flex-1">
+                  {t.status === "submitted" ? (
+                    <Link href={`/a/${slug}/review/${t.id}`} className="font-medium hover:underline">
+                      {titleOf.get(t.scenario_id) ?? "A deleted scenario"}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{titleOf.get(t.scenario_id) ?? "A deleted scenario"}</span>
+                  )}
+                  <span className="text-muted-foreground">
+                    {t.assignment_id ? "" : " · practice"}
+                    {t.attempt_no > 1 && ` · try ${t.attempt_no}`}
+                  </span>
+                </span>
+                <span className="text-muted-foreground tabular-nums">
+                  {t.status === "in_progress" ? "Working on it" : t.grade?.percent != null ? `${Math.round(t.grade.percent)}%${t.grade.waiting ? ` so far, ${t.grade.waiting} to score` : ""}` : "Not scored yet"}
+                </span>
+                <span className="w-28 text-right text-xs text-muted-foreground">
+                  <LocalDate value={t.submitted_at ?? t.started_at} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {modules.length === 0 ? (
         <EmptyState icon={CircleIcon} title="No lessons published yet">
           Their progress will show here once your agency publishes a module.

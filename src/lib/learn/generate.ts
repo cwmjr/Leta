@@ -209,7 +209,7 @@ export function newFieldKey(field: Pick<FormField, "key" | "field_type" | "gradi
 type Built = { block: Block; key?: BlockKey };
 
 /** Finds what a ref like P1 or F2 stands for, however it's dressed up ("[[P1]]", "procedure P1"), or by its name. */
-function byRef<T extends { ref: string }>(items: T[], ref: string, nameOf: (item: T) => string): T | undefined {
+export function byRef<T extends { ref: string }>(items: T[], ref: string, nameOf: (item: T) => string): T | undefined {
   const codes: string[] = ref.toUpperCase().match(/\b[PF]\d+\b/g) ?? [];
   return items.find((i) => codes.includes(i.ref)) ?? items.find((i) => normalizeText(nameOf(i)) === normalizeText(ref));
 }
