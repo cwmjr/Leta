@@ -21,7 +21,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 3 | Legal library and tutor: shared and private statutes and cases, each agency's training set (browse, paste citations, AI suggestions), AI-drafted elements and case briefs that an admin verifies, and a tutor that answers from those sources and cites them | Built; schema live; RLS checks pass; tried end to end with a fictional code, ordinances and case. CourtListener import is untried (it needs a token) |
 | 4 | Learn: modules and lessons built from ten kinds of blocks, a studio where AI plans and writes them from the agency's own library, form walkthroughs and practice on the real form, feedback on writing, prerequisites and progress | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee |
 | 5 | Demo agency: public links to its lessons and modules, limits and bot checks for visitors, link stats, and copying a demo module into an agency | Built; schema live; RLS checks pass; tried end to end signed out. BotID is untried (it only runs on Vercel) |
-| 6–9 | Test, review, audit, dashboards | Planned |
+| 6 | Test: scenarios (written, YouTube or the agency's footage) with five kinds of tasks, AI that plans and writes them with answer keys from the agency's own library, report types, assignments with rules and due dates, a timed workspace that saves itself, and automatic scoring | Built; schema live; RLS checks pass; tried end to end as an admin and a trainee. A YouTube scenario and the FTO's own view are untried in the browser |
+| 7–9 | Review and grading by people, compliance audit, dashboards | Planned |
 
 ## Stack
 
@@ -31,8 +32,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
   and roles.
 - **shadcn/ui** (Base UI primitives) and Tailwind CSS 4.
 - **Vercel** for hosting. **AI SDK 7 through Vercel AI Gateway**: Claude Opus 5.5 reads form pages,
-  documents, statutes and opinions and writes lessons, Claude Sonnet 5.5 is the tutor and gives
-  feedback on practice, and `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
+  documents, statutes and opinions and writes lessons and scenarios, Claude Sonnet 5.5 is the tutor and
+  gives feedback on practice, and `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
 
 ## Set up
 
@@ -44,8 +45,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
    ```bash
    npx supabase login
    npx supabase link --project-ref YOUR-PROJECT-REF
-   npx supabase db push        # runs supabase/migrations
-   npx supabase config push    # invite-only sign-up, password rules, email templates
+   npx supabase db push --remote   # runs supabase/migrations
+   npx supabase config push        # invite-only sign-up, password rules, email templates
    ```
 
    **Set up custom SMTP before `config push`** (e.g. Resend) under Authentication → Emails → SMTP
@@ -126,8 +127,9 @@ render worker can crash.
 - Server code always goes through `requireMembership(slug, roles)` (`src/lib/tenant/guards.ts`)
   and uses the signed-in user's Supabase client, so the database checks permissions a second time.
   The secret-key client (`src/lib/supabase/admin.ts`) is only for auth-admin calls (invites),
-  writing audit and usage rows, checking lesson exercises (trainees can't read the answers or write their
-  own results, so the server does both), and showing the demo agency's library on public links.
+  writing audit and usage rows, checking lesson exercises and scenarios (trainees can't read the answers or
+  write their own results, so the server does both), links to footage, and showing the demo agency's library
+  on public links.
 - Platform admins see agency names, admins and counts, never trainees or training content. An
   agency admin can grant time-limited support access (enforced in RLS; UI comes in a later phase).
 - Each agency keeps at least one enabled admin (database trigger). Only a platform admin can change
@@ -142,8 +144,8 @@ render worker can crash.
   out what its numbers look like. If it splits a file wrongly, enter an example section number on the
   source and read it again. Uploading a new version matches sections by number, so training sets
   carry over. Elements are flagged when their statute's text changed.
-- **Training set.** The sections and cases an agency picks are what its tutor and lessons (and later its
-  scenarios) use. Elements and case briefs are drafted by AI or typed, and every quote is checked
+- **Training set.** The sections and cases an agency picks are what its tutor, lessons
+  and scenarios use. Elements and case briefs are drafted by AI or typed, and every quote is checked
   against the text. Trainees only see them once an admin verifies them.
 - **Treatment.** Whether a case is still good law is recorded by a person. AI never sets it.
 - **CourtListener (optional).** Set `COURTLISTENER_API_TOKEN` to import opinions by citation. Only the
@@ -174,7 +176,40 @@ render worker can crash.
   When AI is off, over budget or over the daily limit (`src/lib/learn/limits.ts`), trainees compare their
   work with the model answer instead.
 - **When the law changes,** lessons that cite the old text say so, and the studio asks for them to be
-  checked. Removing a statute or case from the training set lists the published lessons that rely on it.
+  checked. Removing a statute or case from the training set lists the published lessons and
+  scenarios that rely on it.
+
+## Test
+
+- **Scenarios** (Studio → Scenarios) are a call to work through: a briefing, the facts in writing or a video,
+  exhibits, and tasks (`src/lib/scenarios/content.ts`): a report, forms, a procedure, legal analysis and
+  questions. They're versioned and published like lessons. A *test* scenario can only be done when it's assigned;
+  a *practice* one is open to every trainee.
+- **Answers** are in `scenario_keys`, which trainees can't read: the forms the call needs and each cell's right
+  answer with the words of the facts it comes from, the right steps, offenses and degrees, cases, a model report
+  and a reviewer's guide that cites law and policy. A video's transcript and timeline are there too.
+- **Policy rules** turn a scenario's category and events into the forms and procedures it needs. The editor says
+  when the answers leave one out.
+- **AI** plans scenarios from what staff want to test, then writes one at a time: the facts, the tasks and their
+  answers, and each form's answer key in a call of its own. As with lessons, `src/lib/scenarios/generate.ts`
+  checks every statute, case, step, cell and quote against what the AI was given, and lists what it dropped or
+  couldn't find in the facts. AI can't watch videos; it works from the transcript and notes staff write.
+- **Report types** (Library → Report types) are the agency's reports: their sections, and what each is graded on.
+  A scenario keeps its own copy.
+- **Footage** (Library → Footage) goes straight from the browser to the private `footage` bucket, in pieces, and
+  carries on after a lost connection. Whoever uploads it confirms it's cleared for training. It plays through
+  links the server makes for people who may watch it, which last four hours and are logged. Supabase's free plan
+  takes files up to 50 MB; see `NEXT_PUBLIC_MAX_FOOTAGE_MB` in `.env.example`.
+- **Assignments** (Test) give scenarios, and modules to study first, to trainees. FTOs assign to their own
+  trainees only. Each has its own rules: time limit, number of tries, open or closed book, whether the forms are
+  shown, and whether results show right away. An attempt keeps the rules it started with.
+- **Working.** Trainees can't read a scenario's facts before they start it. Starting, saving and handing in go
+  through database functions that check the rules and the clock, so a changed clock or an old tab can't get around
+  them. Work saves itself. While a closed-book test is open, the law, lessons and tutor are shut.
+- **Scoring.** `src/lib/scenarios/grade.ts` checks forms, steps, offenses, degrees, cases and choices. Claude
+  Sonnet 5.5 scores free text on forms. When results show right away it also scores the report and the
+  explanations; otherwise those wait for a person (phase 7). Each task has a weight, and the percentage only
+  counts what's been scored.
 
 ## Demo agency and public links
 

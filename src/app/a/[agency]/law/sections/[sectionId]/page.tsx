@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { LawText } from "@/components/law/law-text";
 import { QuotedList, SourceQuote } from "@/components/law/quoted-list";
+import { closedBook } from "@/components/scenario/closed-book";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { getSection } from "@/lib/law/queries";
@@ -29,7 +30,9 @@ export default function SectionPage({ params }: Props) {
 
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, sectionId } = await params;
-  const { agency, membership } = await requireMembership(slug);
+  const { agency, membership, user } = await requireMembership(slug);
+  const closed = await closedBook(slug, agency.id, user.id, "library");
+  if (closed) return closed;
   const section = await getSection(sectionId);
   // Someone in two agencies can read both agencies' private law, but not through the wrong one.
   if (section.agency_id !== null && section.agency_id !== agency.id) notFound();

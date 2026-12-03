@@ -9,16 +9,14 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormFiller, type FillValues } from "@/components/form-filler/form-filler";
-import { newBlockId, type BlockOf, type FormFieldKey, type KeyOf } from "@/lib/learn/blocks";
-import { newFieldKey } from "@/lib/learn/generate";
+import { newBlockId, type BlockOf, type FormFieldKey } from "@/lib/learn/blocks";
+import { locateQuote, newFieldKey } from "@/lib/learn/generate";
 import type { LessonForm } from "@/lib/learn/types";
 import { GRADING_METHOD_LABELS, type FormField } from "@/lib/library/types";
 import { useEditor } from "./editor-context";
 
-type FormBlock = BlockOf<"form_walkthrough"> | BlockOf<"form_practice">;
-
-/** Chooses which of the agency's forms the block uses, and offers its newest version. */
-export function FormChooser({ block, onChoose }: { block: FormBlock; onChoose: (form: LessonForm) => void }) {
+/** Chooses one of the agency's forms, and offers its newest version. */
+export function FormChooser({ block, onChoose, without = [] }: { block: { formId: string; formVersionId: string }; onChoose: (form: LessonForm) => void; /** Forms that are already used. */ without?: string[] }) {
   const { options, loadForm } = useEditor();
   const [pending, startTransition] = useTransition();
   const id = useId();
@@ -37,7 +35,7 @@ export function FormChooser({ block, onChoose }: { block: FormBlock; onChoose: (
           <NativeSelect id={id} value={block.formId} disabled={pending} onChange={(e) => e.target.value && choose(e.target.value)}>
             <option value="">Choose a published form</option>
             {block.formId && !current && <option value={block.formId}>A form that&apos;s no longer available</option>}
-            {options.forms.map((f) => (
+            {options.forms.filter((f) => f.id === block.formId || !without.includes(f.id)).map((f) => (
               <option key={f.id} value={f.id}>
                 {f.label}
               </option>
@@ -170,17 +168,38 @@ const isTyped = (f: FormField) => f.field_type === "text" || f.field_type === "m
 const hasLeeway = (f: FormField) => f.grading_method === "numeric_tolerance" || f.grading_method === "date_time_tolerance";
 const leewayUnit = (f: FormField) => (f.grading_method === "numeric_tolerance" ? "May be off by" : f.field_type === "date" ? "May be off by (days)" : "May be off by (minutes)");
 
-export function PracticeAnswers({ block, answers, onChange }: { block: BlockOf<"form_practice">; answers: KeyOf<"form_practice">; onChange: (answers: KeyOf<"form_practice">) => void }) {
+/** The words of the facts an answer comes from, checked against them. */
+function QuoteField({ id, label, value, facts, onChange }: { id: string; label: string; value: string; facts: string[]; onChange: (quote: string) => void }) {
+  const found = value.trim() !== "" && facts.some((t) => locateQuote(t, value));
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id}>Where the facts say it</Label>
+      <Input id={id} value={value} maxLength={2000} placeholder="Words copied from the facts" aria-label={`Where the facts give ${label}`} onChange={(e) => onChange(e.target.value)} />
+      {!found && <p className="text-xs text-amber-800 dark:text-amber-200">{value.trim() ? "These words aren't in the facts." : "Check that the facts really settle this."}</p>}
+    </div>
+  );
+}
+
+type AnswersProps = {
+  formVersionId: string;
+  answers: FormFieldKey[];
+  onChange: (answers: FormFieldKey[]) => void;
+  /** The scenario's words. With them, every answer also says where it comes from. */
+  facts?: string[];
+};
+
+/** A form's right answers, filled in on the form itself. */
+export function PracticeAnswers({ formVersionId, answers, onChange, facts }: AnswersProps) {
   const { forms } = useEditor();
   const [active, setActive] = useState<string | null>(null);
   const id = useId();
-  const form = forms[block.formVersionId];
+  const form = forms[formVersionId];
   if (!form) return null;
   const fieldOf = new Map(form.fields.map((f) => [f.key, f]));
   const values: FillValues = {};
-  for (const k of answers.fields) values[k.fieldKey] = fieldOf.get(k.fieldKey)?.field_type === "checkbox" ? !k.blank && k.expected.includes("true") : (k.expected[0] ?? "");
-  const setFields = (fields: FormFieldKey[]) => onChange({ ...answers, fields });
-  const patch = (key: FormFieldKey, change: Partial<FormFieldKey>) => setFields(answers.fields.map((k) => (k === key ? { ...k, ...change } : k)));
+  for (const k of answers) values[k.fieldKey] = fieldOf.get(k.fieldKey)?.field_type === "checkbox" ? !k.blank && k.expected.includes("true") : (k.expected[0] ?? "");
+  const setFields = onChange;
+  const patch = (key: FormFieldKey, change: Partial<FormFieldKey>) => setFields(answers.map((k) => (k === key ? { ...k, ...change } : k)));
 
   return (
     <div className="space-y-4">
@@ -193,20 +212,20 @@ export function PracticeAnswers({ block, answers, onChange }: { block: BlockOf<"
         onChange={(fieldKey, raw) => {
           const value = asText(raw);
           const field = fieldOf.get(fieldKey);
-          const key = answers.fields.find((k) => k.fieldKey === fieldKey);
+          const key = answers.find((k) => k.fieldKey === fieldKey);
           setActive(fieldKey);
           if (!field || field.grading_method === "not_graded") return;
           const others = key?.expected.slice(1) ?? [];
           const expected = value ? [value, ...others.filter((o) => o !== value)] : others;
           if (key) {
-            if (!expected.length && !key.explanation && field.field_type !== "checkbox") setFields(answers.fields.filter((k) => k !== key));
+            if (!expected.length && !key.explanation && field.field_type !== "checkbox") setFields(answers.filter((k) => k !== key));
             else patch(key, { expected, blank: expected.length === 0 });
-          } else if (value) setFields(insertInOrder(answers.fields, newFieldKey(field, [value]), form.fields));
+          } else if (value) setFields(insertInOrder(answers, newFieldKey(field, [value]), form.fields));
         }}
       />
-      {answers.fields.length > 0 && (
+      {answers.length > 0 && (
         <ul className="divide-y rounded-lg border">
-          {answers.fields.map((k) => {
+          {answers.map((k) => {
             const field = fieldOf.get(k.fieldKey);
             const name = `${id}-${k.fieldKey}`;
             return (
@@ -214,7 +233,7 @@ export function PracticeAnswers({ block, answers, onChange }: { block: BlockOf<"
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="min-w-40 flex-1 text-sm font-medium">{field?.label ?? "A cell this version of the form doesn't have"}</p>
                   {field && <span className="text-xs text-muted-foreground">{GRADING_METHOD_LABELS[field.grading_method]}</span>}
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Don't check ${field?.label ?? "this cell"}`} onClick={() => setFields(answers.fields.filter((x) => x !== k))}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Don't check ${field?.label ?? "this cell"}`} onClick={() => setFields(answers.filter((x) => x !== k))}>
                     <Trash2Icon aria-hidden />
                   </Button>
                 </div>
@@ -265,6 +284,7 @@ export function PracticeAnswers({ block, answers, onChange }: { block: BlockOf<"
                     <div className="space-y-1.5">
                       <Label htmlFor={`${name}-e`}>What trainees see if they get it wrong</Label>
                       <Textarea id={`${name}-e`} rows={1} maxLength={2000} value={k.explanation} placeholder="The facts say she arrived at 22:15." onChange={(e) => patch(k, { explanation: e.target.value })} />
+                      {facts && !k.blank && <QuoteField id={`${name}-q`} label={field.label} value={k.quote ?? ""} facts={facts} onChange={(quote) => patch(k, { quote })} />}
                     </div>
                   </div>
                 )}
@@ -276,8 +296,8 @@ export function PracticeAnswers({ block, answers, onChange }: { block: BlockOf<"
       <AddCell
         label="Check a cell that should stay empty"
         fields={form.fields.filter((f) => f.grading_method !== "not_graded")}
-        used={new Set(answers.fields.map((k) => k.fieldKey))}
-        onAdd={(field) => setFields(insertInOrder(answers.fields, newFieldKey(field, []), form.fields))}
+        used={new Set(answers.map((k) => k.fieldKey))}
+        onAdd={(field) => setFields(insertInOrder(answers, newFieldKey(field, []), form.fields))}
       />
     </div>
   );

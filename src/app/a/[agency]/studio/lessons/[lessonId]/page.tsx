@@ -31,7 +31,7 @@ import {
   startDraft,
   writeLessonWithAi,
 } from "../../actions";
-import type { EditorOptions } from "./editor-context";
+import type { EditorOptions } from "@/components/studio/editor-context";
 import { LessonDetailsForm } from "./lesson-details";
 import { LessonEditor } from "./lesson-editor";
 

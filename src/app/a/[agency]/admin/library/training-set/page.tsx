@@ -8,7 +8,7 @@ import { isAiConfigured } from "@/lib/ai/gateway";
 import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
 import { listTrainingCases, listTrainingStatutes } from "@/lib/law/training";
-import { lessonsByLaw } from "@/lib/learn/store";
+import { contentByLaw } from "@/lib/scenarios/usage";
 import { caseCitation } from "@/lib/law/types";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -40,7 +40,7 @@ async function Content({ params }: Pick<Props, "params">) {
     listTrainingCases(agency.id),
     supabase.from("categories").select("id, name").eq("agency_id", agency.id).is("archived_at", null).order("sort_order").order("name"),
     getMonthSpend(agency.id),
-    lessonsByLaw(agency.id),
+    contentByLaw(agency.id),
   ]);
   const base = `/a/${slug}/admin/library`;
   const aiReady = isAiConfigured();

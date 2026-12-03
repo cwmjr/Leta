@@ -2,6 +2,7 @@ import type { UIMessage } from "ai";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MessagesSquareIcon } from "lucide-react";
+import { closedBook } from "@/components/scenario/closed-book";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { createClient } from "@/lib/supabase/server";
@@ -42,7 +43,9 @@ async function starterQuestions(agencyId: string): Promise<{ questions: string[]
 
 /** The tutor, with a saved conversation (threadId) or a new one. */
 export async function TutorPage({ slug, threadId }: { slug: string; threadId?: string }) {
-  const { agency, membership } = await requireMembership(slug);
+  const { agency, membership, user } = await requireMembership(slug);
+  const closed = await closedBook(slug, agency.id, user.id, "tutor");
+  if (closed) return closed;
   const supabase = await createClient();
 
   const { data: threads } = await supabase.from("tutor_threads").select("id, title").eq("agency_id", agency.id).order("updated_at", { ascending: false }).limit(50);

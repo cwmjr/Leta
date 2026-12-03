@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { TreatmentBadge } from "@/components/law/badges";
 import { OpinionText } from "@/components/law/law-text";
 import { QuotedList } from "@/components/law/quoted-list";
+import { closedBook } from "@/components/scenario/closed-book";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { loadOpinionText } from "@/lib/law/ingest-case";
@@ -29,7 +30,9 @@ export default function CasePage({ params }: Props) {
 
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, caseId } = await params;
-  const { agency, membership } = await requireMembership(slug);
+  const { agency, membership, user } = await requireMembership(slug);
+  const closed = await closedBook(slug, agency.id, user.id, "library");
+  if (closed) return closed;
   const c = await getCase(caseId);
   if (c.agency_id !== null && c.agency_id !== agency.id) notFound();
   const supabase = await createClient();

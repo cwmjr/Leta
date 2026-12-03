@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export type NavItem = { href: string; label: string; exact?: boolean };
+export type NavItem = { href: string; label: string; exact?: boolean; /** Other addresses that belong to it. */ also?: string[] };
 
 export function NavLinks({ items, className }: { items: NavItem[]; className?: string }) {
   const pathname = usePathname();
   return (
     <nav className={cn("flex items-center gap-1 overflow-x-auto [scrollbar-width:none]", className)} aria-label="Main">
       {items.map((item) => {
-        const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+        const active = (item.exact ? pathname === item.href : pathname.startsWith(item.href)) || !!item.also?.some((a) => pathname.startsWith(a));
         return (
           <Link
             key={item.href}

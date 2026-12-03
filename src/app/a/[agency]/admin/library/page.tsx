@@ -8,9 +8,11 @@ import {
   GavelIcon,
   ListChecksIcon,
   ListPlusIcon,
+  NotebookPenIcon,
   ScaleIcon,
   SparklesIcon,
   TargetIcon,
+  VideoIcon,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/shell/empty-state";
@@ -42,10 +44,12 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
       .eq("agency_id", agency.id);
     return count ?? 0;
   };
-  const [forms, documents, procedures, rules, categories, objectives, trainingStatutes, trainingCases, sources, cases, { count: pendingProposals }] = await Promise.all([
+  const [forms, documents, procedures, reportTypes, footage, rules, categories, objectives, trainingStatutes, trainingCases, sources, cases, { count: pendingProposals }] = await Promise.all([
     count("department_forms"),
     count("standards_documents"),
     count("procedures"),
+    count("report_types"),
+    count("video_assets"),
     count("policy_rules"),
     count("categories"),
     count("objectives"),
@@ -65,6 +69,8 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
     { href: `${base}/forms`, icon: ClipboardListIcon, title: "Forms", count: forms, text: "Upload your blank forms and turn them into fillable copies trainees are graded on." },
     { href: `${base}/documents`, icon: FileTextIcon, title: "Documents", count: documents, text: "Your report manual, policies and procedures. Lessons, scenarios and audits are grounded in them." },
     { href: `${base}/procedures`, icon: ListChecksIcon, title: "Procedures", count: procedures, text: "Step-by-step procedures trainees learn and are tested on." },
+    { href: `${base}/report-types`, icon: NotebookPenIcon, title: "Report types", count: reportTypes, text: "The reports your officers write, with their sections and what each is graded on." },
+    { href: `${base}/footage`, icon: VideoIcon, title: "Footage", count: footage, text: "Your own training videos for scenarios, with a record of who watched them." },
     { href: `${base}/policy-rules`, icon: ScaleIcon, title: "Policy rules", count: rules, text: "Which forms and procedures a situation requires, e.g. a DV arrest requires the LAVNS form." },
     { href: `${base}/categories`, icon: FolderTreeIcon, title: "Categories & events", count: categories, text: "Domestic Violence, Theft, DUI… and events like arrest or impound that trigger policy." },
     { href: `${base}/objectives`, icon: TargetIcon, title: "Objectives", count: objectives, text: "What trainees must be able to do. Lessons teach them; scenarios test them." },

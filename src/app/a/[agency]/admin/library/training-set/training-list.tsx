@@ -24,7 +24,7 @@ export type TrainingItem = {
   subtitle: string;
   categoryIds: string[];
   status: ReviewStatus;
-  /** Published lessons that rely on it. */
+  /** Published lessons and scenarios that rely on it. */
   usedIn: string[];
   /** Statutes only. */
   textChanged?: boolean;
@@ -185,9 +185,9 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
               onClick={() => {
                 const verified = kind === "statute" ? selected.filter((i) => i.status === "verified").length : 0;
                 const lost = verified ? ` The elements you verified for ${verified === selected.length ? "them" : `${verified} of them`} will be deleted.` : "";
-                const lessons = [...new Set(selected.flatMap((i) => i.usedIn))];
-                const used = lessons.length
-                  ? `\n\nPublished lessons rely on ${selected.length === 1 ? "it" : "some of them"}: ${listTitles(lessons)}. They'll stay up and be marked as outside your training set${verified ? ", without the elements you verified" : ""}. Review them afterwards.`
+                const content = [...new Set(selected.flatMap((i) => i.usedIn))];
+                const used = content.length
+                  ? `\n\nPublished lessons or scenarios rely on ${selected.length === 1 ? "it" : "some of them"}: ${listTitles(content)}. They'll stay up and be marked as outside your training set${verified ? ", without the elements you verified" : ""}. Review them afterwards.`
                   : "";
                 if (window.confirm(`Remove ${selected.length} ${kind === "statute" ? "statute" : "case"}${selected.length === 1 ? "" : "s"} from your training set?${lost}${used}`)) {
                   run("remove", () => remove(selected.map((i) => i.id)));
@@ -225,7 +225,7 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
                   {i.title}
                 </Link>
                 <p className="text-xs text-muted-foreground">
-                  {[i.subtitle, i.categoryIds.map((id) => names.get(id)).filter(Boolean).join(", ") || "No category", i.usedIn.length > 0 && `used in ${i.usedIn.length} published ${i.usedIn.length === 1 ? "lesson" : "lessons"}`]
+                  {[i.subtitle, i.categoryIds.map((id) => names.get(id)).filter(Boolean).join(", ") || "No category", i.usedIn.length > 0 && `used in ${i.usedIn.length} published ${i.usedIn.length === 1 ? "lesson or scenario" : "lessons and scenarios"}`]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
