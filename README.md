@@ -46,18 +46,14 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
    npx supabase config push    # invite-only sign-up, password rules, email templates
    ```
 
-   **Email templates need custom SMTP first.** On the free plan Supabase rejects template changes
-   while the project uses its built-in sender, and that sender only delivers to members of your
-   Supabase organization, a few emails an hour. Invites to anyone else need custom SMTP (e.g.
-   Resend) under Authentication → Emails → SMTP Settings. Then uncomment the `template` block in
-   `supabase/config.jsonc` and run `config push` again. Until then, invite links don't land on
-   `/auth/confirm` and won't sign people in.
+   **Set up custom SMTP before `config push`** (e.g. Resend) under Authentication → Emails → SMTP
+   Settings. On the free plan Supabase rejects LETA's email templates while the project uses its
+   built-in sender, and that sender only delivers to members of your Supabase organization. Without
+   the templates, invite links don't land on `/auth/confirm` and won't sign people in.
 
-   `config push` also pushes `auth.site_url` from `supabase/config.jsonc`, which is
-   `http://localhost:3000` for local work. Before pushing to a shared project, change it to your
-   deployed URL (email links are built from it), and add `http://localhost:3000/**` to
-   `additional_redirect_urls` if you also develop against that project. Configure custom SMTP
-   (e.g. Resend) before inviting real users: Supabase's built-in sender is heavily rate-limited.
+   `config push` also pushes `auth.site_url` from `supabase/config.jsonc`, which every email link is
+   built from. It's set to the live site, so change it (and `additional_redirect_urls`) for another
+   deployment. Emailed links expire after one hour.
 
 3. **Make yourself a platform admin.**
 

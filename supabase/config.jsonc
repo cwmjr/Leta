@@ -185,12 +185,17 @@
   "auth": {
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-    // in emails.
-    "site_url": "http://localhost:3000",
+    // in emails. Links in LETA's emails always open the live site, including for emails sent while
+    // working locally (both use the same hosted project).
+    "site_url": "https://leta-sable.vercel.app",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:3000/**", "http://127.0.0.1:3000/**"],
+    "additional_redirect_urls": [
+      "https://leta-sable.vercel.app/**",
+      "http://localhost:3000/**",
+      "http://127.0.0.1:3000/**"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -228,8 +233,10 @@
     // },
 
     "rate_limit": {
-      // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled. While smtp
+      // is left undeclared below, `config push` doesn't send this: the hosted limit is set in the
+      // dashboard (Authentication → Rate Limits). Raise it there before inviting a whole academy class.
+      "email_sent": 30,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -275,7 +282,7 @@
       // Hosted project: auth email goes through Resend, configured in the Supabase dashboard
       // (Authentication → Emails → SMTP Settings) so the API key never lives in this repo:
       //   host smtp.resend.com, port 465, user "resend", password = a Resend sending-only API key
-      //   restricted to mail.riserio.co, sender no-reply@mail.riserio.co, sender name "LETA".
+      //   restricted to mail.riserio.co, sender no-reply@mail.riserio.co. The sender name is set there too.
       // Left undeclared here on purpose: `config push` leaves undeclared settings untouched.
       // "smtp": {
       //   "enabled": true,
@@ -284,30 +291,27 @@
       //   "user": "resend",
       //   "pass": "env(RESEND_SMTP_KEY)",
       //   "admin_email": "no-reply@mail.riserio.co",
-      //   "sender_name": "LETA"
+      //   "sender_name": "..."
       // },
 
       // Email links point at /auth/confirm with a token hash, so the server can verify them
       // (admin-generated invites can't use the browser PKCE flow).
-      //
-      // ON HOLD: Supabase refuses template changes on free-tier projects that use its built-in
-      // sender. Uncomment this block once custom SMTP is configured above (or the project is on
-      // Pro), then run `npx supabase config push`. Until then the project sends Supabase's default
-      // emails, whose links don't go through /auth/confirm.
-      // "template": {
-      //   "invite": {
-      //     "subject": "You've been invited to LETA",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   },
-      //   "magic_link": {
-      //     "subject": "Your LETA sign-in link",
-      //     "content_path": "./supabase/templates/magic_link.html"
-      //   },
-      //   "recovery": {
-      //     "subject": "Reset your LETA password",
-      //     "content_path": "./supabase/templates/recovery.html"
-      //   }
-      // },
+      // Supabase refuses template changes on free-tier projects that use its built-in sender, so a new
+      // project needs custom SMTP (above) before `npx supabase config push` accepts this block.
+      "template": {
+        "invite": {
+          "subject": "You've been invited to LETA",
+          "content_path": "./supabase/templates/invite.html"
+        },
+        "magic_link": {
+          "subject": "Your LETA sign-in link",
+          "content_path": "./supabase/templates/magic_link.html"
+        },
+        "recovery": {
+          "subject": "Reset your LETA password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
