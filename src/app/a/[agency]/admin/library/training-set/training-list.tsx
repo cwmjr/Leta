@@ -130,15 +130,16 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
   const all = visible.length > 0 && selected.length === visible.length;
   const what = kind === "statute" ? "Elements" : "Brief";
 
-  const run = (which: "draft" | "remove", action: () => Promise<ActionState>) =>
+  const run = (which: "draft" | "remove", action: () => Promise<ActionState>) => {
+    setDoing(which);
     startTransition(async () => {
-      setDoing(which);
       const result = await action();
       if (result.ok) {
         toast.success(result.message ?? "Done.");
         setTicked(new Set());
       } else toast.error(result.message ?? "That didn't work.");
     });
+  };
 
   return (
     <div className="space-y-2">

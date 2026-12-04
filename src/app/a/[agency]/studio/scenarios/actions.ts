@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { aiErrorMessage } from "@/lib/ai/gateway";
 import { recordAudit } from "@/lib/audit";
+import { publishGate, type PublishState } from "@/lib/compliance/gate";
 import { libraryProblems } from "@/lib/learn/check";
 import { MAX_INSTRUCTION_CHARS, MAX_INTENT_CHARS, type PackForm } from "@/lib/learn/generate";
 import { citableSources } from "@/lib/learn/library";
@@ -212,7 +213,8 @@ export async function acceptScenarioSources(slug: string, versionId: string): Pr
   return result.ok ? { ...result, message: "Marked as checked against the current text." } : result;
 }
 
-export async function publishScenario(slug: string, versionId: string): Promise<ActionState> {
+/** `note`: why it's published although the compliance check found something serious, or couldn't be done. */
+export async function publishScenario(slug: string, versionId: string, note = ""): Promise<PublishState> {
   const { agency, membership, user } = await requireMembership(slug, STAFF);
   if (!mayPublish(agency, membership.role)) return NOT_PUBLISHER;
   const version = await draftOf(agency.id, versionId);
@@ -225,10 +227,12 @@ export async function publishScenario(slug: string, versionId: string): Promise<
   if (problems) return { ok: false, message: `${problems === 1 ? "1 thing needs" : `${problems} things need`} fixing before this can be published.` };
   if (missing.length) return { ok: false, message: `The reviewer's guide cites something that isn't in your library (${missing.slice(0, 3).join(", ")}). Remove or replace it first.` };
 
-  const { error } = await supabase.rpc("publish_scenario", { p_version_id: versionId });
+  const gate = await publishGate(agency.id, { kind: "scenario", versionId }, note);
+  if (!gate.ok) return gate;
+  const { error } = await supabase.rpc("publish_scenario", { p_version_id: versionId, p_note: gate.note });
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't publish the scenario.") };
   const row = await getScenario(agency.id, version.scenario_id);
-  await recordAudit({ agencyId: agency.id, actorId: user.id, action: "scenario.published", targetType: "scenario", targetId: row.id, details: { title: row.title, version: version.version_no } });
+  await recordAudit({ agencyId: agency.id, actorId: user.id, action: "scenario.published", targetType: "scenario", targetId: row.id, details: { title: row.title, version: version.version_no, ...(gate.note && { note: gate.note }) } });
   refresh(slug);
   return { ok: true, message: row.pool === "practice" ? "Published. Trainees can practice it now." : "Published. You can assign it now." };
 }

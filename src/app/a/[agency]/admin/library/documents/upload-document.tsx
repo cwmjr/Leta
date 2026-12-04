@@ -47,9 +47,9 @@ export function UploadDocumentForm({
       return setState({ ok: false, message: "Upload a PDF, Word (.docx) or plain-text file." });
     }
 
+    setState({ ok: false });
+    setStep("upload");
     startTransition(async () => {
-      setState({ ok: false });
-      setStep("upload");
       const id = crypto.randomUUID();
       const supabase = createClient();
       const { error: uploadError } = await supabase.storage

@@ -13,6 +13,8 @@ export const MODELS = {
   trainingSuggestions: "anthropic/claude-opus-5.5",
   /** Plans and writes lessons and test scenarios from the agency's law, cases and documents. */
   lessonWriter: "anthropic/claude-opus-5.5",
+  /** Checks lessons and scenarios against the law, cases and the agency's policy. */
+  complianceCheck: "anthropic/claude-opus-5.5",
   /** Gives trainees feedback on practice writing, and scores free text on forms. */
   coach: "anthropic/claude-sonnet-5.5",
   /** Answers members' questions from the agency's law, cases and policy. */

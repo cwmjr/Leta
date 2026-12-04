@@ -134,9 +134,9 @@ export function AddLawSourceForm({ slug, agencyId, defaults }: { slug: string | 
     const form = new FormData(e.currentTarget);
     const file = readFileOrText(form);
     if (typeof file === "string") return setState({ ok: false, message: file });
+    setState({ ok: false });
+    setStep("upload");
     startTransition(async () => {
-      setState({ ok: false });
-      setStep("upload");
       const id = crypto.randomUUID();
       const uploadId = crypto.randomUUID();
       const upload = await uploadLibraryFile(lawFilePath(agencyId, id, uploadId, file.name), uploadId, file);

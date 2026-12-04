@@ -7,8 +7,8 @@ import type { ActionState } from "@/lib/types";
 export type WriteProgress = { state: "waiting" | "writing" | "done" | "failed"; message?: string; notes?: number };
 
 /**
- * Has AI write several things one after another, driven from this page, so each is saved as it's finished and
- * the rest can be stopped.
+ * Has AI write or check several things one after another, driven from this page, so each is saved as it's finished
+ * and the rest can be stopped.
  */
 export function useBatchWrite(write: ((id: string) => Promise<ActionState & { notes?: string[] }>) | undefined) {
   const [progress, setProgress] = useState<Record<string, WriteProgress>>({});
@@ -47,19 +47,20 @@ export function useBatchWrite(write: ((id: string) => Promise<ActionState & { no
   };
 }
 
-export function WriteStatus({ progress: p }: { progress: WriteProgress | undefined }) {
+export function WriteStatus({ progress: p, doing = "Writing…", done = "Written" }: { progress: WriteProgress | undefined; doing?: string; done?: string }) {
   if (!p) return null;
   return (
     <p role="status" className={`flex items-center gap-1.5 text-xs ${p.state === "failed" ? "text-destructive" : "text-muted-foreground"}`}>
       {p.state === "waiting" && "Waiting"}
       {p.state === "writing" && (
         <>
-          <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> Writing…
+          <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> {doing}
         </>
       )}
       {p.state === "done" && (
         <>
-          <CheckIcon className="size-3.5 text-emerald-600" aria-hidden /> Written{p.notes ? `, with ${p.notes} ${p.notes === 1 ? "note" : "notes"} for you to read` : ""}
+          <CheckIcon className="size-3.5 text-emerald-600" aria-hidden /> {done}
+          {p.notes ? `, with ${p.notes} ${p.notes === 1 ? "note" : "notes"} for you to read` : ""}
         </>
       )}
       {p.state === "failed" && (

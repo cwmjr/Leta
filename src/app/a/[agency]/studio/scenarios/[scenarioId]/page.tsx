@@ -8,6 +8,7 @@ import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import type { EditorOptions } from "@/components/studio/editor-context";
+import { getContentCheck } from "@/lib/compliance/store";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { listTrainingCases, listTrainingStatutes } from "@/lib/law/training";
 import { caseCitation } from "@/lib/law/types";
@@ -17,12 +18,14 @@ import { listCategoryNames, mayPublish } from "@/lib/learn/store";
 import type { ProcedureStep } from "@/lib/library/types";
 import { requirementsFor } from "@/lib/policy/rules";
 import { asBlocks, type Scenario } from "@/lib/scenarios/content";
-import { getPlan, getScenario, getScenarioDraft, getScenarioKeys, listPolicyRules, listReportTypes, listScenarioSources, listVideos, scenarioEvents, scenarioObjectives } from "@/lib/scenarios/store";
+import { getPlan, getScenario, getScenarioDraft, getScenarioKeys, listPolicyRules, listReportTypes, listScenarioSources, listVideos, peopleNames, scenarioEvents, scenarioObjectives } from "@/lib/scenarios/store";
 import { POOL_LABELS, type ScenarioRow, type ScenarioVersion } from "@/lib/scenarios/types";
 import { degreeNames, scenarioLibrary } from "@/lib/scenarios/workspace";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import { findSources, loadForm } from "../../actions";
+import { checkContent, decideFinding } from "../../compliance/actions";
+import { PublishedCheck } from "../../compliance/published";
 import {
   acceptScenarioSources,
   clearScenarioNotes,
@@ -135,6 +138,7 @@ async function Content({ params }: Pick<Props, "params">) {
               </ConfirmActionButton>
             </div>
           )}
+          {!draft && scenario.current_version_id && !scenario.archived_at && <PublishedCheck slug={slug} agencyId={agency.id} target={{ kind: "scenario", versionId: scenario.current_version_id }} canPublish={canPublish} />}
         </section>
         {(canPublish || !isLive) && (
           <section className="flex flex-wrap gap-2 border-t pt-6" aria-label="Archive or delete">
@@ -212,6 +216,8 @@ async function DraftEditor({ slug, agencyId, scenario: row, draft, eventIds, rep
     },
   };
   const aiReady = isAiConfigured();
+  const target = { kind: "scenario" as const, versionId: draft.id };
+  const check = await getContentCheck(agencyId, target);
   return (
     <ScenarioEditor
       key={draft.id}
@@ -225,6 +231,8 @@ async function DraftEditor({ slug, agencyId, scenario: row, draft, eventIds, rep
       library={editorLibrary}
       options={options}
       forms={library.forms}
+      check={check}
+      people={Object.fromEntries(await peopleNames((check.check?.findings ?? []).map((f) => f.resolved_by)))}
       isLive={isLive}
       canPublish={canPublish}
       actions={{
@@ -236,7 +244,8 @@ async function DraftEditor({ slug, agencyId, scenario: row, draft, eventIds, rep
         findSources: findSources.bind(null, slug),
         loadForm: loadForm.bind(null, slug),
         watch: watchFootage.bind(null, slug),
-        ...(aiReady && { write: writeScenarioWithAi.bind(null, slug, row.id), draftAnswers: writeFormAnswersWithAi.bind(null, slug) }),
+        decide: decideFinding.bind(null, slug),
+        ...(aiReady && { check: checkContent.bind(null, slug, target), write: writeScenarioWithAi.bind(null, slug, row.id), draftAnswers: writeFormAnswersWithAi.bind(null, slug) }),
       }}
     />
   );

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
+import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
 import type { ActionState } from "@/lib/types";
 import { dbErrorMessage, invalid } from "@/lib/validation";
 
@@ -82,8 +83,9 @@ export async function saveProcedure(slug: string, id: string, input: ProcedureIn
   if (error) {
     return { ok: false, message: error.code === "23505" ? "A procedure with that title already exists." : dbErrorMessage(error, "Couldn't save the procedure.") };
   }
+  recheckAfter(agency.id);
   revalidatePath(path(slug), "layout");
-  return { ok: true, message: "Procedure saved." };
+  return { ok: true, message: `Procedure saved.${recheckNote()}` };
 }
 
 export async function deleteProcedure(slug: string, id: string): Promise<ActionState> {
@@ -91,6 +93,7 @@ export async function deleteProcedure(slug: string, id: string): Promise<ActionS
   const supabase = await createClient();
   const { error } = await supabase.from("procedures").delete().eq("id", id).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the procedure.") };
+  recheckAfter(agency.id);
   revalidatePath(path(slug));
   redirect(path(slug));
 }

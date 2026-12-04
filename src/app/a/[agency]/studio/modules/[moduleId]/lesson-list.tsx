@@ -10,7 +10,10 @@ import { Label } from "@/components/ui/label";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { WriteStatus, useBatchWrite } from "@/components/studio/batch-write";
+import { CheckBadge } from "@/components/studio/check-badge";
 import { formatUsd } from "@/lib/ai/models";
+import { CHECK_COST } from "@/lib/compliance/cost";
+import type { CheckOverview } from "@/lib/compliance/types";
 import { LESSON_COST } from "@/lib/learn/generate";
 import { initialActionState, type ActionState } from "@/lib/types";
 import type { WriteState } from "../../actions";
@@ -25,6 +28,8 @@ export type LessonRow = {
   archived: boolean;
   /** Blocks in the draft, or null when there isn't one. */
   draftBlocks: number | null;
+  /** How the checks of its versions stand. */
+  checks: CheckOverview[];
 };
 
 const unwritten = (l: LessonRow) => !l.live && !l.archived && !l.draftBlocks;
@@ -35,11 +40,21 @@ type Props = {
   reorder: (ids: string[]) => Promise<ActionState>;
   /** Missing when AI isn't connected. */
   write?: (lessonId: string) => Promise<WriteState>;
+  /** Checks what was just written against the law and policy. */
+  check: (lessonId: string) => Promise<ActionState>;
 };
 
-export function LessonList({ slug, lessons, reorder, write }: Props) {
+export function LessonList({ slug, lessons, reorder, write, check }: Props) {
   const { ordered, move, pending } = useOrder(lessons, reorder);
-  const { progress, running, start, stop } = useBatchWrite(write);
+  const { progress, running, start, stop } = useBatchWrite(
+    write &&
+      (async (id) => {
+        const written = await write(id);
+        // A check that doesn't work isn't lost: it's done again when the lesson is published.
+        if (written.ok) await check(id).catch(() => null);
+        return written;
+      }),
+  );
   const toWrite = ordered.filter(unwritten);
   const writing = ordered.findIndex((l) => progress[l.id]?.state === "writing");
 
@@ -58,8 +73,8 @@ export function LessonList({ slug, lessons, reorder, write }: Props) {
           )}
           <p className="min-w-60 flex-1 text-xs text-muted-foreground" aria-live="polite">
             {running
-              ? "Each takes one to three minutes. Keep this page open."
-              : `About ${formatUsd(LESSON_COST * toWrite.length)}. Read each lesson's plan first: that's what AI writes from. Every lesson stays a draft until someone publishes it.`}
+              ? "Each takes two to four minutes, with its check against your law and policy. Keep this page open."
+              : `About ${formatUsd((LESSON_COST + CHECK_COST) * toWrite.length)}, with a check of each against your law and policy. Read each lesson's plan first: that's what AI writes from. Every lesson stays a draft until someone publishes it.`}
           </p>
         </div>
       )}
@@ -80,9 +95,10 @@ export function LessonList({ slug, lessons, reorder, write }: Props) {
                   {l.live && <Badge>Published</Badge>}
                   {!!l.draftBlocks && <Badge variant="secondary">{l.live ? "Unpublished changes" : "Draft to review"}</Badge>}
                   {unwritten(l) && !p && <Badge variant="outline">Not written</Badge>}
+                  {!l.archived && <CheckBadge checks={l.checks} />}
                   <OrderButtons index={i} count={ordered.length} label={l.title} move={move} disabled={pending || running} />
                 </div>
-                <WriteStatus progress={p} />
+                <WriteStatus progress={p} doing="Writing and checking…" />
                 {l.brief && unwritten(l) && (
                   <details className="text-sm">
                     <summary className="cursor-pointer text-xs text-muted-foreground">Plan</summary>

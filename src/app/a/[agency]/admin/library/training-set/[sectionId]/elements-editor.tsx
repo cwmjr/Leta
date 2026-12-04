@@ -40,13 +40,14 @@ export function ElementsEditor(props: Props) {
   const found = useMemo(() => lawQuoteFinder(props.body), [props.body]);
 
   const hasContent = elements.length + degrees.length > 0;
-  const run = (which: typeof doing, action: () => Promise<ActionState>) =>
+  const run = (which: typeof doing, action: () => Promise<ActionState>) => {
+    setDoing(which);
     startTransition(async () => {
-      setDoing(which);
       const result = await action();
       setState(result.ok ? { ok: false } : result);
       if (result.ok) toast.success(result.message ?? "Saved.");
     });
+  };
   const replace = (which: "ai" | "copy", action: () => Promise<ActionState>) => {
     if (hasContent && !window.confirm("Replace these elements with a new draft? It will need verifying again.")) return;
     run(which, action);

@@ -23,7 +23,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 5 | Demo agency: public links to its lessons and modules, limits and bot checks for visitors, link stats, and copying a demo module into an agency | Built; schema live; RLS checks pass; tried end to end signed out. BotID is untried (it only runs on Vercel) |
 | 6 | Test: scenarios (written, YouTube or the agency's footage) with five kinds of tasks, AI that plans and writes them with answer keys from the agency's own library, report types, assignments with rules and due dates, a timed workspace that saves itself, and automatic scoring | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee. A YouTube scenario is untried in the browser |
 | 7 | Review: a queue for FTOs and admins, AI's suggested scores and comments, scoring and overrides down to each form cell, comments on passages, sending work back for changes and approving it, lessons to go back to, and filled-in forms as PDFs | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee |
-| 8–9 | Compliance audit, dashboards | Planned |
+| 8 | Compliance check: AI compares lessons and scenarios with the whole law and case library and the agency's own policy, with proof for each finding; fixes, reasons and legal review; a stop on publishing and sharing while something serious is open; and checks again when a source changes | Built; schema live; RLS checks pass; tried end to end with planted mistakes, real ones it found, and a change to a shared statute |
+| 9 | Dashboards, budgets, polish | Planned |
 
 ## Stack
 
@@ -33,7 +34,7 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
   and roles.
 - **shadcn/ui** (Base UI primitives) and Tailwind CSS 4.
 - **Vercel** for hosting. **AI SDK 7 through Vercel AI Gateway**: Claude Opus 5.5 reads form pages,
-  documents, statutes and opinions and writes lessons and scenarios, Claude Sonnet 5.5 is the tutor,
+  documents, statutes and opinions, writes lessons and scenarios and checks them, Claude Sonnet 5.5 is the tutor,
   gives feedback on practice and suggests scores, and `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
 
 ## Set up
@@ -129,8 +130,8 @@ render worker can crash.
   and uses the signed-in user's Supabase client, so the database checks permissions a second time.
   The secret-key client (`src/lib/supabase/admin.ts`) is only for auth-admin calls (invites),
   writing audit and usage rows, checking lesson exercises and scenarios (trainees can't read the answers or
-  write their own results, so the server does both), links to footage, and showing the demo agency's library
-  on public links.
+  write their own results, so the server does both), storing what a compliance check found, checking training again
+  when a source changes, links to footage, and showing the demo agency's library on public links.
 - Platform admins see agency names, admins and counts, never trainees or training content. An
   agency admin can grant time-limited support access (enforced in RLS; UI comes in a later phase).
 - Each agency keeps at least one enabled admin (database trigger). Only a platform admin can change
@@ -237,6 +238,32 @@ render worker can crash.
   and that it's the newest hand-in. Comments and lessons go through row-level security. Hosted Supabase gives
   signed-in users every right on new tables, so a migration has to revoke what they shouldn't have before it grants
   single columns (`20261208000200_table_rights.sql`).
+
+## Compliance check
+
+A check reads one lesson or scenario, its answers and model reports included, against the law and cases in the whole
+library and the agency's own documents and procedures. It's a help for reviewers, not legal advice: "nothing found"
+means nothing conflicts with what's uploaded.
+
+- **How it works** (`src/lib/compliance/check.ts`). The server gathers what the content cites and what searches of the
+  whole library turn up, and Claude Opus 5.5 compares the content with it. `findings.ts` then looks up every quote. A
+  finding about words that aren't in the content is dropped. One its source doesn't back up is kept as *not
+  verified* and minor. Only a proven one can be serious. Repealed sections and overruled cases are found without AI.
+- **What a check is about.** The exact text (`content_hash`). Change a word and it needs a new check; reasons people
+  gave for dismissing a finding carry over while its words and source are the same.
+- **When it runs.** After AI writes something, when someone publishes a text that hasn't been checked, from the editor
+  or the Compliance page, and when a source changes.
+- **Deciding.** Whoever may publish can apply the fix, dismiss the finding with a reason, or leave it for legal review,
+  which keeps it open.
+- **Publishing and sharing.** While something serious is open, database triggers refuse to publish that text unless a
+  reason is given, and refuse new public links. The reason is kept with the answers, which only staff read, and in
+  the activity log. Links that are already out keep working. Without AI connected, content is published with a note
+  that it wasn't checked.
+- **When a source changes.** Triggers mark the checks of everything that uses the statute, case, document, procedure
+  or form: in every agency for shared law, in one for its own. Adding a document doesn't mark anything; the
+  Compliance page lists what was checked before that. The action that made the change then checks published
+  content again on each agency's own AI budget (`recheck.ts`), and `/api/cron/compliance` picks up what's left once a
+  day (`vercel.json`). Set `CRON_SECRET` in Vercel to turn that on.
 
 ## Demo agency and public links
 

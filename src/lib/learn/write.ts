@@ -92,7 +92,7 @@ ${RULES}
 export const inTag = (tag: string, text: string, attrs = "") => `<${tag}${attrs}>\n${text.replace(new RegExp(`</?${tag}\\b[^>]*>`, "gi"), "").trim()}\n</${tag}>`;
 export const attr = (s: string) => s.replace(/["<>\n]/g, " ").trim();
 
-type Call<T> = { feature: string; system: string; prompt: string; schema: T; expectTokens: number; maxTokens: number; /** "low" keeps a long answer inside the time limit. */ reasoning?: "low"; /** For a call that has to share the page's time with others. */ timeoutMs?: number };
+type Call<T> = { feature: string; /** The writing model, unless it's another kind of work. */ model?: string; system: string; prompt: string; schema: T; expectTokens: number; maxTokens: number; /** "low" keeps a long answer inside the time limit. */ reasoning?: "low"; /** For a call that has to share the page's time with others. */ timeoutMs?: number };
 
 /** Pages here may run for 300 seconds, which has to cover gathering sources and saving too. */
 export const TIME_LIMIT_MS = 265_000;
@@ -100,11 +100,12 @@ export const TIME_LIMIT_MS = 265_000;
 async function prepare(ctx: SearchContext, opts: Call<z.ZodType>) {
   if (!isAiConfigured()) throw new AiNotConfiguredError();
   const inputTokens = roughTokens(opts.system + opts.prompt) + 2_500;
-  await assertWithinBudget(ctx.agency, estimateCostUsd(MODELS.lessonWriter, { inputTokens, outputTokens: opts.expectTokens }));
+  const model = opts.model ?? MODELS.lessonWriter;
+  await assertWithinBudget(ctx.agency, estimateCostUsd(model, { inputTokens, outputTokens: opts.expectTokens }));
   return {
     inputTokens,
     request: {
-      model: MODELS.lessonWriter,
+      model,
       instructions: opts.system,
       prompt: opts.prompt,
       maxOutputTokens: opts.maxTokens,
@@ -114,12 +115,12 @@ async function prepare(ctx: SearchContext, opts: Call<z.ZodType>) {
   };
 }
 
-const record = (ctx: SearchContext, feature: string, usage: LanguageModelUsage, providerMetadata: unknown) =>
+const record = (ctx: SearchContext, { feature, model = MODELS.lessonWriter }: { feature: string; model?: string }, usage: LanguageModelUsage, providerMetadata: unknown) =>
   recordUsage({
     agencyId: ctx.agency.id,
     userId: ctx.userId,
     feature,
-    model: MODELS.lessonWriter,
+    model,
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
     cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
@@ -131,7 +132,7 @@ const record = (ctx: SearchContext, feature: string, usage: LanguageModelUsage, 
 export async function runWriter<T extends z.ZodType>(ctx: SearchContext, opts: Call<T>): Promise<z.infer<T>> {
   const { request } = await prepare(ctx, opts);
   const result = await generateText({ ...request, output: Output.object({ schema: opts.schema }), timeout: Math.min(opts.timeoutMs ?? TIME_LIMIT_MS, TIME_LIMIT_MS) });
-  await record(ctx, opts.feature, result.usage, result.providerMetadata);
+  await record(ctx, opts, result.usage, result.providerMetadata);
   return result.output as z.infer<T>;
 }
 
@@ -157,7 +158,7 @@ async function runLesson(ctx: SearchContext, opts: Call<typeof lessonOutputSchem
   try {
     for await (const partial of result.partialOutputStream) latest = partial;
     const [output, usage, providerMetadata] = await Promise.all([result.output, result.usage, result.providerMetadata]);
-    await record(ctx, opts.feature, usage, providerMetadata);
+    await record(ctx, opts, usage, providerMetadata);
     return output;
   } catch (error) {
     if (!deadline.aborted) throw failure ?? error;
@@ -308,6 +309,8 @@ async function gatherLaw(ctx: SearchContext, plan: LessonPlan, planText: string,
   return [...full, ...cases];
 }
 
+export const describeSteps = (steps: ProcedureStep[]) => steps.map((s, i) => `${i + 1}. ${s.text}${s.required ? "" : " (when it applies)"}${s.note ? ` Note: ${s.note}` : ""}`).join("\n");
+
 const FORM_FIELDS = "form_version_id, key, label, field_type, options, page, x, y, w, h, font_size, max_length, tab_order, required, guidance, grading_method, points";
 
 export async function gatherPack(ctx: SearchContext, plan: LessonPlan, extra = "", mustHave: Block[] = []): Promise<SourcePack> {
@@ -366,7 +369,7 @@ export function describePack(pack: SourcePack): string {
     inTag("source", [...s.warnings.map((w) => `Warning: ${w}`), s.text + (s.partial && s.kind !== "case" ? "\n(The rest is cut off.)" : "")].join("\n"), ` ref="${s.ref}" name="${attr([s.label, s.title].filter(Boolean).join(" "))}"`);
   return [
     ...pack.sources.map(source),
-    ...pack.procedures.map((p) => inTag("procedure", [p.description, ...p.steps.map((s, i) => `${i + 1}. ${s.text}${s.required ? "" : " (when it applies)"}${s.note ? ` Note: ${s.note}` : ""}`)].filter(Boolean).join("\n"), ` ref="${p.ref}" name="${attr(p.title)}"`)),
+    ...pack.procedures.map((p) => inTag("procedure", [p.description, describeSteps(p.steps)].filter(Boolean).join("\n"), ` ref="${p.ref}" name="${attr(p.title)}"`)),
     ...pack.forms.map(describeForm),
   ].join("\n\n");
 }

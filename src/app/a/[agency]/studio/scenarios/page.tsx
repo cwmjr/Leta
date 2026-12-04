@@ -6,10 +6,12 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
+import { listCheckOverview } from "@/lib/compliance/store";
 import { byCategory, listCategoryNames } from "@/lib/learn/store";
 import { listReportTypes, listScenarioDrafts, listScenarios } from "@/lib/scenarios/store";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
+import { checkLatest } from "../compliance/actions";
 import { createScenario, planScenariosWithAi, writeScenarioWithAi } from "./actions";
 import { NewScenarioDialog, PlanScenariosForm } from "./scenario-forms";
 import { ScenarioList, type ScenarioItem } from "./scenario-list";
@@ -30,13 +32,14 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
   const { agency: slug } = await params;
   const { agency } = await requireMembership(slug, ["admin", "fto"]);
   const supabase = await createClient();
-  const [scenarios, drafts, categories, reportTypes, spent, { data: plans }] = await Promise.all([
+  const [scenarios, drafts, categories, reportTypes, spent, { data: plans }, checks] = await Promise.all([
     listScenarios(agency.id),
     listScenarioDrafts(agency.id),
     listCategoryNames(agency.id),
     listReportTypes(agency.id),
     getMonthSpend(agency.id),
     supabase.from("scenario_plans").select("scenario_id, brief").eq("agency_id", agency.id).limit(1000),
+    listCheckOverview(agency.id),
   ]);
   const briefs = new Map((plans ?? []).map((p) => [p.scenario_id as string, p.brief as string]));
   const items = scenarios.map((s): ScenarioItem & { categoryId: string | null; archived: boolean } => ({
@@ -47,6 +50,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
     live: s.current_version_id !== null,
     draftTasks: drafts.get(s.id) ?? null,
     brief: briefs.get(s.id) ?? "",
+    checks: checks.filter((c) => c.content_id === s.id),
     categoryId: s.category_id,
     archived: s.archived_at !== null,
   }));
@@ -79,6 +83,10 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
             slug={slug}
             groups={byCategory(active, (s) => s.categoryId, categories).map((g) => ({ id: g.id, name: g.id ? g.name : "No category", scenarios: g.items }))}
             write={aiReady ? writeScenarioWithAi.bind(null, slug) : undefined}
+            check={async (scenarioId) => {
+              "use server";
+              return checkLatest(slug, "scenario", scenarioId, "written");
+            }}
           />
         )}
         {archived.length > 0 && (

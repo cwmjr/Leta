@@ -32,6 +32,10 @@ import {
   writeLessonWithAi,
 } from "../../actions";
 import type { EditorOptions } from "@/components/studio/editor-context";
+import { getContentCheck } from "@/lib/compliance/store";
+import { peopleNames } from "@/lib/scenarios/store";
+import { checkContent, decideFinding } from "../../compliance/actions";
+import { PublishedCheck } from "../../compliance/published";
 import { LessonDetailsForm } from "./lesson-details";
 import { LessonEditor } from "./lesson-editor";
 
@@ -136,6 +140,7 @@ async function Content({ params }: Pick<Props, "params">) {
               </ConfirmActionButton>
             </div>
           )}
+          {!draft && lesson.current_version_id && !lesson.archived_at && <PublishedCheck slug={slug} agencyId={agency.id} target={{ kind: "lesson", versionId: lesson.current_version_id }} canPublish={canPublish} />}
         </section>
         <SharePanel agency={agency} target="lesson" targetId={lesson.id} published={isLive && !lesson.archived_at && learnModule.status === "published"} />
         {(canPublish || !isLive) && (
@@ -163,7 +168,8 @@ type DraftProps = { slug: string; agencyId: string; lessonId: string; draft: Non
 
 async function DraftEditor({ slug, agencyId, lessonId, draft, isLive, canPublish, aiReady }: DraftProps) {
   const supabase = await createClient();
-  const [{ keys, reviewNotes }, recorded, options, library] = await Promise.all([getStaffKeys(agencyId, draft.id), listSources(agencyId, draft.id), editorOptions(agencyId), loadLessonLibrary(agencyId, draft.blocks)]);
+  const target = { kind: "lesson" as const, versionId: draft.id };
+  const [{ keys, reviewNotes }, recorded, options, library, check] = await Promise.all([getStaffKeys(agencyId, draft.id), listSources(agencyId, draft.id), editorOptions(agencyId), loadLessonLibrary(agencyId, draft.blocks), getContentCheck(agencyId, target)]);
   const { sources, missing } = await lessonSources(supabase, agencyId, draft.blocks, recorded);
   // The lesson may already use something that has left the training set or been archived. It can stay.
   const withUsed = (items: EditorOptions["statutes"], used: { id: string; label: string }[], note: string) => [
@@ -188,6 +194,8 @@ async function DraftEditor({ slug, agencyId, lessonId, draft, isLive, canPublish
       reviewNotes={reviewNotes}
       options={allOptions}
       forms={library.forms}
+      check={check}
+      people={Object.fromEntries(await peopleNames((check.check?.findings ?? []).map((f) => f.resolved_by)))}
       isLive={isLive}
       canPublish={canPublish}
       actions={{
@@ -198,7 +206,8 @@ async function DraftEditor({ slug, agencyId, lessonId, draft, isLive, canPublish
         acceptSources: acceptCurrentSources.bind(null, slug, draft.id),
         findSources: findSources.bind(null, slug),
         loadForm: loadForm.bind(null, slug),
-        ...(aiReady && { write: writeLessonWithAi.bind(null, slug, lessonId), rewriteBlock: rewriteBlockWithAi.bind(null, slug, lessonId) }),
+        decide: decideFinding.bind(null, slug),
+        ...(aiReady && { check: checkContent.bind(null, slug, target), write: writeLessonWithAi.bind(null, slug, lessonId), rewriteBlock: rewriteBlockWithAi.bind(null, slug, lessonId) }),
       }}
     />
   );
