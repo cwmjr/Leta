@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { BookOpenCheckIcon, ClipboardCheckIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { BookOpenCheckIcon, ClipboardCheckIcon, InboxIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/empty-state";
+import { reviewQueue } from "@/lib/scenarios/review";
+import { listPairings, listSubmissions } from "@/lib/scenarios/store";
 import { requireMembership } from "@/lib/tenant/guards";
-import { ROLE_LABELS } from "@/lib/types";
+import { nowIso } from "@/lib/time";
+import { ROLE_LABELS, isStaffRole } from "@/lib/types";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 
@@ -19,6 +22,11 @@ async function AgencyHomeContent({ params }: Pick<PageProps<"/a/[agency]">, "par
   const { agency: slug } = await params;
   const { user, agency, membership } = await requireMembership(slug);
   const base = `/a/${agency.slug}`;
+  const isAdmin = membership.role === "admin";
+  const staff = isStaffRole(membership.role);
+  const [submissions, pairings] = await Promise.all([listSubmissions(agency.id, staff ? {} : { userId: user.id }), isAdmin ? listPairings(agency.id) : new Map<string, string[]>()]);
+  const queue = reviewQueue(staff ? submissions.filter((s) => s.user_id !== user.id) : submissions, pairings, isAdmin ? { userId: user.id } : null, Date.parse(nowIso()));
+  const tests = (n: number) => (n === 1 ? "1 test" : `${n} tests`);
 
   const tiles: { href: string; icon: LucideIcon; title: string; body: string }[] = [
     {
@@ -31,16 +39,17 @@ async function AgencyHomeContent({ params }: Pick<PageProps<"/a/[agency]">, "par
       href: `${base}/test`,
       icon: ClipboardCheckIcon,
       title: "Test",
-      body: "Scenarios assigned to you, and your results.",
+      body: staff ? "Scenarios you've assigned, and how trainees are doing." : queue.returned.length ? `${tests(queue.returned.length)} came back to you for changes.` : "Scenarios assigned to you, and your results.",
     },
   ];
-  if (membership.role !== "trainee") {
+  if (staff) {
+    tiles.push({ href: `${base}/review`, icon: InboxIcon, title: "Review", body: queue.mine.length ? `${tests(queue.mine.length)} waiting for you.` : "Nothing is waiting for you." });
     tiles.push({
-      href: membership.role === "admin" ? `${base}/admin/people` : `${base}/trainees`,
+      href: isAdmin ? `${base}/admin/people` : `${base}/trainees`,
       icon: UsersIcon,
-      title: membership.role === "admin" ? "People" : "My trainees",
+      title: isAdmin ? "People" : "My trainees",
       body:
-        membership.role === "admin"
+        isAdmin
           ? "Invite FTOs and trainees, pair them, and organize cohorts."
           : "The trainees you supervise.",
     });

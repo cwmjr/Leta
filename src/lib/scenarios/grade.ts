@@ -6,7 +6,7 @@ import { gradeField } from "@/lib/forms/grade-field";
 import type { FormField } from "@/lib/library/types";
 import { keyOf, type Scenario, type Task } from "./content";
 import { responseOf, type ResponseOf, type Work } from "./work";
-import type { FormsMode, ScoreRow } from "./types";
+import { UNREVIEWED, type FormsMode, type ScoreRow } from "./types";
 
 export type GradeForm = { formId: string; name: string; fields: Pick<FormField, "key" | "label" | "field_type" | "options" | "grading_method" | "points">[] };
 export type GradeContext = {
@@ -24,6 +24,7 @@ export const POINTS = { rightForm: 2, extra: 1, step: 1, offense: 3, reasoning: 
 type Row = Omit<ScoreRow, "task_id" | "sort_order">;
 const round = (n: number) => Math.round(n * 100) / 100;
 const row = (item: string, label: string, status: Row["status"], score: number, max: number, note = ""): Row => ({
+  ...UNREVIEWED,
   item,
   label: label.slice(0, 600),
   status,
@@ -213,7 +214,10 @@ export type TaskSummary = {
   percent: number | null;
 };
 
-/** Adds scores up by task, and weighs the tasks into one percentage. Only what's been scored counts. */
+/**
+ * Adds scores up by task, and weighs the tasks into one percentage. Only what's been scored counts. The total
+ * that's stored comes from the same sum in the database (private.refresh_grade).
+ */
 export function summarize(tasks: Pick<Task, "id" | "weight">[], scores: Pick<ScoreRow, "task_id" | "status" | "score" | "max_score">[]): { tasks: TaskSummary[]; percent: number | null; waiting: number } {
   const summaries = tasks.map((task): TaskSummary => {
     const own = scores.filter((s) => s.task_id === task.id);

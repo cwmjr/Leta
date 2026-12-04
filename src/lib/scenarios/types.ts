@@ -2,6 +2,7 @@
 
 import type { LessonForm } from "@/lib/learn/types";
 import type { ReportCriterion, ReportSection, ScenarioContent, TaskType } from "./content";
+import type { CommentCategory } from "./review";
 import type { Work } from "./work";
 
 export type ScenarioPool = "practice" | "test";
@@ -104,6 +105,8 @@ export type Submission = {
   work: Work;
   work_rev: number;
   released_at: string | null;
+  /** When a reviewer last gave it back for changes. */
+  returned_at: string | null;
 };
 
 export type ScoreRow = {
@@ -118,7 +121,41 @@ export type ScoreRow = {
   scored_by: ScoredBy | null;
   /** Why, or what was expected. */
   note: string;
+  /** What AI suggests for something that waits, or what it was before a person changed it. */
+  suggested_score: number | null;
+  suggested_note: string;
+  suggested_by: ScoredBy | null;
+  /** The status before a person scored it. Only set while their score stands. */
+  original_status: ScoreStatus | null;
+  /** What the reviewer tells the trainee about it. */
+  comment: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
 };
+
+/** The rest of a score nobody has looked at. */
+export const UNREVIEWED = { suggested_score: null, suggested_note: "", suggested_by: null, original_status: null, comment: "", reviewed_by: null, reviewed_at: null } as const;
+
+export type SubmissionComment = {
+  id: string;
+  task_id: string;
+  /** "section:<id>" of a report, or an item as in the scores. Empty: the whole task. */
+  target: string;
+  /** Where the passage is in that text. Null: it's about all of it. */
+  start_at: number | null;
+  end_at: number | null;
+  quote: string;
+  category: CommentCategory;
+  body: string;
+  /** AI's, and no reviewer has kept it yet. */
+  suggested: boolean;
+  created_by: string | null;
+};
+export type NewComment = Pick<SubmissionComment, "task_id" | "target" | "start_at" | "end_at" | "quote" | "category" | "body">;
+
+export type ReviewDecision = "returned" | "approved";
+export type Review = { summary: string; decision: ReviewDecision | null; decided_by: string | null; decided_at: string | null };
+export type ReviewLesson = { lesson_id: string; title: string; module: string; reason: string };
 
 /** AI's comments on a whole task, by task id. */
 export type TaskFeedback = Record<string, { strength: string; next: string }>;

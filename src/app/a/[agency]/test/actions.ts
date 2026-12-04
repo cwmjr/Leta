@@ -97,21 +97,7 @@ export async function loadTestForm(slug: string, submissionId: string, formId: s
   return submission.user_id === user.id && submission.status === "in_progress" ? loadWorkForm(agency.id, formId, versionId, submission.library_open) : null;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Results, as staff
-// ---------------------------------------------------------------------------------------------
-export async function releaseResults(slug: string, submissionId: string, release: boolean): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
-  if (!isUuid(submissionId)) return RELOAD;
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("release_results", { p_submission_id: submissionId, p_release: release });
-  if (error) return { ok: false, message: dbErrorMessage(error, "That didn't work. Try again.") };
-  await recordAudit({ agencyId: agency.id, actorId: user.id, action: release ? "results.shown" : "results.hidden", targetType: "submission", targetId: submissionId });
-  refresh(slug);
-  return { ok: true, message: release ? "The trainee can see these results now." : "The results are hidden from the trainee again." };
-}
-
-/** Hands in work whose time ran out before the trainee did. */
+/** Hands in work whose time ran out, or that was sent back and isn't coming. */
 export async function collectWork(slug: string, submissionId: string): Promise<ActionState> {
   await requireMembership(slug, STAFF);
   if (!isUuid(submissionId)) return RELOAD;
