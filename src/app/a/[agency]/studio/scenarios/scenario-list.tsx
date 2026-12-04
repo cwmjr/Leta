@@ -5,9 +5,13 @@ import { Loader2Icon, SparklesIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WriteStatus, useBatchWrite } from "@/components/studio/batch-write";
+import { CheckBadge } from "@/components/studio/check-badge";
 import { formatUsd } from "@/lib/ai/models";
+import { CHECK_COST } from "@/lib/compliance/cost";
+import type { CheckOverview } from "@/lib/compliance/types";
 import { SCENARIO_COST } from "@/lib/scenarios/generate";
 import { DIFFICULTY_LABELS, POOL_LABELS, type ScenarioDifficulty, type ScenarioPool } from "@/lib/scenarios/types";
+import type { ActionState } from "@/lib/types";
 import type { ScenarioWriteState } from "./actions";
 
 export type ScenarioItem = {
@@ -19,18 +23,30 @@ export type ScenarioItem = {
   /** Tasks in the draft, or null when there isn't one. */
   draftTasks: number | null;
   brief: string;
+  /** How the checks of its versions stand. */
+  checks: CheckOverview[];
 };
 type Props = {
   slug: string;
   groups: { id: string; name: string; scenarios: ScenarioItem[] }[];
   /** Missing when AI isn't connected, or for archived scenarios. */
   write?: (scenarioId: string) => Promise<ScenarioWriteState>;
+  /** Checks what was just written against the law and policy. */
+  check?: (scenarioId: string) => Promise<ActionState>;
 };
 
 const unwritten = (s: ScenarioItem) => !s.live && !s.draftTasks;
 
-export function ScenarioList({ slug, groups, write }: Props) {
-  const { progress, running, start, stop } = useBatchWrite(write);
+export function ScenarioList({ slug, groups, write, check }: Props) {
+  const { progress, running, start, stop } = useBatchWrite(
+    write &&
+      (async (id) => {
+        const written = await write(id);
+        // A check that doesn't work isn't lost: it's done again when the scenario is published.
+        if (written.ok) await check?.(id).catch(() => null);
+        return written;
+      }),
+  );
   // Without a plan there's nothing to write from.
   const toWrite = groups.flatMap((g) => g.scenarios).filter((s) => unwritten(s) && s.brief);
   return (
@@ -48,8 +64,8 @@ export function ScenarioList({ slug, groups, write }: Props) {
           )}
           <p className="min-w-60 flex-1 text-xs text-muted-foreground" aria-live="polite">
             {running
-              ? "Each takes two to four minutes. Keep this page open."
-              : `About ${formatUsd(SCENARIO_COST * toWrite.length)}. Read the plans first: that's what AI writes from. Everything stays a draft until someone publishes it.`}
+              ? "Each takes three to six minutes, with its check against your law and policy. Keep this page open."
+              : `About ${formatUsd((SCENARIO_COST + CHECK_COST) * toWrite.length)}, with a check of each against your law and policy. Read the plans first: that's what AI writes from. Everything stays a draft until someone publishes it.`}
           </p>
         </div>
       )}
@@ -71,8 +87,9 @@ export function ScenarioList({ slug, groups, write }: Props) {
                   {s.live && <Badge>Published</Badge>}
                   {!!s.draftTasks && <Badge variant="secondary">{s.live ? "Unpublished changes" : "Draft to review"}</Badge>}
                   {unwritten(s) && !progress[s.id] && <Badge variant="outline">Not written</Badge>}
+                  <CheckBadge checks={s.checks} />
                 </div>
-                <WriteStatus progress={progress[s.id]} />
+                <WriteStatus progress={progress[s.id]} doing="Writing and checking…" />
                 {s.brief && unwritten(s) && (
                   <details className="text-sm">
                     <summary className="cursor-pointer text-xs text-muted-foreground">Plan</summary>

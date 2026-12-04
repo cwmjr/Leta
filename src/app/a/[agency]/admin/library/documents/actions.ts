@@ -8,6 +8,7 @@ import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES, documentPath } f
 import { aiErrorMessage } from "@/lib/ai/gateway";
 import { ExtractionError } from "@/lib/ingest/extract";
 import { indexDocument, searchDocuments, type SearchHit } from "@/lib/ingest/ingest";
+import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
 import type { ActionState } from "@/lib/types";
 import { dbErrorMessage, invalid } from "@/lib/validation";
 
@@ -118,7 +119,8 @@ export async function deleteDocument(slug: string, id: string): Promise<ActionSt
 
   const { error } = await supabase.from("standards_documents").delete().eq("id", id).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the document.") };
+  recheckAfter(agency.id);
   await supabase.storage.from(LIBRARY_BUCKET).remove([doc.storage_path]);
   revalidatePath(`/a/${slug}/admin/library/documents`);
-  return { ok: true, message: "Document deleted." };
+  return { ok: true, message: `Document deleted.${recheckNote()}` };
 }

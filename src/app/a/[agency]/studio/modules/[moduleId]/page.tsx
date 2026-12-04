@@ -8,10 +8,12 @@ import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { SharePanel } from "@/components/share/share-panel";
 import { isAiConfigured } from "@/lib/ai/gateway";
+import { listCheckOverview } from "@/lib/compliance/store";
 import { getModule, listCategoryNames, listDrafts, listLessons, listModules, listPrerequisites, mayPublish } from "@/lib/learn/store";
 import { MODULE_STATUS_LABELS } from "@/lib/learn/types";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createLesson, deleteModule, reorderLessons, saveModule, setModuleStatus, writeLessonWithAi } from "../../actions";
+import { checkLatest } from "../../compliance/actions";
 import { AddLessonForm, LessonList } from "./lesson-list";
 import { ModuleDetails } from "./module-details";
 
@@ -33,11 +35,12 @@ async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, moduleId } = await params;
   const { agency, membership } = await requireMembership(slug, ["admin", "fto"]);
   const learnModule = await getModule(agency.id, moduleId);
-  const [lessons, modules, prerequisites, categories] = await Promise.all([
+  const [lessons, modules, prerequisites, categories, checks] = await Promise.all([
     listLessons(agency.id, learnModule.id),
     listModules(agency.id),
     listPrerequisites(agency.id),
     listCategoryNames(agency.id),
+    listCheckOverview(agency.id),
   ]);
   const drafts = await listDrafts(agency.id, lessons.map((l) => l.id));
   const canPublish = mayPublish(agency, membership.role);
@@ -96,9 +99,14 @@ async function Content({ params }: Pick<Props, "params">) {
               live: l.current_version_id !== null,
               archived: l.archived_at !== null,
               draftBlocks: drafts.get(l.id)?.blocks.length ?? null,
+              checks: checks.filter((c) => c.content_id === l.id),
             }))}
             reorder={reorderLessons.bind(null, slug)}
             write={isAiConfigured() ? writeLessonWithAi.bind(null, slug) : undefined}
+            check={async (lessonId) => {
+              "use server";
+              return checkLatest(slug, "lesson", lessonId, "written");
+            }}
           />
           <AddLessonForm create={createLesson.bind(null, slug, learnModule.id)} />
         </section>

@@ -12,13 +12,13 @@ export function isAiConfigured(): boolean {
 /**
  * Gateway options for every LETA request. Spend is attributed to the user and tagged with the
  * feature and agency for AI Gateway's reports; a null agency is work on the shared law library, and a
- * null user is a visitor on a public link.
+ * null user is a visitor on a public link, or the server checking content again after a source changed.
  * Prompts are only routed to providers that don't train on them. Set AI_ZERO_DATA_RETENTION=true
  * to also require zero data retention (Vercel Pro or Enterprise only; requests fail on Hobby).
  */
 export function gatewayOptions(opts: { userId: string | null; agencyId: string | null; feature: string }) {
   const gateway = {
-    user: opts.userId ?? "public-link",
+    user: opts.userId ?? (opts.feature === "compliance_check" ? "server" : "public-link"),
     tags: [`feature:${opts.feature}`, opts.agencyId ? `agency:${opts.agencyId}` : "platform"],
     disallowPromptTraining: true,
     ...(process.env.AI_ZERO_DATA_RETENTION === "true" ? { zeroDataRetention: true } : {}),
@@ -52,7 +52,8 @@ export function aiErrorMessage(error: unknown, fallback = "The AI request didn't
   const e = unwrap(error);
   if (e instanceof AiBudgetError || e instanceof AiNotConfiguredError) return e.message;
   console.error("AI call failed", e);
-  if (GatewayAuthenticationError.isInstance(e)) {
+  // The AI SDK puts an error of its own in place of the gateway's when signing in fails.
+  if (GatewayAuthenticationError.isInstance(e) || (e instanceof Error && e.message.includes("unauthenticated-ai-gateway"))) {
     return "This server couldn't sign in to AI Gateway. Ask your platform administrator to check its AI Gateway key or token.";
   }
   if (GatewayRateLimitError.isInstance(e)) return "AI is busy right now. Wait a minute and try again.";

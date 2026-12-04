@@ -94,21 +94,22 @@ export function AddCaseForm({ slug, agencyId, jurisdiction, courtListener }: { s
     router.push(lawPaths(slug).case(id));
   }
 
-  const runImport = (clusterId?: number) =>
+  const runImport = (clusterId?: number) => {
+    setState({ ok: false });
+    setStep("add");
     startTransition(async () => {
-      setState({ ok: false });
-      setStep("add");
       const result = await importCase(slug, { citation: importCitation, jurisdiction: importJurisdiction, clusterId });
       if (result.ok && result.caseId) await finish(result.caseId, result.message);
       else setState(result);
     });
+  };
 
   const runUpload = (form: FormData) => {
     const file = readFileOrText(form);
     if (typeof file === "string") return setState({ ok: false, message: file });
+    setState({ ok: false });
+    setStep("add");
     startTransition(async () => {
-      setState({ ok: false });
-      setStep("add");
       const id = crypto.randomUUID();
       const uploadId = crypto.randomUUID();
       const upload = await uploadLibraryFile(caseFilePath(agencyId, id, uploadId, file.name), uploadId, file);
@@ -314,9 +315,9 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
 
   const found = useMemo(() => lawQuoteFinder(opinion), [opinion]);
 
-  const save = (verified: boolean) =>
+  const save = (verified: boolean) => {
+    setDoing(verified ? "verify" : "draft");
     startTransition(async () => {
-      setDoing(verified ? "verify" : "draft");
       const result = await saveCaseBrief(slug, caseLaw.id, {
         summary,
         holding,
@@ -327,6 +328,7 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
       setState(result.ok ? { ok: false } : result);
       if (result.ok) toast.success(result.message ?? "Saved.");
     });
+  };
 
   const hasContent = Boolean(summary || holding || rules.length);
   const unfound = rules.filter((r) => r.quote.trim() && !found(r.quote)).length;
@@ -348,8 +350,8 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
             disabled={pending}
             onClick={() => {
               if (hasContent && !window.confirm("Replace this brief with a new AI draft? It will need verifying again.")) return;
+              setDoing("ai");
               startTransition(async () => {
-                setDoing("ai");
                 const result = await briefCase(slug, caseLaw.id);
                 setState(result.ok ? { ok: false } : result);
                 if (result.ok) toast.success(result.message ?? "Drafted.");

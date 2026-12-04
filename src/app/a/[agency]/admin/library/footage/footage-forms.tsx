@@ -100,9 +100,9 @@ export function UploadFootageForm({ agencyId, record }: { agencyId: string; reco
         if (!(file instanceof File) || !file.size) return setState({ ok: false, message: "Choose a video to upload." });
         if (!(FOOTAGE_MIME_TYPES as readonly string[]).includes(file.type)) return setState({ ok: false, message: "Upload an MP4, WebM or MOV file." });
         if (file.size > MAX_FOOTAGE_MB * 1024 * 1024) return setState({ ok: false, message: `That file is ${formatBytes(file.size)}. The storage plan takes up to ${MAX_FOOTAGE_MB} MB. Trim it or lower its quality.` });
+        setState({ ok: false });
+        setPercent(0);
         startTransition(async () => {
-          setState({ ok: false });
-          setPercent(0);
           try {
             const [duration, path] = await Promise.all([durationOf(file), sendFile(agencyId, file, setPercent)]);
             const result = await record({

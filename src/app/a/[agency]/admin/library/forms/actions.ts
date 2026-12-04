@@ -13,6 +13,7 @@ import { AiNotConfiguredError, aiErrorMessage, isAiConfigured } from "@/lib/ai/g
 import { finishJob, startJob } from "@/lib/ai/jobs";
 import { MODELS, estimateCostUsd } from "@/lib/ai/models";
 import { assertWithinBudget } from "@/lib/ai/usage";
+import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
 import { LIBRARY_BUCKET, formUploadFolder, isInFolder } from "@/lib/library/storage";
 import type { FormPage } from "@/lib/library/types";
 import type { ActionState } from "@/lib/types";
@@ -291,12 +292,13 @@ export async function detectFieldsWithAi(slug: string, formId: string, versionId
 }
 
 export async function publishVersion(slug: string, formId: string, versionId: string): Promise<ActionState> {
-  await requireMembership(slug, ["admin"]);
+  const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
   const { error } = await supabase.rpc("publish_form_version", { p_version_id: versionId });
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't publish this version.") };
+  recheckAfter(agency.id);
   revalidatePath(formsPath(slug), "layout");
-  return { ok: true, message: "Published. Trainees now see this version." };
+  return { ok: true, message: `Published. Trainees now see this version.${recheckNote()}` };
 }
 
 /** Copies the published version into a new draft (or returns the existing draft) and opens it. */

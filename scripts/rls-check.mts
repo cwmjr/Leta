@@ -572,7 +572,7 @@ console.log("Test (phase 6)");
   check("it can't be started before it opens", Boolean(early.error?.message.includes("open yet")), early.error?.message ?? "it started");
   check("or by someone it isn't for", Boolean((await t2.rpc("start_submission", { p_scenario_id: one.scenarioId, p_assignment_id: assignmentId })).error) && Boolean((await t.rpc("start_submission", { p_scenario_id: one.scenarioId, p_assignment_id: null })).error));
   const work = { agency_id: ALPHA, user_id: trainee1, scenario_id: one.scenarioId, version_id: one.versionId, attempt_no: 1, forms_mode: "shown", library_open: true, tutor_allowed: true, results: "immediate" };
-  check("trainee can't write work or scores directly", Boolean((await t.from("submissions").insert(work)).error) && Boolean((await t.rpc("save_submission_scores", { p_submission_version_id: one.versionId, p_scores: [], p_percent: 100, p_waiting: 0 })).error));
+  check("trainee can't write work or scores directly", Boolean((await t.from("submissions").insert(work)).error) && Boolean((await t.rpc("save_submission_scores", { p_submission_version_id: one.versionId, p_scores: [] })).error));
 
   const path = `${ALPHA}/${crypto.randomUUID()}/clip.mp4`;
   const file = () => new Blob([new Uint8Array(32)], { type: "video/mp4" });
@@ -628,6 +628,43 @@ console.log("Review (phase 7)");
       check("and the admin can delete it", gone.data?.length === 1, gone.error?.message);
     }
   }
+}
+
+console.log("Compliance (phase 8)");
+{
+  const tag = `rls-${Date.now()}`;
+  const [a, f, t, b, p] = [await as("alpha_admin"), await as("alpha_fto"), await as("alpha_trainee1"), await as("bravo_admin"), await as("platform_admin")];
+  const anon = createClient(url, key, { auth: { persistSession: false } });
+  const others = [t, b, p, anon];
+  const refused = async (run: (who: SupabaseClient) => PromiseLike<{ error: unknown }>, who = others) => (await Promise.all(who.map(async (w) => Boolean((await run(w)).error)))).every(Boolean);
+
+  const made = await f.from("scenarios").insert({ agency_id: ALPHA, title: `Checked ${tag}` }).select("id").single();
+  const scenarioId = (made.data?.id as string | undefined) ?? "";
+  const draft = await f.rpc("create_scenario_draft", { p_scenario_id: scenarioId });
+  const versionId = (draft.data as string | null) ?? "";
+  await f.rpc("save_scenario_draft", { p_version_id: versionId, p_content: { narrative: tag, tasks: [{ id: "t001", type: "report" }] }, p_keys: {}, p_sources: [] });
+
+  const target = { p_lesson_version_id: null, p_scenario_version_id: versionId, p_reason: "asked" };
+  check("a trainee, another agency and the platform admin can't start a check", await refused((who) => who.rpc("start_content_check", target)));
+  const started = await f.rpc("start_content_check", target);
+  const checkId = (started.data as string | null) ?? "";
+  check("FTO can start a check", !started.error, started.error?.message);
+  check("only one runs at a time", Boolean((await a.rpc("start_content_check", target)).error));
+  check("staff see it, nobody else does", (await count(a.from("content_checks").select("id").eq("id", checkId))) === 1 && (await Promise.all(others.map((who) => count(who.from("content_checks").select("id").eq("id", checkId))))).every((n) => n === 0));
+  const overview = async (who: SupabaseClient) => ((await who.rpc("content_check_overview", { p_agency_id: ALPHA })).data ?? []) as { content_id: string; running: boolean }[];
+  check("the overview shows it to staff", (await overview(a)).some((r) => r.content_id === scenarioId && r.running));
+  check("and nothing to another agency", (await overview(b)).length === 0);
+
+  const finding = { agency_id: ALPHA, check_id: checkId, kind: "policy_conflict", severity: "low", part_id: "t001", problem: "rls" };
+  check("only the server writes what was found", await refused((who) => who.rpc("finish_content_check", { p_check_id: checkId, p_findings: [], p_sources: 0, p_note: "" }), [a, f, ...others]) && await refused((who) => who.from("content_findings").insert(finding), [a, f, ...others]));
+  check("nobody changes a check directly", await refused((who) => who.from("content_checks").update({ status: "done" }).eq("id", checkId), [a, f, ...others]) && await refused((who) => who.from("content_checks").delete().eq("id", checkId), [a, f, ...others]));
+  check("only the server asks what every agency has to check again", await refused((who) => who.rpc("outdated_content", { p_limit: 10, p_agency_id: null }), [a, f, ...others]));
+  const decide = { p_finding_id: crypto.randomUUID(), p_status: "dismissed", p_note: "rls check" };
+  check("a finding that isn't there can't be dismissed", await refused((who) => who.rpc("resolve_finding", decide), [a, f, ...others]));
+  check("FTO can't publish with a reason either", Boolean((await f.rpc("publish_scenario", { p_version_id: versionId, p_note: "rls check" })).error));
+
+  const gone = await a.from("scenarios").delete().eq("id", scenarioId).select("id");
+  check("test scenario can be deleted, and its checks go with it", gone.data?.length === 1 && (await count(a.from("content_checks").select("id").eq("id", checkId))) === 0, gone.error?.message);
 }
 
 console.log("Signed out");

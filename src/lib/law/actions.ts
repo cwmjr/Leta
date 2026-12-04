@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { aiErrorMessage } from "@/lib/ai/gateway";
 import { recordAudit } from "@/lib/audit";
+import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
 import { ExtractionError } from "@/lib/ingest/extract";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES } from "@/lib/library/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -165,12 +166,15 @@ export async function readLawSource(slug: LibrarySlug, id: string): Promise<Acti
   const owner = await requireLawOwner(slug);
   const supabase = await createClient();
   try {
+    const startedAt = Date.now();
     const r = await indexLawSource(supabase, owner, id);
+    const changed = r.changed > 0 || r.keptRemoved > 0;
+    if (changed) recheckAfter(owner.agencyId, startedAt);
     refresh(slug);
     const parts = [`Read ${r.sections.toLocaleString("en-US")} section${r.sections === 1 ? "" : "s"}`];
     if (r.added < r.sections) parts.push(`${r.added} new, ${r.changed} changed`);
     if (r.keptRemoved) parts.push(`${r.keptRemoved} no longer in the file but kept because training uses ${r.keptRemoved === 1 ? "it" : "them"}`);
-    return { ok: true, message: `${parts.join(" · ")}.${r.warning ? ` ${r.warning}` : ""}` };
+    return { ok: true, message: `${parts.join(" · ")}.${r.warning ? ` ${r.warning}` : ""}${changed ? recheckNote() : ""}` };
   } catch (error) {
     refresh(slug);
     if (error instanceof StatuteParseError || error instanceof ExtractionError) return { ok: false, message: error.message };
@@ -197,6 +201,7 @@ export async function deleteLawSource(slug: LibrarySlug, id: string): Promise<Ac
   if (!source) return { ok: false, message: "That source no longer exists." };
   const { error } = await supabase.from("law_sources").delete().eq("id", source.id);
   if (error) return { ok: false, message: error.code === "23503" ? (slug === null ? inUse : inUseHere) : dbErrorMessage(error, "Couldn't delete it.") };
+  recheckAfter(owner.agencyId);
   await supabase.storage.from(LIBRARY_BUCKET).remove([source.storage_path]);
   await recordAudit({ agencyId: owner.agencyId, actorId: owner.user.id, action: "law_source.deleted", targetType: "law_source", targetId: source.id, details: { title: source.title } });
   refresh(slug);
@@ -405,6 +410,7 @@ export async function saveCaseBrief(slug: LibrarySlug, id: string, input: CaseBr
     .eq("id", id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't save the brief.") };
   await refreshCaseSummary(supabase, owner, id);
+  if (b.verified) recheckAfter(owner.agencyId);
   refresh(slug);
   return { ok: true, message: b.verified ? "Saved and verified. Trainees can see it now." : "Saved as a draft." };
 }
@@ -431,8 +437,9 @@ export async function setCaseTreatment(slug: LibrarySlug, id: string, input: z.i
   ).select("id, name");
   if (error || !data?.length) return { ok: false, message: dbErrorMessage(error, "Couldn't save that.") };
   await recordAudit({ agencyId: owner.agencyId, actorId: owner.user.id, action: "case.treatment_set", targetType: "case", targetId: id, details: { name: data[0].name, treatment: t.treatment } });
+  recheckAfter(owner.agencyId);
   refresh(slug);
-  return { ok: true, message: "Saved." };
+  return { ok: true, message: `Saved.${recheckNote()}` };
 }
 
 export async function setCaseArchived(slug: LibrarySlug, id: string, archived: boolean): Promise<ActionState> {
@@ -454,6 +461,7 @@ export async function deleteCase(slug: LibrarySlug, id: string): Promise<ActionS
   if (!c) return { ok: false, message: "That case no longer exists." };
   const { error } = await supabase.from("case_law").delete().eq("id", id);
   if (error) return { ok: false, message: error.code === "23503" ? (slug === null ? inUse : inUseHere) : dbErrorMessage(error, "Couldn't delete it.") };
+  recheckAfter(owner.agencyId);
   if (c.storage_path) await supabase.storage.from(LIBRARY_BUCKET).remove([c.storage_path]);
   await recordAudit({ agencyId: owner.agencyId, actorId: owner.user.id, action: "case.deleted", targetType: "case", targetId: id, details: { name: c.name } });
   refresh(slug);

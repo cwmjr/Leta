@@ -11,7 +11,8 @@ import { makeRef, type TutorSource } from "./refs";
 
 const EXCERPT_CHARS = 3_500;
 
-export type SearchContext = { supabase: Db; agency: Agency; userId: string };
+/** A null user is the server, checking content again after a source changed. */
+export type SearchContext = { supabase: Db; agency: Agency; userId: string | null };
 
 export const treatmentWarnings = (treatment: CaseTreatment, note: string): string[] => {
   const because = note ? `: ${note}` : "";

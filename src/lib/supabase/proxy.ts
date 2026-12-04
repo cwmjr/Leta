@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// The last one is where Vercel BotID, which guards the public /share pages, loads its script from.
-const PUBLIC_PREFIXES = ["/login", "/auth", "/share/", "/_next", "/favicon", "/149e9513-01fa-4fb0-aad4-566afd725d1b/"];
+// Vercel's scheduled runs sign in with a secret of their own. The last one is where Vercel BotID, which guards the
+// public /share pages, loads its script from.
+const PUBLIC_PREFIXES = ["/login", "/auth", "/share/", "/api/cron/", "/_next", "/favicon", "/149e9513-01fa-4fb0-aad4-566afd725d1b/"];
 
 function isPublic(pathname: string) {
   return pathname === "/" || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));

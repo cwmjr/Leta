@@ -21,6 +21,7 @@ async function StudioNav({ params }: { params: Promise<{ agency: string }> }) {
       items={[
         { href: base, label: "Lessons", exact: true, also: [`${base}/modules`, `${base}/lessons`] },
         { href: `${base}/scenarios`, label: "Scenarios" },
+        { href: `${base}/compliance`, label: "Compliance" },
       ]}
     />
   );

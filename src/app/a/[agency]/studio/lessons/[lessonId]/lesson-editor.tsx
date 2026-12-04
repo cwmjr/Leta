@@ -9,9 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SourceList } from "@/components/content/source-list";
 import { FormMessage } from "@/components/forms/form-message";
+import { CompliancePanel, PublishWithReason, showPart, useCompliance, usePublish, type ComplianceActions } from "@/components/studio/compliance";
 import { EditorContext, type EditorOptions } from "@/components/studio/editor-context";
 import { RewriteDialog } from "@/components/studio/rewrite-dialog";
 import { formatUsd } from "@/lib/ai/models";
+import type { PublishState } from "@/lib/compliance/gate";
+import { fixLesson } from "@/lib/compliance/parts";
+import { isBlocking, type CheckState } from "@/lib/compliance/types";
 import { BLOCK_HINTS, BLOCK_LABELS, citableText, emptyBlock, estimateMinutes, lessonProblems, type Block, type BlockKey, type BlockType, type LessonContent } from "@/lib/learn/blocks";
 import { libraryProblems } from "@/lib/learn/check";
 import { BLOCK_COST, LESSON_COST, canRewrite } from "@/lib/learn/generate";
@@ -33,12 +37,15 @@ type Props = {
   reviewNotes: string[];
   options: EditorOptions;
   forms: Record<string, LessonForm>;
+  check: CheckState;
+  /** Who decided about findings, by id. */
+  people: Record<string, string>;
   /** Whether there's a published version too. */
   isLive: boolean;
   canPublish: boolean;
-  actions: {
+  actions: ComplianceActions & {
     save: (content: LessonContent, notes: string[], loadedAt: string) => Promise<SaveState>;
-    publish: () => Promise<ActionState>;
+    publish: (note: string) => Promise<PublishState>;
     discard: () => Promise<ActionState>;
     clearNotes: () => Promise<ActionState>;
     acceptSources: () => Promise<SaveState>;
@@ -50,7 +57,7 @@ type Props = {
   };
 };
 
-export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: initialSources, missing: initiallyMissing, reviewNotes, options, forms: initialForms, isLive, canPublish, actions }: Props) {
+export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: initialSources, missing: initiallyMissing, reviewNotes, options, forms: initialForms, check, people, isLive, canPublish, actions }: Props) {
   const router = useRouter();
   const [content, setContent] = useState(initial);
   const [dirty, setDirty] = useState(false);
@@ -62,6 +69,17 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
   const [error, setError] = useState<ActionState>({ ok: false });
   const [pending, startTransition] = useTransition();
   const [doing, setDoing] = useState<"save" | "preview" | "publish" | "write" | null>(null);
+  const compliance = useCompliance(check, actions);
+  const serious = compliance.check?.findings.filter((f) => isBlocking(f) && !compliance.fixed.has(f.id)).length ?? 0;
+  const publishing = usePublish({
+    compliance,
+    publish: actions.publish,
+    onPublished: (message) => {
+      toast.success(message);
+      router.refresh();
+    },
+    onError: setError,
+  });
   const loadedAt = useRef(updatedAt);
   // Counts edits, so typing while a save is under way isn't mistaken for saved.
   const edits = useRef(0);
@@ -122,9 +140,10 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
     if (edits.current === at) setDirty(false);
     return true;
   };
-  const run = (what: NonNullable<typeof doing>, action: () => Promise<void>) =>
+  const run = (what: NonNullable<typeof doing>, action: () => Promise<void>) => {
+    // Inside the transition it would only show once everything is done.
+    setDoing(what);
     startTransition(async () => {
-      setDoing(what);
       try {
         await action();
       } catch {
@@ -133,6 +152,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
         setDoing(null);
       }
     });
+  };
 
   const writeLesson = async (instruction: string): Promise<ActionState> => {
     if (!actions.write) return { ok: false };
@@ -147,6 +167,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
     // Form exercises need their form's cells and pages.
     await Promise.all([...new Set(result.content.blocks.flatMap((b) => (b.type === "form_walkthrough" || b.type === "form_practice" ? [b.formId] : [])))].map(loadForm));
     toast.success(result.message);
+    void compliance.run("written");
     return { ok: true };
   };
 
@@ -233,6 +254,21 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               {doing === "write" ? "This takes one to three minutes. Keep this page open." : `Writes a draft from the plan above and your library, for about ${formatUsd(LESSON_COST)}. Or add blocks yourself.`}
             </p>
           </section>
+        )}
+
+        {content.blocks.length > 0 && (
+          <CompliancePanel
+            compliance={compliance}
+            dirty={dirty}
+            canDecide={canPublish}
+            people={people}
+            onOpen={(id) => showPart(id, (part) => setOpen((o) => new Set(o).add(part)))}
+            onFix={(f) => {
+              const next = fixLesson(content, { partId: f.part_id, quote: f.quote, replacement: f.replacement ?? "" });
+              if (next) change(next);
+              return next !== null;
+            }}
+          />
         )}
 
         <ol className="space-y-3">
@@ -367,10 +403,11 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
         )}
 
         <FormMessage state={error} />
+        {publishing.why && canPublish && <PublishWithReason why={publishing.why} pending={pending} cancel={publishing.cancel} publish={(note) => run("publish", async () => void ((await save()) && (await publishing.go(note))))} />}
         <div className="sticky bottom-4 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background p-3 shadow-lg">
           <p className="min-w-40 flex-1 text-xs text-muted-foreground" aria-live="polite">
             {content.blocks.length === 0 ? "Nothing here yet." : `About ${estimateMinutes(content.blocks)} minutes. `}
-            {content.blocks.length > 0 && (total > 0 ? `${total} ${total === 1 ? "thing" : "things"} to fix before it can be published.` : canPublish ? "Ready to publish." : "Ready for an admin to publish.")}
+            {content.blocks.length > 0 && (total > 0 ? `${total} ${total === 1 ? "thing" : "things"} to fix before it can be published.` : serious > 0 ? `${serious} serious ${serious === 1 ? "finding" : "findings"} to settle before it can be published.` : canPublish ? "Ready to publish." : "Ready for an admin to publish.")}
           </p>
           {actions.write && content.blocks.length > 0 && (
             <RewriteDialog
@@ -428,23 +465,14 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
             <Button
               type="button"
               size="sm"
-              disabled={pending || total > 0 || content.blocks.length === 0}
+              disabled={pending || compliance.checking || total > 0 || content.blocks.length === 0}
               onClick={() => {
                 if (notes.length && !window.confirm(`There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} you haven't marked as read. Publish anyway?`)) return;
-                run("publish", async () => {
-                  if (!(await save())) return;
-                  const result = await actions.publish();
-                  if (!result.ok) {
-                    setError(result);
-                    return;
-                  }
-                  toast.success(result.message);
-                  router.refresh();
-                });
+                run("publish", async () => void ((await save()) && (await publishing.go())));
               }}
             >
               {doing === "publish" && <Loader2Icon className="animate-spin" aria-hidden />}
-              Publish
+              {doing === "publish" && compliance.checking ? "Checking first…" : "Publish"}
             </Button>
           )}
         </div>

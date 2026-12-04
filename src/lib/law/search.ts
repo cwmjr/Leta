@@ -50,7 +50,7 @@ export type LawSearchOptions = {
 export async function searchLaw(
   supabase: Db,
   agency: BudgetedAgency,
-  userId: string,
+  userId: string | null,
   query: string,
   opts: LawSearchOptions,
 ): Promise<{ sections: SectionHit[]; cases: CaseHit[]; semantic: boolean }> {
