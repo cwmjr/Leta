@@ -9,21 +9,24 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Agency } from "@/lib/types";
 import { factTexts, keyOf, type Scenario, type TaskOf } from "./content";
 import { gradeWork, summarize } from "./grade";
-import { getGrade, getHandedIn, getSubmission } from "./store";
-import type { FormsMode, ScoreRow, TaskFeedback } from "./types";
+import { readOver } from "./read-over";
+import { carryOver, type Names } from "./review";
+import { getGrade, getSubmission, listHandedIn, listScores } from "./store";
+import type { FormsMode, NewComment, ScoreRow, TaskFeedback } from "./types";
 import { responseOf, writtenAnswer, type Work } from "./work";
 import { loadScenario, scenarioLibrary } from "./workspace";
 
 // Scores handed-in work. What can be checked against the answers is; free text on forms goes to AI. Other
-// writing goes to AI too when results are shown right away. Otherwise it waits for a person.
+// writing goes to AI too when results are shown right away. Otherwise AI only suggests: it waits for a person.
 
 export type Scoring = { supabase: Db; agency: Agency; userId: string };
-export type Scored = { scores: ScoreRow[]; percent: number | null; waiting: number; feedback: TaskFeedback };
+export type Scored = { scores: ScoreRow[]; percent: number | null; waiting: number; feedback: TaskFeedback; /** For the reviewer to keep or drop. */ comments: NewComment[] };
 
-/** What the statutes and cases a trainee chose are called. They can be ones the answers don't have. */
-async function names(agencyId: string, scenario: Scenario, work: Work, library: LessonLibrary) {
+/** What the forms, statutes and cases in the work are called. They can be ones the answers don't have. */
+export async function workNames(agencyId: string, work: Work, library: LessonLibrary): Promise<Names & { overruled: Set<string> }> {
   const laws: Record<string, string> = Object.fromEntries(Object.values(library.laws).map((l) => [l.id, `${l.citation} ${l.heading}`.trim()]));
-  const cases: Record<string, { name: string; overruled: boolean }> = Object.fromEntries(Object.values(library.cases).map((c) => [c.id, { name: c.name, overruled: c.treatment === "overruled" }]));
+  const cases: Record<string, string> = Object.fromEntries(Object.values(library.cases).map((c) => [c.id, c.name]));
+  const overruled = new Set(Object.values(library.cases).filter((c) => c.treatment === "overruled").map((c) => c.id));
   const chosen = Object.values(work.tasks).flatMap((r) => (r.type === "legal" ? [r] : []));
   const uuid = /^[0-9a-f-]{36}$/i;
   const otherLaws = chosen.flatMap((r) => r.offenses.map((o) => o.sectionId)).filter((id) => uuid.test(id) && !laws[id]);
@@ -36,39 +39,64 @@ async function names(agencyId: string, scenario: Scenario, work: Work, library: 
   }
   if (otherCases.length) {
     const { data } = await admin.from("case_law").select("id, agency_id, name, citation, decided_on, treatment").in("id", otherCases);
-    for (const c of (data ?? []).filter(ours)) cases[c.id] = { name: [c.name, caseCitation(c)].filter(Boolean).join(", "), overruled: (c.treatment as CaseTreatment) === "overruled" };
+    for (const c of (data ?? []).filter(ours)) {
+      cases[c.id] = [c.name, caseCitation(c)].filter(Boolean).join(", ");
+      if ((c.treatment as CaseTreatment) === "overruled") overruled.add(c.id);
+    }
   }
-  return { laws, cases };
+  const forms = Object.fromEntries(Object.values(library.forms).map((f) => [f.formId, { name: f.name, cells: Object.fromEntries(f.fields.map((x) => [x.key, x.label])) }]));
+  return { forms, laws, cases, overruled };
 }
 
 const share = { yes: 1, partly: 0.5, no: 0 } as const;
+
+const pointsFor = (r: ScoreRow, v: Verdict) => Math.round(r.max_score * share[v.met] * 100) / 100;
 
 /** Gives a waiting row the score that goes with AI's verdict. */
 const judged = (r: ScoreRow, v: Verdict): ScoreRow => ({
   ...r,
   status: v.met === "yes" ? "correct" : v.met === "partly" ? "partial" : "incorrect",
-  score: Math.round(Number(r.max_score) * share[v.met] * 100) / 100,
+  score: pointsFor(r, v),
   scored_by: "ai",
   note: v.comment || r.note,
 });
 
+/** Leaves it waiting, with AI's verdict next to it. */
+const suggested = (r: ScoreRow, v: Verdict): ScoreRow => ({ ...r, suggested_score: pointsFor(r, v), suggested_note: v.comment, suggested_by: "ai" });
+
 const join = (task: TaskOf<"report">, sections: Record<string, string>) => task.sections.map((s) => `${s.title}\n${sections[s.id]?.trim() || "(left empty)"}`).join("\n\n");
 
-/** Scores work without storing anything. `coach`: AI also reads the report and the explanations. */
-export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, opts: { formsMode: FormsMode; coach: boolean; limited: boolean }): Promise<Scored> {
+type ScoreOptions = {
+  formsMode: FormsMode;
+  /** Whether AI's verdicts on the report and the explanations count, or a person decides. */
+  written: "score" | "suggest";
+  /** Counts against what a trainee may ask AI in a day. */
+  limited: boolean;
+  /** The hand-in before this one. What the trainee didn't change keeps the score a person gave it. */
+  previous?: { work: Work; scores: ScoreRow[] } | null;
+};
+
+/** Scores work without storing anything. */
+export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, opts: ScoreOptions): Promise<Scored> {
   const { agency } = ctx;
+  const { tasks } = scenario.content;
+  const final = opts.written === "score";
   const library = await scenarioLibrary(agency.id, scenario, work, createAdminClient() as unknown as Db);
-  let scores = gradeWork(scenario, work, { forms: library.forms, formsMode: opts.formsMode, ...(await names(agency.id, scenario, work, library)) });
+  const names = await workNames(agency.id, work, library);
+  let scores = gradeWork(scenario, work, { forms: library.forms, formsMode: opts.formsMode, laws: names.laws, cases: Object.fromEntries(Object.entries(names.cases).map(([id, name]) => [id, { name, overruled: names.overruled.has(id) }])) });
+  if (opts.previous) scores = carryOver(tasks, opts.previous, { work, scores });
   const feedback: TaskFeedback = {};
   const facts = factTexts(scenario).map((t) => `${t.label[0].toUpperCase()}${t.label.slice(1)}:\n${t.text}`).join("\n\n");
   const coaching: Coaching = {
     ...ctx,
-    feature: opts.coach ? "practice_scoring" : "test_scoring",
+    feature: opts.limited ? "practice_scoring" : "test_scoring",
     mayAsk: async () => (opts.limited && (await usesInPastDay(ctx.userId, "practice_scoring")) >= COACH_DAILY_LIMIT ? `AI has read your work ${COACH_DAILY_LIMIT} times in the past 24 hours, which is the limit.` : null),
   };
   const waiting = (taskId: string) => scores.filter((s) => s.task_id === taskId && s.status === "review");
 
-  const jobs = scenario.content.tasks.flatMap((task): (() => Promise<Map<ScoreRow, Verdict>>)[] => {
+  /** Cells the agency marked for a person stay with a person, unless results come right away. */
+  const forPerson = new Set<ScoreRow>();
+  const jobs = tasks.flatMap((task): (() => Promise<Map<ScoreRow, Verdict>>)[] => {
     const rows = waiting(task.id);
     if (!rows.length) return [];
     if (task.type === "forms") {
@@ -81,8 +109,9 @@ export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, op
           const fieldKey = r.item.startsWith(`form:${k.formId}:`) ? r.item.slice(`form:${k.formId}:`.length) : null;
           const field = form?.fields.find((f) => f.key === fieldKey);
           const answer = k.fields.find((f) => f.fieldKey === fieldKey);
-          // Cells the agency marked for a person stay with a person, unless results come right away.
-          return field && answer && (field.grading_method !== "manual" || opts.coach) ? [{ row: r, field, answer }] : [];
+          if (!field || !answer) return [];
+          if (field.grading_method === "manual") forPerson.add(r);
+          return [{ row: r, field, answer }];
         });
         if (!form || !done || !cells.length) return new Map();
         const verdicts = await coachFormText(coaching, {
@@ -93,7 +122,7 @@ export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, op
         return new Map(cells.flatMap((c) => (verdicts[c.field.key] ? [[c.row, verdicts[c.field.key]] as const] : [])));
       });
     }
-    if (!opts.coach) return [];
+    for (const r of rows) forPerson.add(r);
     if (task.type === "report") {
       const key = keyOf(scenario.keys, task);
       return [
@@ -128,21 +157,22 @@ export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, op
   });
 
   // One that fails leaves its rows waiting for a person; the others still count.
-  const results = await Promise.all(
-    jobs.map((job) =>
-      job().catch((error: unknown) => {
-        if (!(error instanceof CoachUnavailable)) console.error("Scoring with AI failed", error);
-        return new Map<ScoreRow, Verdict>();
-      }),
-    ),
-  );
+  const orNothing = <T,>(job: Promise<T>, nothing: T) =>
+    job.catch((error: unknown) => {
+      if (!(error instanceof CoachUnavailable)) console.error("Scoring with AI failed", error);
+      return nothing;
+    });
+  const [results, comments] = await Promise.all([
+    Promise.all(jobs.map((job) => orNothing(job(), new Map<ScoreRow, Verdict>()))),
+    final ? [] : orNothing(readOver(coaching, { scenario, facts, work, names }), []),
+  ]);
   const verdicts = new Map(results.flatMap((r) => [...r]));
   scores = scores.map((s) => {
     const v = verdicts.get(s);
-    return v ? judged(s, v) : s;
+    return v ? (final || !forPerson.has(s) ? judged(s, v) : suggested(s, v)) : s;
   });
-  const { percent, waiting: left } = summarize(scenario.content.tasks, scores);
-  return { scores, percent, waiting: left, feedback };
+  const { percent, waiting: left } = summarize(tasks, scores);
+  return { scores, percent, waiting: left, feedback, comments };
 }
 
 /**
@@ -151,18 +181,26 @@ export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, op
  */
 export async function scoreSubmission(ctx: Scoring, submissionId: string, { again = false }: { again?: boolean } = {}): Promise<void> {
   const submission = await getSubmission(ctx.agency.id, submissionId);
-  const handedIn = submission.status === "submitted" ? await getHandedIn(ctx.agency.id, submissionId) : null;
+  const [handedIn, before] = submission.status === "submitted" ? await listHandedIn(ctx.agency.id, submissionId) : [];
   if (!handedIn) return;
   if (!again && (await getGrade(ctx.agency.id, handedIn.id))) return;
   const immediate = submission.results === "immediate";
-  const scenario = await loadScenario(ctx.agency.id, submission.version_id);
-  const scored = await scoreWork(ctx, scenario, handedIn.work, { formsMode: submission.forms_mode, coach: immediate, limited: immediate });
+  const [scenario, scoresBefore] = await Promise.all([
+    loadScenario(ctx.agency.id, submission.version_id),
+    // The trainee who hands in again can't read their earlier scores, so the server does.
+    before ? listScores(ctx.agency.id, before.id, createAdminClient() as unknown as Db) : [],
+  ]);
+  const scored = await scoreWork(ctx, scenario, handedIn.work, {
+    formsMode: submission.forms_mode,
+    written: immediate ? "score" : "suggest",
+    limited: immediate,
+    previous: before && { work: before.work, scores: scoresBefore },
+  });
   const { error } = await createAdminClient().rpc("save_submission_scores", {
     p_submission_version_id: handedIn.id,
     p_scores: scored.scores,
-    p_percent: scored.percent,
-    p_waiting: scored.waiting,
     p_feedback: scored.feedback,
+    p_comments: scored.comments,
   });
   if (error) throw new Error(`Couldn't save the scores: ${error.message}`);
 }

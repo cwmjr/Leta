@@ -7,8 +7,10 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { hasPassed } from "@/lib/time";
 import { readContent, readKeys, type ScenarioKeys, type TaskType } from "./content";
-import type { Assignment, Grade, ReportType, ScenarioPlan, ScenarioRow, ScenarioVersion, ScoreRow, Submission, VideoAsset } from "./types";
-import { readWork } from "./work";
+import type { Assignment, Grade, ReportType, Review, ReviewLesson, ScenarioPlan, ScenarioRow, ScenarioVersion, ScoreRow, Submission, SubmissionComment, VideoAsset } from "./types";
+import { readWork, type Work } from "./work";
+
+type Db = Awaited<ReturnType<typeof createClient>>;
 
 // Reads for the Test half. They run as the signed-in user: trainees get titles of what's theirs to do, facts
 // once they've started, and their own work. Staff get the rest.
@@ -192,29 +194,33 @@ export async function assignableTrainees(agencyId: string, viewer: { userId: str
 // ---------------------------------------------------------------------------------------------
 // Submissions
 // ---------------------------------------------------------------------------------------------
-const SUBMISSION_LIST = "id, agency_id, user_id, scenario_id, version_id, assignment_id, attempt_no, status, results, started_at, deadline_at, submitted_at, released_at";
+const SUBMISSION_LIST = "id, agency_id, user_id, scenario_id, version_id, assignment_id, attempt_no, status, results, started_at, deadline_at, submitted_at, released_at, returned_at";
 const SUBMISSION_COLUMNS = `${SUBMISSION_LIST}, forms_mode, library_open, tutor_allowed, work, work_rev`;
 
 /** `grade` is null until the work has been scored, or for a trainee who may not see it yet. */
-export type SubmissionSummary = Pick<Submission, "id" | "user_id" | "scenario_id" | "version_id" | "assignment_id" | "attempt_no" | "status" | "results" | "started_at" | "deadline_at" | "submitted_at" | "released_at"> & {
+export type SubmissionSummary = Pick<Submission, "id" | "user_id" | "scenario_id" | "version_id" | "assignment_id" | "attempt_no" | "status" | "results" | "started_at" | "deadline_at" | "submitted_at" | "released_at" | "returned_at"> & {
   grade: { percent: number | null; waiting: number } | null;
   late: boolean;
+  /** How often it was handed in. More than once when it came back for changes. */
+  handIns: number;
 };
 
 export async function listSubmissions(agencyId: string, filter: { userId?: string; assignmentId?: string; scenarioId?: string } = {}): Promise<SubmissionSummary[]> {
   const supabase = await createClient();
-  type Row = Omit<SubmissionSummary, "grade" | "late"> & { submission_grades: { percent: number | null; waiting: number; graded_at: string }[]; submission_versions: { late: boolean }[] };
+  type GradeRow = { percent: number | null; waiting: number };
+  type Row = Omit<SubmissionSummary, "grade" | "late" | "handIns"> & { submission_versions: { version_no: number; late: boolean; submission_grades: GradeRow | GradeRow[] | null }[] };
   const rows = await fetchAll<Row>((from, to) => {
-    let query = supabase.from("submissions").select(`${SUBMISSION_LIST}, submission_grades(percent, waiting, graded_at), submission_versions(late)`).eq("agency_id", agencyId);
+    let query = supabase.from("submissions").select(`${SUBMISSION_LIST}, submission_versions(version_no, late, submission_grades(percent, waiting))`).eq("agency_id", agencyId);
     if (filter.userId) query = query.eq("user_id", filter.userId);
     if (filter.assignmentId) query = query.eq("assignment_id", filter.assignmentId);
     if (filter.scenarioId) query = query.eq("scenario_id", filter.scenarioId);
     return query.order("id").range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: { message: string } | null }>;
   });
   return rows
-    .map(({ submission_grades: grades, submission_versions: versions, ...s }): SubmissionSummary => {
-      const grade = [...grades].sort((a, b) => b.graded_at.localeCompare(a.graded_at))[0];
-      return { ...s, grade: grade ? { percent: grade.percent === null ? null : Number(grade.percent), waiting: grade.waiting } : null, late: versions.some((v) => v.late) };
+    .map(({ submission_versions: versions, ...s }): SubmissionSummary => {
+      const latest = [...versions].sort((a, b) => b.version_no - a.version_no)[0];
+      const grade = [latest?.submission_grades ?? []].flat()[0];
+      return { ...s, grade: grade ? { percent: grade.percent === null ? null : Number(grade.percent), waiting: grade.waiting } : null, late: versions.some((v) => v.late), handIns: versions.length };
     })
     .sort((a, b) => b.started_at.localeCompare(a.started_at));
 }
@@ -229,13 +235,13 @@ export async function getSubmission(agencyId: string, id: string): Promise<Submi
   return { ...row, work: readWork(row.work) };
 }
 
-export type HandedIn = { id: string; work: ReturnType<typeof readWork>; late: boolean; submitted_at: string };
+export type HandedIn = { id: string; version_no: number; work: Work; late: boolean; submitted_at: string };
 
-/** What was handed in last. */
-export async function getHandedIn(agencyId: string, submissionId: string): Promise<HandedIn | null> {
+/** Everything that was handed in for an attempt, newest first: more than one when it came back for changes. */
+export async function listHandedIn(agencyId: string, submissionId: string): Promise<HandedIn[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("submission_versions").select("id, responses, late, submitted_at").eq("agency_id", agencyId).eq("submission_id", submissionId).order("version_no", { ascending: false }).limit(1).maybeSingle();
-  return data && { id: data.id, work: readWork(data.responses), late: data.late, submitted_at: data.submitted_at };
+  const { data } = await supabase.from("submission_versions").select("id, version_no, responses, late, submitted_at").eq("agency_id", agencyId).eq("submission_id", submissionId).order("version_no", { ascending: false }).limit(50);
+  return (data ?? []).map(({ responses, ...v }) => ({ ...v, work: readWork(responses) }));
 }
 
 /** Null: not scored yet, or not for this person to see. */
@@ -245,13 +251,68 @@ export async function getGrade(agencyId: string, handedInId: string): Promise<Gr
   return data && ({ ...data, percent: data.percent === null ? null : Number(data.percent) } as Grade);
 }
 
-/** Everything that was checked, in order. Empty for a trainee who may not see it yet. */
-export async function listScores(agencyId: string, handedInId: string): Promise<ScoreRow[]> {
-  const supabase = await createClient();
+const SCORE_COLUMNS = "task_id, item, label, sort_order, status, score, max_score, scored_by, note, suggested_score, suggested_note, suggested_by, original_status, comment, reviewed_by, reviewed_at";
+
+/**
+ * Everything that was checked, in order. Empty for a trainee who may not see it yet. With the server's own
+ * client as `db`, callers must have checked who's asking, and what they may be told of it.
+ */
+export async function listScores(agencyId: string, handedInId: string, db?: Db): Promise<ScoreRow[]> {
+  const supabase = db ?? (await createClient());
   const rows = await fetchAll<ScoreRow>((from, to) =>
-    supabase.from("submission_scores").select("task_id, item, label, sort_order, status, score, max_score, scored_by, note").eq("agency_id", agencyId).eq("submission_version_id", handedInId).order("sort_order").order("id").range(from, to),
+    supabase.from("submission_scores").select(SCORE_COLUMNS).eq("agency_id", agencyId).eq("submission_version_id", handedInId).order("sort_order").order("id").range(from, to),
   );
-  return rows.map((r) => ({ ...r, score: Number(r.score), max_score: Number(r.max_score) }));
+  return rows.map((r) => ({ ...r, score: Number(r.score), max_score: Number(r.max_score), suggested_score: r.suggested_score === null ? null : Number(r.suggested_score) }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reviews. Trainees get these once a reviewer has decided.
+// ---------------------------------------------------------------------------------------------
+export const COMMENT_COLUMNS = "id, task_id, target, start_at, end_at, quote, category, body, suggested, created_by";
+
+export async function getReview(agencyId: string, handedInId: string): Promise<Review | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("submission_reviews").select("summary, decision, decided_by, decided_at").eq("agency_id", agencyId).eq("submission_version_id", handedInId).maybeSingle();
+  return data as Review | null;
+}
+
+export async function listComments(agencyId: string, handedInId: string): Promise<SubmissionComment[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("submission_comments").select(COMMENT_COLUMNS).eq("agency_id", agencyId).eq("submission_version_id", handedInId).order("created_at").order("id").limit(1000);
+  return (data ?? []) as SubmissionComment[];
+}
+
+/** Lessons the trainee should go back to. One that was unpublished since is left out for them. */
+export async function listReviewLessons(agencyId: string, handedInId: string): Promise<ReviewLesson[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("submission_lessons")
+    .select("lesson_id, reason, lesson:lessons!inner(title, module:modules!inner(title))")
+    .eq("agency_id", agencyId)
+    .eq("submission_version_id", handedInId)
+    .order("created_at")
+    .limit(100);
+  return ((data ?? []) as unknown as { lesson_id: string; reason: string; lesson: { title: string; module: { title: string } } }[]).map((l) => ({ lesson_id: l.lesson_id, reason: l.reason, title: l.lesson.title, module: l.lesson.module.title }));
+}
+
+/** Which FTOs each trainee is paired with, by trainee. */
+export async function listPairings(agencyId: string): Promise<Map<string, string[]>> {
+  const supabase = await createClient();
+  const rows = await fetchAll<{ fto_user_id: string; trainee_user_id: string }>((from, to) =>
+    supabase.from("fto_trainees").select("fto_user_id, trainee_user_id").eq("agency_id", agencyId).order("trainee_user_id").order("fto_user_id").range(from, to),
+  );
+  const out = new Map<string, string[]>();
+  for (const r of rows) out.set(r.trainee_user_id, [...(out.get(r.trainee_user_id) ?? []), r.fto_user_id]);
+  return out;
+}
+
+/** What people are called, by id. Someone whose account is gone isn't in it. */
+export async function peopleNames(ids: (string | null)[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(ids.filter((x): x is string => !!x))];
+  if (!wanted.length) return new Map();
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("id, full_name, email").in("id", wanted);
+  return new Map((data ?? []).map((p) => [p.id as string, (p.full_name || p.email) as string]));
 }
 
 /**

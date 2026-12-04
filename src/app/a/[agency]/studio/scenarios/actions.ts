@@ -246,7 +246,7 @@ export async function scorePreview(slug: string, versionId: string, input: unkno
   if (!work.success || !version) return work.success ? GONE : { ok: false, message: work.error.issues[0]?.message };
   try {
     const scenario = { content: version.content, keys: (await getScenarioKeys(agency.id, versionId)).keys };
-    const scored = await scoreWork({ supabase: await createClient(), agency, userId: user.id }, scenario, work.data, { formsMode, coach: true, limited: false });
+    const scored = await scoreWork({ supabase: await createClient(), agency, userId: user.id }, scenario, work.data, { formsMode, written: "score", limited: false });
     return { ok: true, scored, keys: scenario.keys };
   } catch (error) {
     console.error("Preview failed", error);

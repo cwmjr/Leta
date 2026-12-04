@@ -60,11 +60,12 @@ function ScenarioLine({ slug, item, assignment, blocked }: { slug: string; item:
               {latest.late && " · late"}
             </>
           )}
+          {open?.returned_at && <span className="font-medium text-foreground"> · Your reviewer sent it back for changes</span>}
         </p>
       </div>
       {open ? (
         <Link href={`/a/${slug}/test/work/${open.id}`} className={buttonVariants({ size: "sm" })}>
-          {hasPassed(open.deadline_at) ? "Time's up: hand it in" : "Continue"}
+          {open.returned_at ? "See what to change" : hasPassed(open.deadline_at) ? "Time's up: hand it in" : "Continue"}
         </Link>
       ) : more ? (
         <StartButton title={scenario.title} rules={assignment ? describeRules(assignment) : []} again={done.length > 0} start={startWork.bind(null, slug, scenario.id, assignment?.id ?? null)} />

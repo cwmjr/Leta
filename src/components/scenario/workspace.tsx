@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/forms/form-message";
 import type { LessonForm } from "@/lib/learn/types";
 import { TASK_LABELS, type ScenarioContent } from "@/lib/scenarios/content";
+import { COMMENT_CATEGORIES, type ReturnedComment } from "@/lib/scenarios/review";
 import type { FormChoice, PlayableVideo, WorkspaceLibrary } from "@/lib/scenarios/types";
 import { unfinished, type Work } from "@/lib/scenarios/work";
 import type { ActionState } from "@/lib/types";
@@ -27,6 +28,8 @@ type Props = {
   handIn: (work: Work, rev: number) => Promise<ActionState>;
   loadForm: (choice: FormChoice) => Promise<LessonForm | null>;
   handInLabel?: string;
+  /** For work that came back: what the reviewer said about it. */
+  returned?: { summary: React.ReactNode; comments: ReturnedComment[] };
 };
 
 const SAVE_AFTER_MS = 1_500;
@@ -47,7 +50,7 @@ function useCountdown(clock: Props["clock"]): number | null {
 
 const showTime = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 
-export function Workspace({ content, library, video, initial, rev: initialRev, clock, save, handIn, loadForm, handInLabel = "Hand in" }: Props) {
+export function Workspace({ content, library, video, initial, rev: initialRev, clock, save, handIn, loadForm, handInLabel = "Hand in", returned }: Props) {
   const [work, setWork] = useState(initial);
   const [taskId, setTaskId] = useState(content.tasks[0]?.id ?? "");
   const [openForms, setOpenForms] = useState(library.loadedForms);
@@ -162,6 +165,7 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
   };
   const task = content.tasks.find((t) => t.id === taskId) ?? content.tasks[0];
   const frozen = handingIn || ranOut;
+  const remarks = (id: string | undefined) => returned?.comments.filter((c) => c.taskId === id) ?? [];
 
   return (
     <div className="space-y-4">
@@ -213,6 +217,7 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
         </Button>
       </div>
       <FormMessage state={problem} />
+      {returned?.summary}
 
       <div className="grid items-start gap-6 lg:grid-cols-[5fr_7fr]">
         <div className={`${side === "facts" ? "" : "hidden"} lg:sticky lg:top-30 lg:block lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:pr-2`}>
@@ -226,6 +231,12 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
                 <Button key={t.id} type="button" size="sm" variant={t.id === task?.id ? "secondary" : "ghost"} aria-pressed={t.id === task?.id} onClick={() => setTaskId(t.id)}>
                   {t.title || TASK_LABELS[t.type]}
                   {gaps(t.id).length === 0 && <CheckIcon className="text-emerald-600" aria-label="Filled in" />}
+                  {remarks(t.id).length > 0 && (
+                    <span className="rounded bg-amber-100 px-1 text-xs text-foreground tabular-nums dark:bg-amber-950">
+                      {remarks(t.id).length}
+                      <span className="sr-only"> comments</span>
+                    </span>
+                  )}
                 </Button>
               ))}
             </div>
@@ -233,6 +244,17 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
           {task && (
             <section aria-label={task.title || TASK_LABELS[task.type]} className="rounded-xl border bg-card p-4">
               <h2 className="mb-3 text-lg font-semibold">{task.title || TASK_LABELS[task.type]}</h2>
+              {remarks(task.id).length > 0 && (
+                <ul aria-label="What your reviewer said" className="mb-5 space-y-2 text-sm">
+                  {remarks(task.id).map((c) => (
+                    <li key={c.id} className={`rounded-lg px-3 py-2 ${c.category === "praise" ? "bg-emerald-100/60 dark:bg-emerald-950" : "bg-amber-100/60 dark:bg-amber-950"}`}>
+                      <p className="text-xs text-muted-foreground">{[c.label, c.category !== "other" && COMMENT_CATEGORIES[c.category]].filter(Boolean).join(" · ")}</p>
+                      {c.quote && <p className="my-1 line-clamp-3 border-l-2 border-foreground/20 pl-2 text-muted-foreground">{c.quote}</p>}
+                      <p className="whitespace-pre-line">{c.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <TaskFields key={task.id} task={task} work={work} library={{ ...library, loadedForms: openForms }} loadForm={openForm} onChange={(response) => change({ ...work, tasks: { ...work.tasks, [task.id]: response } })} />
             </section>
           )}

@@ -21,8 +21,9 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 3 | Legal library and tutor: shared and private statutes and cases, each agency's training set (browse, paste citations, AI suggestions), AI-drafted elements and case briefs that an admin verifies, and a tutor that answers from those sources and cites them | Built; schema live; RLS checks pass; tried end to end with a fictional code, ordinances and case. CourtListener import is untried (it needs a token) |
 | 4 | Learn: modules and lessons built from ten kinds of blocks, a studio where AI plans and writes them from the agency's own library, form walkthroughs and practice on the real form, feedback on writing, prerequisites and progress | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee |
 | 5 | Demo agency: public links to its lessons and modules, limits and bot checks for visitors, link stats, and copying a demo module into an agency | Built; schema live; RLS checks pass; tried end to end signed out. BotID is untried (it only runs on Vercel) |
-| 6 | Test: scenarios (written, YouTube or the agency's footage) with five kinds of tasks, AI that plans and writes them with answer keys from the agency's own library, report types, assignments with rules and due dates, a timed workspace that saves itself, and automatic scoring | Built; schema live; RLS checks pass; tried end to end as an admin and a trainee. A YouTube scenario and the FTO's own view are untried in the browser |
-| 7–9 | Review and grading by people, compliance audit, dashboards | Planned |
+| 6 | Test: scenarios (written, YouTube or the agency's footage) with five kinds of tasks, AI that plans and writes them with answer keys from the agency's own library, report types, assignments with rules and due dates, a timed workspace that saves itself, and automatic scoring | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee. A YouTube scenario is untried in the browser |
+| 7 | Review: a queue for FTOs and admins, AI's suggested scores and comments, scoring and overrides down to each form cell, comments on passages, sending work back for changes and approving it, lessons to go back to, and filled-in forms as PDFs | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee |
+| 8–9 | Compliance audit, dashboards | Planned |
 
 ## Stack
 
@@ -32,8 +33,8 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
   and roles.
 - **shadcn/ui** (Base UI primitives) and Tailwind CSS 4.
 - **Vercel** for hosting. **AI SDK 7 through Vercel AI Gateway**: Claude Opus 5.5 reads form pages,
-  documents, statutes and opinions and writes lessons and scenarios, Claude Sonnet 5.5 is the tutor and
-  gives feedback on practice, and `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
+  documents, statutes and opinions and writes lessons and scenarios, Claude Sonnet 5.5 is the tutor,
+  gives feedback on practice and suggests scores, and `openai/text-embedding-3-small` powers search by meaning (`src/lib/ai/models.ts`).
 
 ## Set up
 
@@ -208,8 +209,34 @@ render worker can crash.
   them. Work saves itself. While a closed-book test is open, the law, lessons and tutor are shut.
 - **Scoring.** `src/lib/scenarios/grade.ts` checks forms, steps, offenses, degrees, cases and choices. Claude
   Sonnet 5.5 scores free text on forms. When results show right away it also scores the report and the
-  explanations; otherwise those wait for a person (phase 7). Each task has a weight, and the percentage only
-  counts what's been scored.
+  explanations; otherwise it suggests a score for each, and they wait for a person. Each task has a weight, and the
+  percentage only counts what's been scored. The database adds it up (`private.refresh_grade`), whoever changes a
+  score.
+
+## Review
+
+- **Whose turn it is** (Review). Tests with results after review go to the trainee's FTOs. Admins get the ones from
+  trainees without an FTO and the ones that have waited more than three days, and can review the rest too
+  (`reviewQueue` in `src/lib/scenarios/review.ts`). Nobody reviews their own work.
+- **Scoring.** A reviewer accepts or changes AI's suggestions and can change any automatic score, with a comment.
+  What it was is kept and can be put back. "Score it again" never touches what a person decided.
+- **Comments** point at a passage the trainee wrote, a form cell, or a whole task. AI reads the work over first and
+  suggests some (`read-over.ts`); a comment whose quote isn't in the trainee's own words is dropped, and trainees
+  only see the ones a reviewer keeps.
+- **Sending it back** opens the same attempt again, open book and without a clock. The trainee sees the summary,
+  comments and lessons, but no scores, no answers and no name of anything they missed. What they hand in next is a
+  new `submission_versions` row, and reviewers see what changed. A person's scores still stand for what didn't. It
+  can't go back once the trainee has seen the answers.
+- **Approving** needs every part scored. Then the trainee sees the scores, answers, comments and lessons.
+- **Lessons to go back to** are suggested from what was missed: published lessons that cover the same statute, case,
+  form or procedure, or teach an objective of a task that went poorly (`remedy.ts`). In practice trainees get them
+  right away.
+- **Filled-in forms** download as a PDF with the answers on the agency's own form (`src/lib/forms/fill-pdf.ts`),
+  marked as a training copy. If the form's PDF is locked, the pictures of its pages are used.
+- **Where the rules are.** Scores, decisions and summaries are written by database functions that check who's asking
+  and that it's the newest hand-in. Comments and lessons go through row-level security. Hosted Supabase gives
+  signed-in users every right on new tables, so a migration has to revoke what they shouldn't have before it grants
+  single columns (`20261208000200_table_rights.sql`).
 
 ## Demo agency and public links
 

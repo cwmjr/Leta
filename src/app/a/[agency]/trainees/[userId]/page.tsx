@@ -114,7 +114,7 @@ async function Content({ params }: Pick<Props, "params">) {
             {tests.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
                 <span className="min-w-48 flex-1">
-                  {t.status === "submitted" ? (
+                  {t.handIns > 0 ? (
                     <Link href={`/a/${slug}/review/${t.id}`} className="font-medium hover:underline">
                       {titleOf.get(t.scenario_id) ?? "A deleted scenario"}
                     </Link>
@@ -127,7 +127,7 @@ async function Content({ params }: Pick<Props, "params">) {
                   </span>
                 </span>
                 <span className="text-muted-foreground tabular-nums">
-                  {t.status === "in_progress" ? "Working on it" : t.grade?.percent != null ? `${Math.round(t.grade.percent)}%${t.grade.waiting ? ` so far, ${t.grade.waiting} to score` : ""}` : "Not scored yet"}
+                  {t.status === "in_progress" ? (t.returned_at ? "Sent back for changes" : "Working on it") : t.grade?.percent != null ? `${Math.round(t.grade.percent)}%${t.grade.waiting ? ` so far, ${t.grade.waiting} to score` : ""}` : "Not scored yet"}
                 </span>
                 <span className="w-28 text-right text-xs text-muted-foreground">
                   <LocalDate value={t.submitted_at ?? t.started_at} />

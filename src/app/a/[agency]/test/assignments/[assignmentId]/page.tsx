@@ -57,6 +57,18 @@ function Attempts({ slug, attempts }: { slug: string; attempts: SubmissionSummar
 
 function Attempt({ slug, latest, numbered }: { slug: string; latest: SubmissionSummary; numbered: boolean }) {
   const tries = numbered ? ` (try ${latest.attempt_no})` : "";
+  if (latest.status === "in_progress" && latest.returned_at) {
+    return (
+      <div className="space-y-0.5">
+        <Link href={`/a/${slug}/review/${latest.id}`} className="font-medium underline">
+          Sent back for changes{tries}
+        </Link>
+        <p className="text-xs text-muted-foreground">
+          <LocalDate value={latest.returned_at} />
+        </p>
+      </div>
+    );
+  }
   if (latest.status === "in_progress") {
     return hasPassed(latest.deadline_at) ? (
       <div className="space-y-1">
@@ -77,7 +89,7 @@ function Attempt({ slug, latest, numbered }: { slug: string; latest: SubmissionS
         {tries}
       </Link>
       <p className="text-xs text-muted-foreground">
-        {[grade === null ? "not scored yet" : grade.waiting > 0 && `${grade.waiting} to score`, latest.late && "late", latest.results === "after_review" && (latest.released_at ? "shown to trainee" : "hidden from trainee")].filter(Boolean).join(" · ")}
+        {[grade === null ? "not scored yet" : grade.waiting > 0 && `${grade.waiting} to score`, latest.late && "late", latest.handIns > 1 && "changed since the first time", latest.results === "after_review" && (latest.released_at ? "approved" : "to review")].filter(Boolean).join(" · ")}
       </p>
     </div>
   );

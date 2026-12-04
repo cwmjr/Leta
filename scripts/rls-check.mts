@@ -591,6 +591,45 @@ console.log("Test (phase 6)");
   check("test scenario can be deleted", gone.data?.length === 1, gone.error?.message);
 }
 
+console.log("Review (phase 7)");
+{
+  const [a, f, t, b, p] = [await as("alpha_admin"), await as("alpha_fto"), await as("alpha_trainee1"), await as("bravo_admin"), await as("platform_admin")];
+  // Work can't be deleted again, so this looks at what's been handed in by hand, if anything has. It belongs to
+  // the platform admin's account, which was taken out of the agency above.
+  const { data: work } = await a.from("submission_versions").select("id, submission_id, user_id").eq("agency_id", ALPHA).eq("user_id", creds.users.platform_admin.id).limit(1).maybeSingle();
+  const version = (work?.id as string | undefined) ?? crypto.randomUUID();
+  const submission = (work?.submission_id as string | undefined) ?? crypto.randomUUID();
+  const others: [string, SupabaseClient][] = [["another FTO", f], ["a trainee", t], ["another agency", b], ["someone who left", p]];
+  const refused = async (what: string, run: (who: SupabaseClient) => PromiseLike<{ error: unknown }>) => {
+    const got = await Promise.all(others.map(async ([name, who]) => ((await run(who)).error ? null : name)));
+    check(what, got.every((x) => x === null), got.filter(Boolean).join(", "));
+  };
+  await refused("others can't score work", (who) => who.rpc("score_submission_item", { p_submission_version_id: version, p_task_id: "t001", p_item: "x", p_score: 1 }));
+  await refused("or take AI's scores", (who) => who.rpc("accept_suggested_scores", { p_submission_version_id: version, p_task_id: "t001" }));
+  await refused("or write its summary", (who) => who.rpc("save_review_summary", { p_submission_version_id: version, p_summary: "x" }));
+  await refused("or approve it", (who) => who.rpc("decide_review", { p_submission_version_id: version, p_decision: "approved", p_summary: "" }));
+  await refused("or take an approval back", (who) => who.rpc("reopen_review", { p_submission_version_id: version }));
+  const says = (by: string, over = {}) => ({ agency_id: ALPHA, submission_id: submission, submission_version_id: version, task_id: "t001", body: "rls", created_by: by, ...over });
+  await refused("or comment on it", async (who) => who.from("submission_comments").insert(says((await who.auth.getUser()).data.user!.id)));
+  const direct = await a.from("submission_scores").update({ note: "rls" }).eq("submission_version_id", version).select("id");
+  check("nobody changes scores directly", !direct.data?.length, `${direct.data?.length} rows`);
+  check("or writes a decision", Boolean((await a.from("submission_reviews").insert({ agency_id: ALPHA, submission_id: submission, submission_version_id: version })).error));
+  check("only the server stores what AI says", Boolean((await a.rpc("save_submission_scores", { p_submission_version_id: version, p_scores: [], p_feedback: {}, p_comments: [] })).error) && Boolean((await a.from("submission_comments").insert(says(creds.users.alpha_admin.id, { suggested: true }))).error));
+  if (work) {
+    check("an admin doesn't comment in someone else's name", Boolean((await a.from("submission_comments").insert(says(creds.users.alpha_fto.id))).error));
+    const said = await a.from("submission_comments").insert(says(creds.users.alpha_admin.id)).select("id").single();
+    check("an admin can comment", !said.error, said.error?.message);
+    if (said.data) {
+      const moved = await a.from("submission_comments").update({ quote: "made up", start_at: 0, end_at: 7 }).eq("id", said.data.id).select("id");
+      check("what a comment points at can't be changed", !moved.data?.length, "it was changed");
+      const seen = await Promise.all(others.map(([, who]) => count(who.from("submission_comments").select("id").eq("id", said.data.id))));
+      check("nobody else sees it", seen.every((n) => n === 0));
+      const gone = await a.from("submission_comments").delete().eq("id", said.data.id).select("id");
+      check("and the admin can delete it", gone.data?.length === 1, gone.error?.message);
+    }
+  }
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });
