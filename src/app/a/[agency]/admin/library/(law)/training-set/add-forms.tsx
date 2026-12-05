@@ -115,7 +115,7 @@ export function PasteCitationsForm({ addByCitation, addStatutes }: Pick<Props, "
         <h2 id="paste-title" className="font-medium">
           Paste a list of citations
         </h2>
-        <p className="text-sm text-muted-foreground">One per line or separated by commas. LETA finds each section in your library.</p>
+        <p className="text-sm text-muted-foreground">One per line or separated by commas. Elassan finds each section in your library.</p>
       </div>
       <form
         className="space-y-3"

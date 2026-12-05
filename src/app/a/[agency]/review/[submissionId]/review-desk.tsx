@@ -97,9 +97,9 @@ export function ReviewDesk({ slug, submissionId, versionId, scenario, work, form
         </div>
         <aside aria-label="Your review" className="space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
           <section aria-label="Score" className="space-y-2 rounded-xl border bg-card p-4">
-            <p className="text-3xl font-semibold tabular-nums">{percent === null ? "–" : `${Math.round(percent)}%`}</p>
+          <p className="text-2xl font-semibold tabular-nums">{waiting > 0 ? `${waiting} to score` : percent === null ? "–" : `${Math.round(percent)}%`}</p>
             <p className="text-sm text-muted-foreground" role="status">
-              {waiting === 0 ? "Everything is scored." : `So far. Still to score: ${waiting}.`}
+              {waiting === 0 ? "Everything is scored." : "Score the remaining items to release results."}
             </p>
             {waiting > 0 && (
               <Button type="button" size="sm" variant="outline" onClick={next}>
@@ -268,7 +268,7 @@ function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { 
       <div className="flex flex-col gap-2">
         <Button type="button" disabled={pending || waiting > 0} onClick={() => decide("approved")}>
           {pending && going === "approved" ? <Loader2Icon className="animate-spin" aria-hidden /> : canReturn ? <CheckIcon aria-hidden /> : <SendIcon aria-hidden />}
-          {canReturn ? "Approve" : "Send my review"}
+          {canReturn ? "Release results" : "Send my review"}
         </Button>
         {canReturn && (
           <Button type="button" variant="outline" disabled={pending} onClick={() => decide("returned")}>
@@ -276,7 +276,6 @@ function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { 
             Send back for changes
           </Button>
         )}
-        {waiting > 0 && <p className="text-xs text-muted-foreground">You can approve it once everything is scored.</p>}
       </div>
     </section>
   );

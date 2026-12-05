@@ -1,6 +1,5 @@
 "use client";
 
-import { useConfirm } from "@/components/ui/confirm";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { CheckIcon, CloudOffIcon, Loader2Icon, TimerIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,14 +50,20 @@ function useCountdown(clock: Props["clock"]): number | null {
 
 const showTime = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 
-export function Workspace({ content, library, video, initial, rev: initialRev, clock, save, handIn, loadForm, handInLabel = "Hand in", returned }: Props) {
-  const confirmIt = useConfirm();
+export function Workspace({ content, library, video, initial, rev: initialRev, clock, save, handIn, loadForm, handInLabel = "Submit work", returned }: Props) {
+  const forms = library.formsMode === "shown" ? library.forms : null;
   const [work, setWork] = useState(initial);
-  const [taskId, setTaskId] = useState(content.tasks[0]?.id ?? "");
+  const [taskId, setTaskId] = useState(() => (
+    content.tasks.find((task) => returned?.comments.some((comment) => comment.taskId === task.id && comment.category !== "praise"))
+    ?? content.tasks.find((task) => unfinished(task, initial, forms).length > 0)
+    ?? content.tasks[0]
+  )?.id ?? "");
   const [openForms, setOpenForms] = useState(library.loadedForms);
-  const [side, setSide] = useState<"facts" | "work">("facts");
+  const [side, setSide] = useState<"facts" | "work">(returned ? "work" : "facts");
+  const [reviewing, setReviewing] = useState(false);
   const [status, setStatus] = useState<"saved" | "unsaved" | "saving" | "failed">("saved");
   const [problem, setProblem] = useState<ActionState>({ ok: false });
+  const [submissionFailed, setSubmissionFailed] = useState(false);
   const [stuck, setStuck] = useState(false);
   const [handingIn, startTransition] = useTransition();
   const left = useCountdown(clock);
@@ -69,6 +74,14 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
   const rev = useRef(initialRev);
   const saving = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
+
+  useEffect(() => {
+    if (!moveFocus.current || side !== "work") return;
+    moveFocus.current = false;
+    heading.current?.focus();
+  }, [reviewing, taskId, side]);
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (!save) return true;
@@ -133,14 +146,19 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
   const finish = useCallback(
     () =>
       startTransition(async () => {
+        setSubmissionFailed(false);
         clearTimeout(timer.current);
         if (saving.current) await saving.current;
         try {
           const result = await handIn(latest.current, rev.current);
           if (result.ok) stored.current = latest.current;
-          else setProblem(result);
+          else {
+            setProblem(result);
+            setSubmissionFailed(true);
+          }
         } catch {
-          setProblem({ ok: false, message: "The connection was lost. Check it and hand in again." });
+          setProblem({ ok: false, message: "The connection was lost. Check it and try submitting again." });
+          setSubmissionFailed(true);
         }
       }),
     [handIn],
@@ -160,14 +178,26 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
     finish();
   }, [ranOut, finish]);
 
-  const forms = library.formsMode === "shown" ? library.forms : null;
-  const gaps = (id: string) => {
-    const task = content.tasks.find((t) => t.id === id);
-    return task ? unfinished(task, work, forms) : [];
-  };
-  const task = content.tasks.find((t) => t.id === taskId) ?? content.tasks[0];
+  const checklist = content.tasks.map((task) => ({ task, missing: unfinished(task, work, forms), label: task.title || TASK_LABELS[task.type] }));
+  const current = checklist.findIndex((item) => item.task.id === taskId);
+  const task = (checklist[current] ?? checklist[0])?.task;
+  const next = [...checklist.slice(current + 1), ...checklist.slice(0, Math.max(current, 0))].find((item) => item.missing.length);
+  const filled = checklist.filter((item) => item.missing.length === 0).length;
   const frozen = handingIn || ranOut;
   const remarks = (id: string | undefined) => returned?.comments.filter((c) => c.taskId === id) ?? [];
+
+  const showTask = (id: string) => {
+    moveFocus.current = reviewing || id !== taskId || side !== "work";
+    setTaskId(id);
+    setReviewing(false);
+    setSide("work");
+  };
+
+  const reviewWork = () => {
+    moveFocus.current = !reviewing || side !== "work";
+    setReviewing(true);
+    setSide("work");
+  };
 
   return (
     <div className="space-y-4">
@@ -182,7 +212,8 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
         <p className="sr-only" aria-live="polite">
           {left === 300 ? "5 minutes left" : left === 60 ? "1 minute left" : ""}
         </p>
-        <p className="flex min-w-32 flex-1 items-center gap-1.5 text-xs text-muted-foreground" role="status">
+        <p className="text-sm font-medium tabular-nums" role="status">{filled} of {checklist.length} tasks filled in</p>
+        <p className="flex flex-1 items-center gap-1.5 text-xs text-muted-foreground" role="status">
           {!save && "Nothing here is saved."}
           {save && status === "saved" && (
             <>
@@ -207,30 +238,11 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
         <Button
           type="button"
           size="sm"
-          disabled={frozen || stuck}
-          onClick={async () => {
-            const missing = content.tasks.flatMap((t) => gaps(t.id).map((g) => `${t.title || TASK_LABELS[t.type]}: ${g}`));
-            if (missing.length) {
-              const go = await confirmIt({
-                title: `${handInLabel} with some of it still to do?`,
-                body: (
-                  <ul className="list-disc space-y-0.5 pl-5">
-                    {missing.slice(0, 8).map((m) => (
-                      <li key={m}>{m}</li>
-                    ))}
-                    {missing.length > 8 && <li>and {missing.length - 8} more</li>}
-                  </ul>
-                ),
-                confirm: `${handInLabel} anyway`,
-                cancel: "Keep working",
-              });
-              if (!go) return;
-            } else if (save && !(await confirmIt({ title: "Hand in your work?", body: "You can't change it afterwards.", confirm: "Hand in", cancel: "Keep working" }))) return;
-            finish();
-          }}
+          disabled={handingIn || (ranOut ? !submissionFailed : stuck)}
+          onClick={ranOut ? finish : reviewWork}
         >
           {handingIn && <Loader2Icon className="animate-spin" aria-hidden />}
-          {handingIn ? "Handing in…" : handInLabel}
+          {handingIn ? "Submitting…" : ranOut && submissionFailed ? "Retry submission" : save ? "Review and submit" : "Review before scoring"}
         </Button>
       </div>
       <FormMessage state={problem} />
@@ -238,16 +250,17 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
 
       <div className="grid items-start gap-6 lg:grid-cols-[5fr_7fr]">
         <div className={`${side === "facts" ? "" : "hidden"} lg:sticky lg:top-30 lg:block lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:pr-2`}>
-          <Materials content={content} video={video} notes={work.notes} onNotes={(notes) => change({ ...work, notes })} />
+          <Materials content={content} video={video} notes={work.notes} onNotes={frozen ? undefined : (notes) => change({ ...work, notes })} />
+          <Button type="button" variant="outline" className="mt-4 lg:hidden" onClick={() => showTask(taskId)}>Go to tasks</Button>
         </div>
         <fieldset disabled={frozen} className={`${side === "work" ? "" : "hidden"} min-w-0 space-y-4 lg:block`}>
           <legend className="sr-only">Your work</legend>
           {content.tasks.length > 1 && (
             <div className="flex flex-wrap gap-1 rounded-lg border p-1" role="group" aria-label="Tasks">
-              {content.tasks.map((t) => (
-                <Button key={t.id} type="button" size="sm" variant={t.id === task?.id ? "secondary" : "ghost"} aria-pressed={t.id === task?.id} onClick={() => setTaskId(t.id)}>
-                  {t.title || TASK_LABELS[t.type]}
-                  {gaps(t.id).length === 0 && <CheckIcon className="text-emerald-600" aria-label="Filled in" />}
+              {checklist.map(({ task: t, label, missing }) => (
+                <Button key={t.id} type="button" size="sm" variant={!reviewing && t.id === task?.id ? "secondary" : "ghost"} aria-pressed={!reviewing && t.id === task?.id} onClick={() => showTask(t.id)}>
+                  {label}
+                  {missing.length === 0 && <CheckIcon className="text-emerald-600" aria-label="Filled in" />}
                   {remarks(t.id).length > 0 && (
                     <span className="rounded bg-amber-100 px-1 text-xs text-foreground tabular-nums dark:bg-amber-950">
                       {remarks(t.id).length}
@@ -258,9 +271,26 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
               ))}
             </div>
           )}
-          {task && (
+          {reviewing ? (
+            <section className="space-y-4 rounded-xl border bg-card p-4">
+              <h2 ref={heading} tabIndex={-1} className="scroll-mt-40 text-lg font-semibold">Review your work</h2>
+              <ul className="divide-y rounded-lg border">
+                {checklist.map(({ task: item, label, missing }) => (
+                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <div>
+                      <p className="text-sm font-medium">{label}</p>
+                      <p className="text-xs text-muted-foreground">{missing.length ? missing.join(" · ") : "Filled in"}</p>
+                    </div>
+                    <Button type="button" size="sm" variant="outline" onClick={() => showTask(item.id)} aria-label={`Open ${label}`}>Open</Button>
+                  </li>
+                ))}
+              </ul>
+              {save && <p className="text-sm text-muted-foreground">Submitting ends this attempt.</p>}
+              <Button type="button" disabled={stuck} onClick={finish}>{filled < checklist.length ? `${handInLabel} anyway` : handInLabel}</Button>
+            </section>
+          ) : task && (
             <section aria-label={task.title || TASK_LABELS[task.type]} className="rounded-xl border bg-card p-4">
-              <h2 className="mb-3 text-lg font-semibold">{task.title || TASK_LABELS[task.type]}</h2>
+              <h2 ref={heading} tabIndex={-1} className="mb-3 scroll-mt-40 text-lg font-semibold">{task.title || TASK_LABELS[task.type]}</h2>
               {remarks(task.id).length > 0 && (
                 <ul aria-label="What your reviewer said" className="mb-5 space-y-2 text-sm">
                   {remarks(task.id).map((c) => (
@@ -273,6 +303,7 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
                 </ul>
               )}
               <TaskFields key={task.id} task={task} work={work} library={{ ...library, loadedForms: openForms }} loadForm={openForm} onChange={(response) => change({ ...work, tasks: { ...work.tasks, [task.id]: response } })} />
+              {next && <Button type="button" variant="outline" className="mt-4" onClick={() => showTask(next.task.id)}>Next unfinished task</Button>}
             </section>
           )}
         </fieldset>

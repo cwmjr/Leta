@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { CheckCircle2Icon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -59,6 +60,7 @@ function BlockBody({ block, saved, submit }: { block: Block; saved?: SavedAttemp
 
 /** A lesson as trainees work through it. Staff see the same thing when they preview a draft. */
 export function LessonPlayer({ slug, blocks, library, sources, attempts, passed: initiallyPassed, completed: initiallyCompleted, submit, complete, next, userId }: Props) {
+  const router = useRouter();
   const [passed, setPassed] = useState<ReadonlySet<string>>(() => new Set(initiallyPassed));
   const [completed, setCompleted] = useState(initiallyCompleted);
   const [pending, startTransition] = useTransition();
@@ -75,24 +77,47 @@ export function LessonPlayer({ slug, blocks, library, sources, attempts, passed:
 
   const exercises = requiredBlocks(blocks);
   const done = exercises.filter((b) => passed.has(b.id)).length;
+  const nextExercise = exercises.find((b) => !passed.has(b.id));
+  const hasAttempt = done > 0 || Object.keys(attempts).length > 0;
+  const continueAt = nextExercise ? `#block-${nextExercise.id}` : complete ? "#lesson-finish" : null;
 
   return (
     <LessonContext value={context}>
       <div className="max-w-4xl space-y-10">
         {exercises.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs text-muted-foreground">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
               <span>
                 {done} of {exercises.length} exercise{exercises.length === 1 ? "" : "s"} done
               </span>
               {completed && <span>Lesson finished</span>}
+              {!completed && hasAttempt && continueAt && (
+                <a href={continueAt} className="font-medium text-primary underline underline-offset-4">
+                  {nextExercise ? "Continue where you left off" : "Go to lesson completion"}
+                </a>
+              )}
             </div>
             <ProgressBar value={done} max={exercises.length} label="Exercises done" />
+            {exercises.length > 1 && (
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted-foreground">Jump to an exercise</summary>
+                <ul className="mt-2 space-y-1">
+                  {exercises.map((exercise) => (
+                    <li key={exercise.id}>
+                      <a href={`#block-${exercise.id}`} className="underline underline-offset-4">
+                        {exercise.title || BLOCK_LABELS[exercise.type]}
+                      </a>
+                      {passed.has(exercise.id) && <span className="ml-2 text-muted-foreground">Done</span>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         )}
 
         {blocks.map((block) => (
-          <section key={block.id} id={`block-${block.id}`} aria-label={block.title || BLOCK_LABELS[block.type]} className="scroll-mt-28 xl:scroll-mt-20 space-y-3">
+          <section key={block.id} id={`block-${block.id}`} aria-label={block.title || BLOCK_LABELS[block.type]} tabIndex={-1} className="scroll-mt-28 xl:scroll-mt-20 space-y-3">
             {(block.title || isInteractive(block.type)) && (
               <header className="space-y-0.5">
                 {isInteractive(block.type) && (
@@ -126,7 +151,7 @@ export function LessonPlayer({ slug, blocks, library, sources, attempts, passed:
         )}
 
         {complete && (
-          <div className="flex flex-wrap items-center gap-3 border-t pt-6">
+          <div id="lesson-finish" tabIndex={-1} className="flex scroll-mt-28 flex-wrap items-center gap-3 border-t pt-6">
             {completed ? (
               <>
                 <p className="flex items-center gap-2 text-sm font-medium">
@@ -146,18 +171,22 @@ export function LessonPlayer({ slug, blocks, library, sources, attempts, passed:
                   onClick={() =>
                     startTransition(async () => {
                       const result = await complete();
-                      if (result.ok) setCompleted(true);
-                      else toast.error(result.message ?? "That didn't work.");
+                    if (!result.ok) {
+                      toast.error(result.message ?? "That didn't work.");
+                      return;
+                    }
+                    setCompleted(true);
+                    if (next) router.push(next.href);
                     })
                   }
                 >
                   {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-                  Finish lesson
+                  {next ? "Finish and continue" : "Finish lesson"}
                 </Button>
                 {done < exercises.length && (
-                  <p className="text-sm text-muted-foreground">
-                    {exercises.length - done} exercise{exercises.length - done === 1 ? "" : "s"} left.
-                  </p>
+                  <a href={continueAt ?? "#lesson-finish"} className="text-sm text-muted-foreground underline underline-offset-4">
+                    Go to the next unfinished exercise
+                  </a>
                 )}
               </>
             )}

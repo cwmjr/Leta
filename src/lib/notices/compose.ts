@@ -50,7 +50,7 @@ export function newWorkEmail(o: { to: string; agency: Agency; title: string; ope
     `New work: ${o.title}`,
     o.to,
     [`You have new work in ${o.agency.name}: "${o.title}".${timing ? ` ${timing}` : ""}`],
-    { label: "Open it in LETA", url: `${o.site}/a/${o.agency.slug}/test` },
+    { label: "Open it in Elassan", url: `${o.site}/a/${o.agency.slug}/test` },
     `You get this because you're a trainee at ${o.agency.name}.`,
     `${o.site}/account/notifications`,
   );
@@ -106,10 +106,10 @@ export function summaryEmail(o: { to: string; agency: Agency; handedIn: number; 
     `AI this month: ${o.aiSpent} of ${o.aiBudget}.`,
   ];
   return email(
-    `${o.agency.name}: your week in LETA`,
+    `${o.agency.name}: your week in Elassan`,
     o.to,
     ["Here's the past week:"],
-    { label: "Open LETA", url: `${o.site}/a/${o.agency.slug}` },
+    { label: "Open Elassan", url: `${o.site}/a/${o.agency.slug}` },
     `You get this on Mondays because you're an admin of ${o.agency.name}.`,
     `${o.site}/account/notifications`,
     lines,

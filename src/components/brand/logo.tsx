@@ -7,7 +7,7 @@ export function Logo({ className }: { className?: string }) {
       <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
         <ShieldCheckIcon className="size-4" aria-hidden />
       </span>
-      LETA
+      Elassan
     </span>
   );
 }

@@ -59,8 +59,8 @@ ${RULES}
 - Follow the plan. Teach only this lesson's part; the module's other lessons cover theirs.
 - Start with what the trainee will be able to do and why it matters on a call, in two or three sentences. Skip any longer introduction, and don't end with a summary.
 - Teach one idea, then have them use it. Show a worked example before asking for writing. Finish with the trainee doing the thing the lesson is about.
-- Every lesson has at least one exercise (knowledge_check, practice, fix_it or form_practice), and usually two, whether or not the plan mentions them.
-- Use 6 to 10 blocks, for 15 to 25 minutes of work. Keep a text block under 250 words.
+- Give the trainee one main exercise (knowledge_check, practice, fix_it or form_practice) that demonstrates the skill. Add a second only if it checks a distinct decision they need for that skill. If a brief asks them to independently complete a form and write a report, plan those as separate lessons.
+- Aim for 3 to 6 blocks: the outcome, essential guidance, a worked example, and practice. Keep paragraphs short and use bullets for rules or steps.
 - text: short paragraphs, lists when order or number matters. Use ### for a heading inside a block. A Mermaid diagram in a \`\`\`mermaid block helps when a decision branches; keep it under 12 boxes, with short labels in quotes.
 - authority: shows a statute or case with its elements. Use it for the law the lesson turns on instead of retyping the law in a text block.
 - procedure: shows one of the agency's procedures with its steps. Use it instead of retyping the steps.
@@ -84,7 +84,7 @@ ${RULES}
 - The lists show only names or the start of each item. Whoever writes the lessons gets the full text of the statutes, cases and procedures you name, every cell of the forms, and can search the documents. So a listed item is never a gap just because you can't see all of it. Gaps are things nothing in the library covers, and places where its sources contradict each other.
 
 # Planning
-- Use as many lessons as the subject needs, usually 3 to 6 and never more than 12. Each takes 15 to 25 minutes and leaves the trainee able to do one thing.
+- Use as many lessons as the subject needs, usually 3 to 6 and never more than 12. Give each lesson one outcome and one main exercise, and split independent form and report skills into separate lessons.
 - Go from what the law and policy require, to seeing it done well, to doing it. Put the form or report practice where the trainee is ready for it.
 - Don't split a subject into lessons that only define terms.
 - Every brief has to be possible from the listed library. Give each lesson its own examples, so the module doesn't repeat itself.

@@ -232,10 +232,19 @@ describe("a trainee's work", () => {
   it("says what isn't finished", () => {
     const [report, forms, procedure, legal, questions] = scenario.content.tasks;
     expect(unfinished(report, work, null)).toEqual(["Evidence is empty"]);
-    expect(unfinished(forms, work, null)).toEqual([]);
+    expect(unfinished(forms, work, null)).toEqual(["A selected form is empty"]);
     expect(unfinished(forms, work, [{ versionId: "v2", name: "Property form" }])).toEqual(["Property form is empty"]);
     expect(unfinished(procedure, { tasks: {}, notes: [] }, null)).toEqual(["No steps chosen"]);
     expect(unfinished(legal, work, null)).toEqual(["A statute has no explanation"]);
     expect(unfinished(questions, work, null)).toEqual(["1 question isn't answered"]);
+  });
+
+  it("records an explicit no-form answer without changing how it is scored", () => {
+    const forms = scenario.content.tasks.find((task) => task.id === "for1")!;
+    const legacy = readWork({ tasks: { for1: { type: "forms", forms: [] } }, notes: [] });
+    const answered = readWork({ tasks: { for1: { type: "forms", forms: [], noFormsNeeded: true } }, notes: [] });
+    expect(unfinished(forms, legacy, null)).toEqual(["Choose a form or indicate that none is needed"]);
+    expect(unfinished(forms, answered, null)).toEqual([]);
+    expect(by(grade(answered), "form:f1")).toMatchObject({ status: "incorrect", score: 0 });
   });
 });

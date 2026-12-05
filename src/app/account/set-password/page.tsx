@@ -13,7 +13,7 @@ export default function SetPasswordPage() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-muted/40 px-4 py-12">
       <header>
-        <Link href="/" aria-label="LETA home">
+        <Link href="/" aria-label="Elassan home">
           <Logo className="text-lg" />
         </Link>
       </header>

@@ -185,7 +185,7 @@
   "auth": {
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-    // in emails. Links in LETA's emails always open the live site, including for emails sent while
+    // in emails. Links in Elassan's emails always open the live site, including for emails sent while
     // working locally (both use the same hosted project).
     "site_url": "https://leta-sable.vercel.app",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
@@ -208,7 +208,7 @@
     // Requires enable_refresh_token_rotation = true.
     "refresh_token_reuse_interval": 10,
     // Allow/disallow new user signups to your project. Existing users can still sign in.
-    // LETA is invite-only: accounts are created by admins through auth.admin.inviteUserByEmail.
+    // Elassan is invite-only: accounts are created by admins through auth.admin.inviteUserByEmail.
     "enable_signup": false,
     // Allow/disallow anonymous sign-ins to your project.
     "enable_anonymous_sign_ins": false,
@@ -300,15 +300,15 @@
       // project needs custom SMTP (above) before `npx supabase config push` accepts this block.
       "template": {
         "invite": {
-          "subject": "You've been invited to LETA",
+          "subject": "You've been invited to Elassan",
           "content_path": "./supabase/templates/invite.html"
         },
         "magic_link": {
-          "subject": "Your LETA sign-in link",
+          "subject": "Your Elassan sign-in link",
           "content_path": "./supabase/templates/magic_link.html"
         },
         "recovery": {
-          "subject": "Reset your LETA password",
+          "subject": "Reset your Elassan password",
           "content_path": "./supabase/templates/recovery.html"
         }
       },

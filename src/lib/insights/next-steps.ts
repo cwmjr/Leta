@@ -38,7 +38,7 @@ export function nextSteps(assigned: Pick<AssignedWork, "assignment" | "lessons" 
     const testsLeft = scenarios.filter((s) => s.scenario.current_version_id && !s.scenario.archived_at && s.attempts.length === 0).length;
     if (!lessonsLeft && !testsLeft) continue;
     const left = [lessonsLeft && `${lessonsLeft} ${lessonsLeft === 1 ? "lesson" : "lessons"}`, testsLeft && `${testsLeft} ${testsLeft === 1 ? "scenario" : "scenarios"}`].filter(Boolean).join(" and ");
-    due.push({ key: a.id, path: "/test", title: a.title, note: `${left} to do`, at: a.due_at, late: passed(a.due_at, now), action: "Open" });
+    due.push({ key: a.id, path: `/test#a-${a.id}`, title: a.title, note: `${left} to do`, at: a.due_at, late: passed(a.due_at, now), action: "Open assignment" });
   }
   due.sort((x, y) => (x.at ?? "9").localeCompare(y.at ?? "9"));
   const steps = [...returned, ...open, ...due];

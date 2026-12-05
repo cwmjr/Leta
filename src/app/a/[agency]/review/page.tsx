@@ -69,7 +69,9 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/review">, "params
 
   return (
     <>
-      <PageHeader title="Review" description={membership.role === "fto" ? "Work your trainees have handed in." : "Work trainees have handed in."} />
+      <PageHeader title="Review" actions={isAdmin && (
+        <Link href={`/a/${slug}/trainees/reviews`} className="text-sm underline underline-offset-4">Review times</Link>
+      )} />
       <div className="space-y-8">
         {queue.mine.length === 0 ? (
           <EmptyState icon={InboxIcon} title="Nothing is waiting for you">
@@ -78,11 +80,18 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/review">, "params
               : "Tests your trainees hand in show up here, already scored where the answers decide it."}
           </EmptyState>
         ) : (
-          section("mine-title", "Waiting for you", isAdmin ? `From trainees without an FTO, or waiting more than ${ADMIN_STEPS_IN_AFTER_DAYS} days.` : "", queue.mine)
+          section("mine-title", "Needs your review", isAdmin ? `From trainees without an FTO, or waiting more than ${ADMIN_STEPS_IN_AFTER_DAYS} days.` : "", queue.mine)
         )}
         {section("fto-title", "With their FTO", "You can review these too.", queue.withFto)}
-        {section("returned-title", "Sent back for changes", "", queue.returned)}
-        {section("done-title", "Trainee has the results", "", queue.done)}
+        {queue.returned.length + queue.done.length > 0 && (
+          <details className="rounded-xl border px-4 py-3">
+            <summary className="cursor-pointer text-sm font-medium">Review history ({queue.returned.length + queue.done.length})</summary>
+            <div className="mt-4 space-y-5">
+              {section("returned-title", "Returned for changes", "", queue.returned)}
+              {section("done-title", "Results released", "", queue.done)}
+            </div>
+          </details>
+        )}
       </div>
     </>
   );

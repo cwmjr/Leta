@@ -46,7 +46,7 @@ export function InviteMemberDialog({ action, cohorts, ftos = [] }: { action: Act
         <DialogHeader>
           <DialogTitle>Invite someone</DialogTitle>
           <DialogDescription>
-            They&apos;ll get an email to set a password. Anyone who already has a LETA login is
+            They&apos;ll get an email to set a password. Anyone who already has a Elassan login is
             added right away.
           </DialogDescription>
         </DialogHeader>

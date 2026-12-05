@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { AlertTriangleIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { AlertTriangleIcon, ExternalLinkIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { MermaidDiagram } from "@/components/diagrams/mermaid-diagram";
 import { FormFiller, type FillValues } from "@/components/form-filler/form-filler";
 import { TreatmentBadge } from "@/components/law/badges";
@@ -212,50 +211,54 @@ export function ClipBlock({ block }: { block: BlockOf<"clip"> }) {
   );
 }
 
-/** Fills in the agency's own form one cell at a time, saying what goes in each and why. */
+/** Shows the filled-in example and lets trainees inspect any explained field. */
 export function FormWalkthroughBlock({ block }: { block: BlockOf<"form_walkthrough"> }) {
   const { library } = useLesson();
   const form = library.forms[block.formVersionId];
-  // The step being explained; 0 is the empty form.
-  const [at, setAt] = useState(0);
-  const steps = useMemo(() => block.steps.filter((s) => form?.fields.some((f) => f.key === s.fieldKey)), [block.steps, form]);
+  const fieldId = useId();
+  const [selected, setSelected] = useState("");
+  const steps = useMemo(() => [...new Map(block.steps
+    .filter((s) => form?.fields.some((f) => f.key === s.fieldKey))
+    .map((s) => [s.fieldKey, s])).values()], [block.steps, form]);
   if (!form) return <Unavailable what="This form" />;
 
   const values: FillValues = {};
-  for (const s of steps.slice(0, at)) {
+  for (const s of steps) {
     const field = form.fields.find((f) => f.key === s.fieldKey);
     values[s.fieldKey] = field?.field_type === "checkbox" ? s.value === "true" : s.value;
   }
-  const step = at > 0 ? steps[at - 1] : null;
+  const step = steps.find((s) => s.fieldKey === selected);
   const field = step ? form.fields.find((f) => f.key === step.fieldKey) : null;
   const choice = field?.options.find((o) => o.value === step?.value);
   const shown = field?.field_type === "checkbox" ? (step?.value === "true" ? "Tick it" : "Leave it empty") : choice?.label || step?.value || "Leave it empty";
 
   return (
     <div className="space-y-4">
-      <Facts text={block.facts} />
-      <div className="sticky top-26 z-10 space-y-3 rounded-lg border bg-background p-4 shadow-sm xl:top-16" aria-live="polite">
-        <div className="flex items-center gap-2">
-          <p className="flex-1 text-sm font-medium">{step ? `${at} of ${steps.length}: ${field?.label}` : `${form.name}, filled in step by step`}</p>
-          <Button type="button" variant="outline" size="sm" disabled={at === 0} onClick={() => setAt(at - 1)}>
-            <ChevronLeftIcon aria-hidden />
-            Back
-          </Button>
-          <Button type="button" size="sm" disabled={at >= steps.length} onClick={() => setAt(at + 1)}>
-            {at === 0 ? "Start" : "Next"}
-            <ChevronRightIcon aria-hidden />
-          </Button>
-        </div>
-        {step && (
-          <div className="space-y-1 text-sm">
+      {block.facts.trim() && (
+        <details className="rounded-lg border px-4 py-3">
+          <summary className="cursor-pointer text-sm font-medium">Read the example facts</summary>
+          <div className="mt-3"><Facts text={block.facts} /></div>
+        </details>
+      )}
+      <div className="space-y-2 rounded-lg border bg-background p-4">
+        <p className="text-sm font-medium">{form.name} completed example</p>
+        <label htmlFor={fieldId} className="block text-sm">Explore a field</label>
+        <select id={fieldId} value={selected} onChange={(event) => setSelected(event.target.value)} className="w-full max-w-sm rounded-md border bg-background px-3 py-2 text-sm">
+          <option value="">Choose a field</option>
+          {steps.map((s) => (
+            <option key={s.id} value={s.fieldKey}>{form.fields.find((f) => f.key === s.fieldKey)?.label}</option>
+          ))}
+        </select>
+        <div aria-live="polite">
+          {step && <div className="space-y-1 text-sm">
             <p>
               <span className="text-muted-foreground">Write: </span>
               <span className="font-medium">{shown}</span>
             </p>
             {step.why && <p>{step.why}</p>}
             {field?.guidance && <p className="text-xs text-muted-foreground">Agency guidance: {field.guidance}</p>}
-          </div>
-        )}
+          </div>}
+        </div>
       </div>
       <FormFiller
         pages={form.pages}
@@ -264,10 +267,7 @@ export function FormWalkthroughBlock({ block }: { block: BlockOf<"form_walkthrou
         onChange={() => {}}
         readOnly
         activeKey={step?.fieldKey ?? null}
-        onSelect={(key) => {
-          const i = steps.findIndex((s) => s.fieldKey === key);
-          if (i >= 0) setAt(i + 1);
-        }}
+        onSelect={(key) => { if (steps.some((s) => s.fieldKey === key)) setSelected(key); }}
       />
     </div>
   );

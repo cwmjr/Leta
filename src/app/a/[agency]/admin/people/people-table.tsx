@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -59,6 +60,7 @@ export function PeopleTable(props: Props) {
   const { rows, pairs, cohorts, selfUserId } = props;
   const params = useSearchParams();
   const [filter, setFilter] = useState<Filter>(() => (FILTERS.some((f) => f.id === params.get("show")) ? (params.get("show") as Filter) : "all"));
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<PersonRow | null>(null);
   const [pending, startTransition] = useTransition();
@@ -71,9 +73,10 @@ export function PeopleTable(props: Props) {
   const traineesOf = (ftoUserId: string) => pairs.filter((p) => p.ftoUserId === ftoUserId).length;
   const cohortName = new Map(cohorts.map((c) => [c.id, c.name]));
 
+  const search = query.trim().toLowerCase();
   const shown = rows.filter((r) =>
     filter === "all" ? true : filter === "unpaired" ? r.role === "trainee" && r.status !== "disabled" && ftosOf(r.userId).length === 0 : r.role === filter,
-  );
+  ).filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(search));
   const selectable = shown.filter((r) => r.role === "trainee");
   const chosen = rows.filter((r) => selected.includes(r.id));
   const run = (work: () => Promise<ActionState>, after?: () => void) =>
@@ -85,6 +88,7 @@ export function PeopleTable(props: Props) {
 
   return (
     <div className="space-y-4">
+      <Input type="search" aria-label="Find a member" placeholder="Search by name or email" value={query} onChange={(e) => setQuery(e.target.value)} className="max-w-sm" />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
         {FILTERS.map((f) => (
           <Button key={f.id} type="button" size="sm" variant={filter === f.id ? "secondary" : "ghost"} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
@@ -129,7 +133,7 @@ export function PeopleTable(props: Props) {
       )}
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{filter === "unpaired" ? "Every trainee has an FTO." : "No one here."}</p>
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{search ? "No members match your search." : filter === "unpaired" ? "Every trainee has an FTO." : "No one here."}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border">
           <Table>

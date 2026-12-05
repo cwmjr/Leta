@@ -15,7 +15,7 @@ import { listScenarios } from "@/lib/scenarios/store";
 import { requireMembership } from "@/lib/tenant/guards";
 import { nowIso } from "@/lib/time";
 
-export const metadata: Metadata = { title: "Results" };
+export const metadata: Metadata = { title: "Progress" };
 
 type Props = PageProps<"/a/[agency]/trainees/results">;
 
@@ -36,7 +36,14 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
   const { cohorts, cohort } = await cohortScope(agency.id, searchParams);
   const [report, objectives, categories, scenarios] = await Promise.all([getTrainingReport(agency.id, { cohortId: cohort?.id }), listObjectives(agency.id), listCategoryNames(agency.id), listScenarios(agency.id)]);
 
-  const header = <PageHeader title="Results" description={membership.role === "fto" ? "How your trainees do on finished tests." : "How trainees do on finished tests."} actions={<CohortFilter cohorts={cohorts} current={cohort?.id ?? null} />} />;
+  const header = (
+    <PageHeader title="Progress" description={membership.role === "fto" ? "How your trainees do on finished tests." : "How trainees do on finished tests."} actions={
+      <>
+        {report.tests > 0 && <Link href={`/a/${slug}/trainees/mastery${cohort ? `?cohort=${cohort.id}` : ""}`} className="text-sm underline underline-offset-4">Detailed mastery</Link>}
+        <CohortFilter cohorts={cohorts} current={cohort?.id ?? null} />
+      </>
+    } />
+  );
   if (report.tests === 0) {
     return (
       <>
