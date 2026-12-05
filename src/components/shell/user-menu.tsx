@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { KeyRoundIcon, LogOutIcon, RepeatIcon, ShieldIcon } from "lucide-react";
+import { KeyRoundIcon, LogOutIcon, MailIcon, RepeatIcon, ShieldIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,6 +57,10 @@ export function UserMenu({
             Platform admin
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem render={<Link href="/account/notifications" />}>
+          <MailIcon aria-hidden />
+          Email notices
+        </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/account/set-password" />}>
           <KeyRoundIcon aria-hidden />
           Change password

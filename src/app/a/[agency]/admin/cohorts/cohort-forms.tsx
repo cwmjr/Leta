@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useActionState, useEffect, useRef, useTransition } from "react";
 import { Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +48,7 @@ export function CreateCohortForm({
 }
 
 export function DeleteCohortButton({ name, action }: { name: string; action: () => Promise<ActionState> }) {
+  const confirmIt = useConfirm();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -54,8 +56,8 @@ export function DeleteCohortButton({ name, action }: { name: string; action: () 
       size="icon-sm"
       aria-label={`Delete ${name}`}
       disabled={pending}
-      onClick={() => {
-        if (!window.confirm(`Delete the cohort "${name}"? Its trainees stay in the agency.`)) return;
+      onClick={async () => {
+        if (!(await confirmIt({ title: `Delete the cohort "${name}"?`, body: "Its trainees stay in the agency.", confirm: "Delete cohort", destructive: true }))) return;
         startTransition(async () => {
           const result = await action();
           if (result.ok) toast.success(result.message ?? "Deleted.");

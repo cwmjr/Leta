@@ -18,7 +18,10 @@ import { isStaffRole } from "@/lib/types";
 import { startWork } from "./actions";
 import { StartButton } from "./start-button";
 
-export const metadata: Metadata = { title: "Test" };
+export async function generateMetadata({ params }: PageProps<"/a/[agency]/test">): Promise<Metadata> {
+  const { membership } = await requireMembership((await params).agency);
+  return { title: isStaffRole(membership.role) ? "Assignments" : "Test" };
+}
 
 export default function TestPage({ params }: PageProps<"/a/[agency]/test">) {
   return (
@@ -217,7 +220,7 @@ async function Manage({ ctx: { agency, membership } }: { ctx: AgencyContext }) {
   return (
     <>
       <PageHeader
-        title="Test"
+        title="Assignments"
         description="Scenarios and lessons you've given trainees, and how they're doing."
         actions={
           <Link href={`/a/${agency.slug}/test/assignments/new`} className={buttonVariants({ size: "sm" })}>

@@ -13,6 +13,7 @@ import { TUTOR_MAX_QUESTION_CHARS } from "@/lib/tutor/limits";
 import { collectSources, messageText } from "@/lib/tutor/refs";
 import type { ActionState } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useDeleteLater } from "@/components/ui/undo";
 import { TutorAnswer } from "./tutor-answer";
 
 export type TutorThread = { id: string; title: string };
@@ -25,6 +26,8 @@ type Props = {
   threads: TutorThread[];
   /** Example questions for a new conversation. */
   starters: string[];
+  /** A question to ask straight away, from the Law page. */
+  question?: string;
   remove: (threadId: string) => Promise<ActionState>;
 };
 
@@ -54,11 +57,13 @@ function Lookup({ part }: { part: ToolPart }) {
   );
 }
 
-export function TutorChat({ slug, threadId: savedId, initialMessages, threads, starters, remove }: Props) {
+export function TutorChat({ slug, threadId: savedId, initialMessages, threads, starters, remove, question }: Props) {
   // A new conversation gets its id here, not from the server, so a cached page never reuses one.
   const [threadId] = useState(() => savedId ?? newId());
   const [input, setInput] = useState("");
   const [deleting, startDeleting] = useTransition();
+  const [hidden, setHidden] = useState<string[]>([]);
+  const deleteLater = useDeleteLater();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const transport = useMemo(
@@ -96,6 +101,14 @@ export function TutorChat({ slug, threadId: savedId, initialMessages, threads, s
     requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
   };
 
+  // A question typed on the Law page is asked once, as soon as the page is here.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!question || asked.current || initialMessages.length) return;
+    asked.current = true;
+    void sendMessage({ text: question.trim() });
+  }, [question, initialMessages.length, sendMessage]);
+
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
@@ -108,7 +121,7 @@ export function TutorChat({ slug, threadId: savedId, initialMessages, threads, s
         {listed.length > 0 && (
           <nav aria-label="Your conversations">
             <ul className="max-h-40 space-y-0.5 overflow-y-auto lg:max-h-[60dvh]">
-              {listed.map((t) => (
+              {listed.filter((t) => !hidden.includes(t.id)).map((t) => (
                 <li key={t.id} className="group flex items-center">
                   <Link
                     href={`/a/${slug}/tutor/${t.id}`}
@@ -124,16 +137,24 @@ export function TutorChat({ slug, threadId: savedId, initialMessages, threads, s
                     aria-label={`Delete conversation: ${t.title}`}
                     disabled={deleting || (t.id === threadId && busy)}
                     className="lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
-                    onClick={() => {
-                      if (!window.confirm("Delete this conversation? It can't be undone.")) return;
-                      startDeleting(async () => {
-                        const result = await remove(t.id);
-                        if (!result.ok) toast.error(result.message ?? "That didn't work.");
-                        // A full page load, for the same reason as "New conversation" above.
-                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                        else if (t.id === threadId) window.location.assign(`/a/${slug}/tutor`);
-                      });
-                    }}
+                    onClick={() =>
+                      deleteLater(t.id, {
+                        message: "Conversation deleted.",
+                        hide: () => setHidden((h) => [...h, t.id]),
+                        restore: () => setHidden((h) => h.filter((id) => id !== t.id)),
+                        commit: () =>
+                          startDeleting(async () => {
+                            const result = await remove(t.id);
+                            if (!result.ok) {
+                              toast.error(result.message ?? "That didn't work.");
+                              setHidden((h) => h.filter((id) => id !== t.id));
+                            }
+                            // A full page load, for the same reason as "New conversation" above.
+                            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                            else if (t.id === threadId) window.location.assign(`/a/${slug}/tutor`);
+                          }),
+                      })
+                    }
                   >
                     <Trash2Icon aria-hidden />
                   </Button>

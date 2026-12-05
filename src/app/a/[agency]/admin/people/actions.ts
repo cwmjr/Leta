@@ -15,6 +15,7 @@ const inviteSchema = z.object({
   email: z.email("Enter a valid email address.").trim(),
   role: roleSchema,
   cohortId: z.uuid().optional().or(z.literal("")),
+  ftoUserId: z.uuid().optional().or(z.literal("")),
   badgeNumber: z.string().trim().max(40).optional(),
 });
 
@@ -35,6 +36,7 @@ export async function inviteMember(
     email: String(formData.get("email") ?? "").trim(),
     role: formData.get("role"),
     cohortId: formData.get("cohortId") ?? "",
+    ftoUserId: formData.get("ftoUserId") ?? "",
     badgeNumber: formData.get("badgeNumber") ?? "",
   });
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error) };
@@ -50,12 +52,18 @@ export async function inviteMember(
   });
   if (!result.ok) return { ok: false, message: result.message };
 
+  let paired = "";
+  if (parsed.data.role === "trainee" && parsed.data.ftoUserId) {
+    const pair = await addPairs(agency.id, user.id, parsed.data.ftoUserId, [result.userId]);
+    paired = pair.ok ? " They're paired with their FTO." : " Pair them with an FTO from the list: that didn't work.";
+  }
   revalidatePath(`/a/${slug}/admin/people`);
   return {
     ok: true,
-    message: result.existingUser
-      ? `${parsed.data.fullName} already has a LETA login, so they've been added and can sign in now.`
-      : `Invitation sent to ${parsed.data.email}.`,
+    message:
+      (result.existingUser
+        ? `${parsed.data.fullName} already has a LETA login, so they've been added and can sign in now.`
+        : `Invitation sent to ${parsed.data.email}.`) + paired,
   };
 }
 
@@ -139,6 +147,73 @@ export async function setMemberStatus(
   });
   revalidatePath(`/a/${slug}/admin/people`);
   return { ok: true, message: status === "disabled" ? "Access removed." : "Access restored." };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pairing and cohorts, for one person or many
+// ---------------------------------------------------------------------------------------------
+const ids = z.array(z.uuid()).min(1).max(500);
+
+/** Adds pairings that aren't there yet. Both must be members of the agency, which the database checks too. */
+async function addPairs(agencyId: string, actorId: string, ftoUserId: string, traineeUserIds: string[]): Promise<ActionState> {
+  const supabase = await createClient();
+  const { data: members } = await supabase.from("memberships").select("user_id, role").eq("agency_id", agencyId).in("user_id", [ftoUserId, ...traineeUserIds]);
+  const roles = new Map((members ?? []).map((m) => [m.user_id as string, m.role as string]));
+  if (roles.get(ftoUserId) !== "fto") return { ok: false, message: "Choose an FTO." };
+  const trainees = traineeUserIds.filter((id) => roles.get(id) === "trainee");
+  if (!trainees.length) return { ok: false, message: "Choose trainees to pair." };
+  const { error } = await supabase
+    .from("fto_trainees")
+    .upsert(
+      trainees.map((t) => ({ agency_id: agencyId, fto_user_id: ftoUserId, trainee_user_id: t, created_by: actorId })),
+      { onConflict: "agency_id,fto_user_id,trainee_user_id", ignoreDuplicates: true },
+    );
+  if (error) return { ok: false, message: "Couldn't pair them." };
+  await recordAudit({ agencyId, actorId, action: "pairing.added", details: { ftoUserId, traineeUserIds: trainees } });
+  return { ok: true, message: trainees.length === 1 ? "Paired." : `Paired ${trainees.length} trainees.` };
+}
+
+/** Pairs one FTO with several trainees. */
+export async function pairTrainees(slug: string, ftoUserId: string, traineeUserIds: string[]): Promise<ActionState> {
+  const { user, agency } = await requireMembership(slug, ["admin"]);
+  if (!z.uuid().safeParse(ftoUserId).success || !ids.safeParse(traineeUserIds).success) return { ok: false, message: "Choose an FTO and trainees." };
+  const result = await addPairs(agency.id, user.id, ftoUserId, traineeUserIds);
+  revalidatePath(`/a/${slug}`, "layout");
+  return result;
+}
+
+/** Makes these the trainee's FTOs: adds the new ones and removes the rest. */
+export async function setTraineeFtos(slug: string, traineeUserId: string, ftoUserIds: string[]): Promise<ActionState> {
+  const { user, agency } = await requireMembership(slug, ["admin"]);
+  if (!z.uuid().safeParse(traineeUserId).success || !z.array(z.uuid()).max(50).safeParse(ftoUserIds).success) return { ok: false, message: "Check the form and try again." };
+  const supabase = await createClient();
+  const { data: now } = await supabase.from("fto_trainees").select("fto_user_id").eq("agency_id", agency.id).eq("trainee_user_id", traineeUserId);
+  const before = (now ?? []).map((r) => r.fto_user_id as string);
+  const gone = before.filter((id) => !ftoUserIds.includes(id));
+  for (const fto of ftoUserIds.filter((id) => !before.includes(id))) {
+    const added = await addPairs(agency.id, user.id, fto, [traineeUserId]);
+    if (!added.ok) return added;
+  }
+  if (gone.length) {
+    const { error } = await supabase.from("fto_trainees").delete().eq("agency_id", agency.id).eq("trainee_user_id", traineeUserId).in("fto_user_id", gone);
+    if (error) return { ok: false, message: "Couldn't remove an FTO." };
+    await recordAudit({ agencyId: agency.id, actorId: user.id, action: "pairing.removed", details: { traineeUserId, ftoUserIds: gone } });
+  }
+  revalidatePath(`/a/${slug}`, "layout");
+  return { ok: true, message: ftoUserIds.length ? "FTOs saved." : "No FTO now. Their tests come to admins." };
+}
+
+/** Puts trainees in a cohort, or in none. */
+export async function setCohort(slug: string, membershipIds: string[], cohortId: string | null): Promise<ActionState> {
+  const { user, agency } = await requireMembership(slug, ["admin"]);
+  if (!ids.safeParse(membershipIds).success || (cohortId !== null && !z.uuid().safeParse(cohortId).success)) return { ok: false, message: "Check the form and try again." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("memberships").update({ cohort_id: cohortId }).eq("agency_id", agency.id).eq("role", "trainee").in("id", membershipIds).select("id");
+  if (error) return { ok: false, message: "Couldn't change the cohort." };
+  await recordAudit({ agencyId: agency.id, actorId: user.id, action: "member.cohort", details: { membershipIds, cohortId } });
+  revalidatePath(`/a/${slug}/admin/people`);
+  const n = data?.length ?? 0;
+  return { ok: true, message: cohortId ? `Moved ${n === 1 ? "1 trainee" : `${n} trainees`}.` : `Took ${n === 1 ? "1 trainee" : `${n} trainees`} out of their cohort.` };
 }
 
 export async function resendMemberInvite(slug: string, membershipId: string): Promise<ActionState> {

@@ -4,7 +4,7 @@ import { Logo } from "@/components/brand/logo";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkipLink } from "@/components/shell/skip-link";
-import { NavLinks } from "@/components/shell/nav-links";
+import { MainNav } from "@/components/shell/main-nav";
 import { UserMenu } from "@/components/shell/user-menu";
 import { requirePlatformAdmin } from "@/lib/auth/dal";
 
@@ -18,14 +18,13 @@ export default function PlatformLayout({ children }: LayoutProps<"/platform">) {
             <Logo />
           </Link>
           <Separator orientation="vertical" className="h-5" />
-          <span className="text-sm font-medium">Platform admin</span>
+          <span className="hidden text-sm font-medium sm:inline">Platform admin</span>
           <Suspense fallback={null}>
-            <NavLinks
-              className="ml-2"
+            <MainNav
+              wide="md"
               items={[
                 { href: "/platform", label: "Agencies", exact: true },
-                { href: "/platform/law", label: "Shared law" },
-                { href: "/platform/cases", label: "Shared cases" },
+                { href: "/platform/law", label: "Shared law", also: ["/platform/cases"] },
                 { href: "/platform/share", label: "Public links" },
               ]}
             />

@@ -25,26 +25,45 @@ const BLANK: AssignmentInput = {
   traineeIds: [],
 };
 
-export default function NewAssignmentPage({ params }: PageProps<"/a/[agency]/test/assignments/new">) {
+type Props = PageProps<"/a/[agency]/test/assignments/new">;
+
+export default function NewAssignmentPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Content({ params }: Pick<PageProps<"/a/[agency]/test/assignments/new">, "params">) {
-  const { agency: slug } = await params;
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+async function Content({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
+  const [{ agency: slug }, query] = await Promise.all([params, searchParams]);
   const ctx = await requireMembership(slug, ["admin", "fto"]);
+  const options = await assignmentOptions(ctx);
+  // Opened from a scenario, a module or a trainee: start with it chosen, if it can be assigned.
+  const scenario = options.categories.flatMap((c) => c.scenarios).find((s) => s.id === one(query.scenario));
+  const learnModule = options.modules.find((m) => m.id === one(query.module));
+  const trainee = options.trainees.find((t) => t.id === one(query.trainee));
+  const initial: AssignmentInput = {
+    ...BLANK,
+    title: scenario?.title ?? learnModule?.title ?? "",
+    scenarioIds: scenario ? [scenario.id] : [],
+    moduleIds: learnModule ? [learnModule.id] : [],
+    traineeIds: trainee ? [trainee.id] : [],
+  };
   return (
     <>
       <p className="mb-2 text-sm">
         <Link href={`/a/${slug}/test`} className="text-muted-foreground hover:underline">
-          ← Test
+          ← Assignments
         </Link>
       </p>
-      <PageHeader title="New assignment" description={ctx.membership.role === "fto" ? "You can assign work to the trainees paired with you." : undefined} />
-      <AssignmentForm initial={BLANK} options={await assignmentOptions(ctx)} save={saveAssignment.bind(null, slug, null)} isNew />
+      <PageHeader
+        title={trainee ? `New assignment for ${trainee.name}` : "New assignment"}
+        description={ctx.membership.role === "fto" ? "You can assign work to the trainees paired with you." : undefined}
+      />
+      <AssignmentForm initial={initial} options={options} save={saveAssignment.bind(null, slug, null)} isNew />
     </>
   );
 }

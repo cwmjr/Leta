@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { CheckIcon, DownloadCloudIcon, Loader2Icon, PencilIcon, SparklesIcon, UploadIcon } from "lucide-react";
@@ -11,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
-import { formatUsd } from "@/lib/ai/models";
+import { aboutCost } from "@/lib/ai/models";
 import {
   briefCase,
   importCase,
@@ -305,6 +306,7 @@ export function TreatmentForm({ slug, caseLaw }: { slug: string | null; caseLaw:
 
 /** The case's summary, holding, rules and topics: drafted by AI or typed, then verified by a person. */
 export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: string | null; caseLaw: CaseLaw; opinion: string; aiReady: boolean }) {
+  const confirmIt = useConfirm();
   const [pending, startTransition] = useTransition();
   const [doing, setDoing] = useState<"ai" | "draft" | "verify" | null>(null);
   const [state, setState] = useState<ActionState>({ ok: false });
@@ -348,8 +350,8 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
             variant="outline"
             size="sm"
             disabled={pending}
-            onClick={() => {
-              if (hasContent && !window.confirm("Replace this brief with a new AI draft? It will need verifying again.")) return;
+            onClick={async () => {
+              if (hasContent && !(await confirmIt({ title: "Replace this brief with a new AI draft?", body: "It will need verifying again.", confirm: "Replace the brief" }))) return;
               setDoing("ai");
               startTransition(async () => {
                 const result = await briefCase(slug, caseLaw.id);
@@ -359,7 +361,7 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
             }}
           >
             {pending && doing === "ai" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            {pending && doing === "ai" ? "Reading the opinion…" : `Draft with AI (about ${formatUsd(estimateCaseBriefCost(opinion.length))})`}
+            {pending && doing === "ai" ? "Reading the opinion…" : `Draft with AI${aboutCost(estimateCaseBriefCost(opinion.length))}`}
           </Button>
         )}
       </div>

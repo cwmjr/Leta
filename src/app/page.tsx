@@ -17,7 +17,7 @@ const pillars = [
   {
     icon: ScaleIcon,
     title: "Review",
-    body: "FTOs and instructors grade with highlights and corrections, and trainees are pointed back to what they missed.",
+    body: "FTOs and instructors score work with highlights and corrections, and trainees are pointed back to what they missed.",
   },
 ];
 

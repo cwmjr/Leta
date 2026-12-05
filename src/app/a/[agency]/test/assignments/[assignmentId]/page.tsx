@@ -128,7 +128,7 @@ async function Content({ params }: Pick<Props, "params">) {
     <>
       <p className="mb-2 text-sm">
         <Link href={`/a/${slug}/test`} className="text-muted-foreground hover:underline">
-          ← Test
+          ← Assignments
         </Link>
       </p>
       <PageHeader

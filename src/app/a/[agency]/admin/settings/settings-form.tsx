@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,7 @@ export function SettingsForm({
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
 }) {
   const [state, formAction] = useActionState(action, initialActionState);
+  const [builds, setBuilds] = useState(agency.settings.fto_builds_training === true || agency.settings.fto_can_publish);
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message);
   }, [state]);
@@ -71,15 +72,29 @@ export function SettingsForm({
         <label className="flex items-start gap-3 text-sm">
           <input
             type="checkbox"
-            name="ftoCanPublish"
-            defaultChecked={agency.settings.fto_can_publish}
+            name="ftoBuilds"
+            checked={builds}
+            onChange={(e) => setBuilds(e.target.checked)}
             className="mt-0.5 size-4 accent-primary"
           />
           <span>
-            <span className="font-medium">FTOs can publish training content</span>
+            <span className="font-medium">FTOs build lessons and scenarios</span>
             <span className="block text-muted-foreground">
-              Off: FTOs can draft lessons and scenarios, and an agency admin publishes them.
+              They get the Studio, where they write drafts. Off: only admins see the Studio, and FTOs review and assign what&apos;s published.
             </span>
+          </span>
+        </label>
+        <label className={`ml-7 flex items-start gap-3 text-sm ${builds ? "" : "opacity-50"}`}>
+          <input
+            type="checkbox"
+            name="ftoCanPublish"
+            defaultChecked={agency.settings.fto_can_publish}
+            disabled={!builds}
+            className="mt-0.5 size-4 accent-primary"
+          />
+          <span>
+            <span className="font-medium">and publish them</span>
+            <span className="block text-muted-foreground">Off: an agency admin publishes what FTOs write.</span>
           </span>
         </label>
         <div className="space-y-2">

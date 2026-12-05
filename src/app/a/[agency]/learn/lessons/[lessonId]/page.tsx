@@ -11,7 +11,7 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
 import { getVersion, lessonAttempts, lessonObjectives, listSources, memberModules } from "@/lib/learn/store";
 import { requireMembership } from "@/lib/tenant/guards";
-import { isStaffRole } from "@/lib/types";
+import { canBuildTraining, isStaffRole } from "@/lib/types";
 import { finishLesson, submitBlock } from "../../actions";
 
 export const metadata: Metadata = { title: "Lesson" };
@@ -34,6 +34,7 @@ async function Content({ params }: Pick<Props, "params">) {
   const closed = await closedBook(slug, agency.id, user.id, "library");
   if (closed) return closed;
   const staff = isStaffRole(membership.role);
+  const builds = canBuildTraining(agency, membership.role);
   const { modules, completed } = await memberModules(agency.id, user.id);
   const entry = modules.find((m) => m.lessons.some((l) => l.id === lessonId));
   const lesson = entry?.lessons.find((l) => l.id === lessonId);
@@ -75,7 +76,7 @@ async function Content({ params }: Pick<Props, "params">) {
         title={lesson.title}
         description={lesson.summary}
         actions={
-          staff && (
+          builds && (
             <Link href={`/a/${slug}/studio/lessons/${lesson.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               Edit in the studio
             </Link>

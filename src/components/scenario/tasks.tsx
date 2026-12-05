@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useId, useState, useTransition } from "react";
 import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -84,6 +85,7 @@ type LoadForm = (choice: FormChoice) => Promise<boolean>;
 type FormsProps = Props<"forms"> & { library: WorkspaceLibrary; loadForm: LoadForm };
 
 function FormsTask({ response, onChange, library, loadForm }: FormsProps) {
+  const confirmIt = useConfirm();
   const id = useId();
   const [open, setOpen] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -147,8 +149,8 @@ function FormsTask({ response, onChange, library, loadForm }: FormsProps) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  if (Object.values(values).some((v) => v !== "" && v !== false) && !window.confirm(`Take out ${active.name}? What you filled in is lost.`)) return;
+                onClick={async () => {
+                  if (Object.values(values).some((v) => v !== "" && v !== false) && !(await confirmIt({ title: `Take out ${active.name}?`, body: "What you filled in on it is lost.", confirm: "Take it out", destructive: true }))) return;
                   onChange({ ...response, forms: response.forms.filter((f) => f.versionId !== active.versionId) });
                 }}
               >

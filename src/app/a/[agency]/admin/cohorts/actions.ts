@@ -42,7 +42,7 @@ export async function createCohort(slug: string, _prev: ActionState, formData: F
       message: error.code === "23505" ? "A cohort with that name already exists." : "Couldn't create the cohort.",
     };
   }
-  revalidatePath(`/a/${slug}/admin/cohorts`);
+  revalidatePath(`/a/${slug}/admin/people`);
   return { ok: true, message: `Cohort "${parsed.data.name}" created.` };
 }
 
@@ -51,6 +51,6 @@ export async function deleteCohort(slug: string, cohortId: string): Promise<Acti
   const supabase = await createClient();
   const { error } = await supabase.from("cohorts").delete().eq("id", cohortId).eq("agency_id", agency.id);
   if (error) return { ok: false, message: "Couldn't delete the cohort." };
-  revalidatePath(`/a/${slug}/admin/cohorts`);
+  revalidatePath(`/a/${slug}/admin/people`);
   return { ok: true, message: "Cohort deleted. Its trainees now have no cohort." };
 }

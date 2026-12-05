@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EyeIcon, PencilIcon } from "lucide-react";
+import { EyeIcon, PencilIcon, SendIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
@@ -22,7 +22,7 @@ import { getPlan, getScenario, getScenarioDraft, getScenarioKeys, listPolicyRule
 import { POOL_LABELS, type ScenarioRow, type ScenarioVersion } from "@/lib/scenarios/types";
 import { degreeNames, scenarioLibrary } from "@/lib/scenarios/workspace";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { findSources, loadForm } from "../../actions";
 import { checkContent, decideFinding } from "../../compliance/actions";
 import { PublishedCheck } from "../../compliance/published";
@@ -60,7 +60,7 @@ export default function StudioScenarioPage({ params }: Props) {
 
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, scenarioId } = await params;
-  const { agency, membership } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency, membership } = await requireBuilder(slug);
   const scenario = await getScenario(agency.id, scenarioId);
   const supabase = await createClient();
   const [plan, draft, eventIds, objectiveIds, categories, reportTypes, { data: events }, { data: objectives }] = await Promise.all([
@@ -87,6 +87,14 @@ async function Content({ params }: Pick<Props, "params">) {
       </p>
       <PageHeader
         title={scenario.title}
+        actions={
+          isLive && !scenario.archived_at ? (
+            <Link href={`/a/${slug}/test/assignments/new?scenario=${scenario.id}`} className={buttonVariants({ size: "sm" })}>
+              <SendIcon aria-hidden />
+              Assign
+            </Link>
+          ) : undefined
+        }
         description={
           <span className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">{POOL_LABELS[scenario.pool]}</Badge>

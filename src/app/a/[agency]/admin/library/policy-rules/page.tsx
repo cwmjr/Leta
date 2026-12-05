@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AiProposals } from "@/components/library/ai-proposals";
 import { ScaleIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
@@ -73,9 +74,12 @@ async function PolicyRulesPageContent({ params }: Pick<PageProps<"/a/[agency]/ad
     <>
       <PageHeader
         title="Policy rules"
-        description="Spell out when your policy requires a form or procedure. Scenarios use these rules to decide which forms a trainee must complete, and grading flags any that are missing."
+        description="Spell out when your policy requires a form or procedure. Scenarios use these rules to decide which forms a trainee must complete, and scoring flags any that are missing."
         actions={<RuleDialog save={saveRule.bind(null, slug, null)} options={options} />}
       />
+      <div className="mb-6 empty:hidden">
+        <AiProposals slug={slug} agencyId={agency.id} kinds={["policy_rule"]} />
+      </div>
       <div className="space-y-6">
         {rows.length > 0 && <SituationCheck rules={rows} options={options} />}
         {rows.length === 0 ? (

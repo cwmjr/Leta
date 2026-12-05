@@ -13,6 +13,11 @@ import { TutorChat, type TutorThread } from "./tutor-chat";
 const header = (
   <PageHeader title="Tutor" description="Answers from your agency's law, cases and policy, with the passages they come from." />
 );
+const backTo = (slug: string) => (
+  <Link href={`/a/${slug}/law`} className="mb-2 inline-block text-sm text-muted-foreground hover:underline">
+    ← Law
+  </Link>
+);
 
 /** Example questions drawn from what this agency trains on. */
 async function starterQuestions(agencyId: string): Promise<{ questions: string[]; hasSources: boolean }> {
@@ -42,7 +47,7 @@ async function starterQuestions(agencyId: string): Promise<{ questions: string[]
 }
 
 /** The tutor, with a saved conversation (threadId) or a new one. */
-export async function TutorPage({ slug, threadId }: { slug: string; threadId?: string }) {
+export async function TutorPage({ slug, threadId, question }: { slug: string; threadId?: string; /** Asked on the Law page. */ question?: string }) {
   const { agency, membership, user } = await requireMembership(slug);
   const closed = await closedBook(slug, agency.id, user.id, "tutor");
   if (closed) return closed;
@@ -94,8 +99,9 @@ export async function TutorPage({ slug, threadId }: { slug: string; threadId?: s
 
   return (
     <>
+      {backTo(slug)}
       {header}
-      <TutorChat key={threadId ?? "new"} slug={slug} threadId={threadId} initialMessages={messages} threads={(threads ?? []) as TutorThread[]} starters={questions} remove={deleteThread.bind(null, slug)} />
+      <TutorChat key={threadId ?? "new"} question={threadId ? undefined : question} slug={slug} threadId={threadId} initialMessages={messages} threads={(threads ?? []) as TutorThread[]} starters={questions} remove={deleteThread.bind(null, slug)} />
     </>
   );
 }

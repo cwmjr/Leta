@@ -24,7 +24,7 @@ async function TraineesNav({ params }: { params: Promise<{ agency: string }> }) 
         { href: base, label: "People", exact: true },
         { href: `${base}/results`, label: "Results" },
         { href: `${base}/mastery`, label: "Mastery" },
-        ...(membership.role === "admin" ? [{ href: `${base}/reviews`, label: "Reviews" }] : []),
+        ...(membership.role === "admin" ? [{ href: `${base}/reviews`, label: "Review times" }] : []),
       ]}
     />
   );

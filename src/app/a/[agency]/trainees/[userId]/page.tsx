@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CheckCircle2Icon, CircleDotIcon, CircleIcon } from "lucide-react";
@@ -115,6 +116,11 @@ async function Content({ params }: Pick<Props, "params">) {
       <PageHeader
         title={person.profile?.full_name || person.profile?.email || "Trainee"}
         description={[person.profile?.email, person.cohort?.name, person.badge_number && `#${person.badge_number}`].filter(Boolean).join(" · ")}
+        actions={
+          <Link href={`/a/${slug}/test/assignments/new?trainee=${userId}`} className={buttonVariants({ size: "sm" })}>
+            Assign work
+          </Link>
+        }
       />
       <div className="mb-8 max-w-4xl space-y-6">
         <Stats

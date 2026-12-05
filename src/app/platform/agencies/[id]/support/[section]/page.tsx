@@ -141,6 +141,7 @@ function Overview({ data: { agency, counts, problems } }: { data: SupportData["o
           ["State", agency.state ?? "Not set"],
           ["Jurisdiction", agency.jurisdiction ?? "Not set"],
           ["Status", words(agency.status)],
+          ["FTOs build training", agency.settings.fto_builds_training || agency.settings.fto_can_publish ? "Yes" : "No"],
           ["FTOs can publish", agency.settings.fto_can_publish ? "Yes" : "No"],
           ["Tutor searches", agency.settings.tutor_scope === "whole_library" ? "The whole library" : "The training set"],
           ...Object.entries(COUNTS).map(([key, label]) => [label, String(counts[key] ?? 0)]),
@@ -225,7 +226,7 @@ const Work = ({ data }: { data: SupportData["work"] }) => (
   <div className="space-y-8">
     <List title="Assignments" rows={data.assignments} columns={[["Title", (a) => a.title], ["Trainees", (a) => a.people], ["Due", (a) => when(a.dueAt)], ["State", (a) => (a.archived ? "Archived" : "Open")]]} />
     <List
-      title="Latest attempts"
+      title="Latest tries"
       rows={data.attempts}
       columns={[
         ["Trainee", (a) => a.name],

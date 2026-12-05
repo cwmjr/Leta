@@ -20,7 +20,7 @@ async function StudioNav({ params }: { params: Promise<{ agency: string }> }) {
       label="Studio"
       className="flex-wrap"
       items={[
-        { href: base, label: "Lessons", exact: true, also: [`${base}/modules`, `${base}/lessons`] },
+        { href: base, label: "Modules", exact: true, also: [`${base}/modules`, `${base}/lessons`] },
         { href: `${base}/scenarios`, label: "Scenarios" },
         { href: `${base}/compliance`, label: "Compliance" },
       ]}

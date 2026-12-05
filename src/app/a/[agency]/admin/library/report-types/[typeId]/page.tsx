@@ -36,7 +36,7 @@ async function Content({ params }: Pick<Props, "params">) {
           ← Report types
         </Link>
       </p>
-      <PageHeader title={type.name} description={type.archived_at ? "Archived. New scenarios can't use it." : "Trainees write in these sections and see what they're graded on."} />
+      <PageHeader title={type.name} description={type.archived_at ? "Archived. New scenarios can't use it." : "Trainees write in these sections and see what they're scored on."} />
       <div className="space-y-8">
         <ReportTypeEditor
           initial={{ name: type.name, description: type.description, sections: type.sections, criteria: type.criteria }}

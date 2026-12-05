@@ -10,7 +10,7 @@ import { listCheckOverview } from "@/lib/compliance/store";
 import { byCategory, listCategoryNames } from "@/lib/learn/store";
 import { listReportTypes, listScenarioDrafts, listScenarios } from "@/lib/scenarios/store";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { checkLatest } from "../compliance/actions";
 import { createScenario, planScenariosWithAi, writeScenarioWithAi } from "./actions";
 import { NewScenarioDialog, PlanScenariosForm } from "./scenario-forms";
@@ -30,7 +30,7 @@ export default function ScenariosPage({ params }: PageProps<"/a/[agency]/studio/
 
 async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios">, "params">) {
   const { agency: slug } = await params;
-  const { agency } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency } = await requireBuilder(slug);
   const supabase = await createClient();
   const [scenarios, drafts, categories, reportTypes, spent, { data: plans }, checks] = await Promise.all([
     listScenarios(agency.id),
@@ -62,7 +62,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
     <>
       <PageHeader
         title="Scenarios"
-        description="Calls your trainees work through: facts or a video, then a report, forms, procedure and law, graded against your answers."
+        description="Calls your trainees work through: facts or a video, then a report, forms, procedure and law, scored against your answers."
         actions={
           <>
             <AiBudget agency={agency} spent={spent} />

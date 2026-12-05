@@ -52,7 +52,7 @@ export async function StaffHome({ ctx: { agency, membership, user }, greeting }:
     ...(serious ? [{ key: "serious", href: `${base}/studio/compliance`, title: `${count(serious, "published item")} with serious findings`, note: "Lessons or scenarios that conflict with your law or policy" }] : []),
     ...(outdated ? [{ key: "outdated", href: `${base}/studio/compliance`, title: `${count(outdated, "published item")} to check again`, note: "Something they rely on has changed" }] : []),
     ...(isAdmin && ai !== "ok" ? [{ key: "ai", href: `${base}/admin/ai`, title: ai === "out" ? "The AI budget for this month is used up" : "The AI budget is almost used up", note: `${formatUsd(spent)} of ${formatUsd(budget)}. ${ai === "out" ? "AI features are off until next month, or until your platform administrator raises it." : "AI features stop when it's gone."}` }] : []),
-    ...(unpaired ? [{ key: "unpaired", href: `${base}/admin/pairings`, title: `${count(unpaired, "trainee")} without an FTO`, note: "Their tests come to admins for review" }] : []),
+    ...(unpaired ? [{ key: "unpaired", href: `${base}/admin/people?show=unpaired`, title: `${count(unpaired, "trainee")} without an FTO`, note: "Their tests come to admins for review" }] : []),
     ...support.map((s) => ({
       key: s.id,
       href: `${base}/admin/settings#support`,

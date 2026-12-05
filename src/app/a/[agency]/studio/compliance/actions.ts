@@ -8,11 +8,10 @@ import { getContentCheck } from "@/lib/compliance/store";
 import type { CheckReason, CheckState, FindingStatus } from "@/lib/compliance/types";
 import { isUuid } from "@/lib/learn/store";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership } from "@/lib/tenant/guards";
-import type { ActionState, MemberRole } from "@/lib/types";
+import { requireBuilder } from "@/lib/tenant/guards";
+import type { ActionState } from "@/lib/types";
 import { dbErrorMessage } from "@/lib/validation";
 
-const STAFF: MemberRole[] = ["admin", "fto"];
 const RELOAD: ActionState = { ok: false, message: "Reload the page and try again." };
 
 export type CheckResult = ActionState & { state?: CheckState };
@@ -22,7 +21,7 @@ const reason = z.enum(["written", "publish", "asked"]);
 
 /** Checks a version against the agency's law, cases and policy. Takes one to two minutes. */
 export async function checkContent(slug: string, input: CheckTarget, why: Exclude<CheckReason, "source_changed">): Promise<CheckResult> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = target.safeParse(input);
   const asked = reason.safeParse(why);
   if (!parsed.success || !asked.success) return RELOAD;
@@ -37,7 +36,7 @@ export async function checkContent(slug: string, input: CheckTarget, why: Exclud
 
 /** Checks whatever a lesson or scenario has: its draft if there is one, otherwise what's published. */
 export async function checkLatest(slug: string, kind: CheckTarget["kind"], contentId: string, why: Exclude<CheckReason, "source_changed">): Promise<CheckResult> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!isUuid(contentId)) return RELOAD;
   const supabase = await createClient();
   const { data } = await (kind === "lesson"
@@ -49,7 +48,7 @@ export async function checkLatest(slug: string, kind: CheckTarget["kind"], conte
 
 /** Settles a finding, sets it aside for a legal advisor, or opens it again. The reason stays with it. */
 export async function decideFinding(slug: string, findingId: string, status: FindingStatus, note: string): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = z.object({ id: z.uuid(), status: z.enum(["open", "dismissed", "legal_review"]), note: z.string().trim().max(2_000, "Keep the reason under 2,000 characters.") }).safeParse({ id: findingId, status, note });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? RELOAD.message };
   const supabase = await createClient();
@@ -61,6 +60,6 @@ export async function decideFinding(slug: string, findingId: string, status: Fin
 
 /** Shows what changed in the lists after several checks. */
 export async function refreshCompliance(slug: string): Promise<void> {
-  await requireMembership(slug, STAFF);
+  await requireBuilder(slug);
   revalidatePath(`/a/${slug}/studio`, "layout");
 }

@@ -14,7 +14,7 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { getSection } from "@/lib/law/queries";
 import { elementsTextChanged, getTrainingStatute } from "@/lib/law/training";
 import { requireMembership } from "@/lib/tenant/guards";
-import { addStatutes } from "../../../admin/library/training-set/actions";
+import { addStatutes } from "../../../admin/library/(law)/training-set/actions";
 
 export const metadata: Metadata = { title: "Section" };
 

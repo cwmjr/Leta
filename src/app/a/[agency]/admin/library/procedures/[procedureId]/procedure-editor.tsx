@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useDeferredValue, useEffect, useState, useTransition } from "react";
 import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, PlusIcon, SaveIcon, Trash2Icon, WorkflowIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ export function ProcedureEditor({
   documents: { id: string; title: string }[];
   save: (input: ProcedureInput) => Promise<ActionState>;
 }) {
+  const confirmIt = useConfirm();
   const [p, setP] = useState<ProcedureInput>(initial);
   const [dirty, setDirty] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -153,8 +155,8 @@ export function ProcedureEditor({
             variant="outline"
             size="sm"
             disabled={!p.steps.some((s) => s.text.trim())}
-            onClick={() => {
-              if (p.flowchart.trim() && !window.confirm("Replace the current flowchart with one built from the steps?")) return;
+            onClick={async () => {
+              if (p.flowchart.trim() && !(await confirmIt({ title: "Replace the current flowchart with one built from the steps?", confirm: "Replace the flowchart" }))) return;
               set("flowchart", flowchartFromSteps(p.steps));
             }}
           >

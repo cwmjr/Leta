@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useActionState, useState, useTransition } from "react";
 import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { CriteriaEditor, SectionsEditor } from "@/components/studio/report-shape";
-import { formatUsd } from "@/lib/ai/models";
+import { aboutCost } from "@/lib/ai/models";
 import { REPORT_TYPE_COST } from "@/lib/scenarios/generate";
 import { REPORT_TEMPLATES } from "@/lib/scenarios/report-templates";
 import { initialActionState, type ActionState } from "@/lib/types";
@@ -57,6 +58,7 @@ type Props = {
 };
 
 export function ReportTypeEditor({ initial, save, draft }: Props) {
+  const confirmIt = useConfirm();
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [gaps, setGaps] = useState<string[]>([]);
@@ -98,8 +100,8 @@ export function ReportTypeEditor({ initial, save, draft }: Props) {
             type="button"
             variant="outline"
             disabled={pending || !value.name.trim()}
-            onClick={() => {
-              if (!window.confirm("Replace the sections and criteria below with ones from your documents? Nothing is saved until you save it.")) return;
+            onClick={async () => {
+              if (!(await confirmIt({ title: "Replace the sections and criteria below with ones from your documents?", body: "Nothing is saved until you save it.", confirm: "Fill it in" }))) return;
               setDoing("draft");
               startTransition(async () => {
                 const result = await draft({ name: value.name, description: value.description });
@@ -114,7 +116,7 @@ export function ReportTypeEditor({ initial, save, draft }: Props) {
             {pending && doing === "draft" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
             {pending && doing === "draft" ? "Reading your documents…" : "Fill it in from your documents"}
           </Button>
-          <p className="min-w-60 flex-1 text-xs text-muted-foreground">AI works out the sections and criteria from your report manual and policy, for about {formatUsd(REPORT_TYPE_COST)}.</p>
+          <p className="min-w-60 flex-1 text-xs text-muted-foreground">AI works out the sections and criteria from your report manual and policy{aboutCost(REPORT_TYPE_COST)}.</p>
         </div>
       )}
       {gaps.length > 0 && (

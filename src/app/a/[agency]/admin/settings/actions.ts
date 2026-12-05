@@ -15,6 +15,7 @@ const schema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/, "Use a hex color like #1e3a5f.")
     .optional()
     .or(z.literal("")),
+  ftoBuilds: z.boolean(),
   ftoCanPublish: z.boolean(),
   tutorScope: z.enum(["training_set", "whole_library"]),
 });
@@ -29,6 +30,7 @@ export async function updateAgencySettings(
     name: formData.get("name"),
     jurisdiction: formData.get("jurisdiction") ?? "",
     primaryColor: formData.get("primaryColor") ?? "",
+    ftoBuilds: formData.get("ftoBuilds") === "on",
     ftoCanPublish: formData.get("ftoCanPublish") === "on",
     tutorScope: formData.get("tutorScope"),
   });
@@ -47,7 +49,9 @@ export async function updateAgencySettings(
       primary_color: parsed.data.primaryColor || null,
       settings: {
         ...agency.settings,
-        fto_can_publish: parsed.data.ftoCanPublish,
+        // Publishing needs building; building alone means an admin publishes.
+        fto_builds_training: parsed.data.ftoBuilds || parsed.data.ftoCanPublish,
+        fto_can_publish: parsed.data.ftoBuilds && parsed.data.ftoCanPublish,
         tutor_scope: parsed.data.tutorScope,
       },
     })
@@ -58,7 +62,7 @@ export async function updateAgencySettings(
     agencyId: agency.id,
     actorId: user.id,
     action: "agency.settings_updated",
-    details: { fto_can_publish: parsed.data.ftoCanPublish, tutor_scope: parsed.data.tutorScope },
+    details: { fto_builds_training: parsed.data.ftoBuilds, fto_can_publish: parsed.data.ftoBuilds && parsed.data.ftoCanPublish, tutor_scope: parsed.data.tutorScope },
   });
   revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: "Settings saved." };

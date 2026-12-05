@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useId, useState, useTransition } from "react";
 import { Loader2Icon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +15,7 @@ import { FormChooser, PracticeAnswers } from "@/components/studio/form-answers";
 import { MarkdownField } from "@/components/studio/markdown-field";
 import { QuestionForm } from "@/components/studio/question-form";
 import { CriteriaEditor, MoveButtons, SectionsEditor } from "@/components/studio/report-shape";
-import { formatUsd } from "@/lib/ai/models";
+import { formatUsd, aboutCost } from "@/lib/ai/models";
 import { newBlockId } from "@/lib/learn/blocks";
 import type { LessonForm } from "@/lib/learn/types";
 import { keyOf, type FormAnswers, type Question, type ScenarioKeys, type Task, type TaskKey, type TaskKeyOf, type TaskOf } from "@/lib/scenarios/content";
@@ -52,6 +53,7 @@ const moved = <T,>(items: T[], from: number, to: number): T[] => {
 // Report
 // ---------------------------------------------------------------------------------------------
 function ReportTaskForm({ task, answers, options, onChange }: Props<"report">) {
+  const confirmIt = useConfirm();
   const id = useId();
   return (
     <div className="space-y-4">
@@ -61,10 +63,10 @@ function ReportTaskForm({ task, answers, options, onChange }: Props<"report">) {
           <NativeSelect
             id={id}
             value={task.reportTypeId}
-            onChange={(e) => {
+            onChange={async (e) => {
               const type = options.reportTypes.find((t) => t.id === e.target.value);
               if (!type) return onChange({ ...task, reportTypeId: "" });
-              if ((Object.values(answers.model).some(Boolean) || Object.values(answers.lookFor).some(Boolean)) && !window.confirm("Replace the sections and criteria? What's written for the ones that go is lost.")) return;
+              if ((Object.values(answers.model).some(Boolean) || Object.values(answers.lookFor).some(Boolean)) && !(await confirmIt({ title: "Replace the sections and criteria?", body: "What's written for the ones that go is lost.", confirm: "Replace them" }))) return;
               onChange({ ...task, reportTypeId: type.id, sections: structuredClone(type.sections), criteria: structuredClone(type.criteria) });
             }}
           >
@@ -104,6 +106,7 @@ function ReportTaskForm({ task, answers, options, onChange }: Props<"report">) {
 type DraftAnswers = (form: LessonForm, before: FormAnswers) => Promise<FormAnswersState>;
 
 function FormsTaskForm({ task, answers, options, onChange, facts, draftAnswers, addNotes }: Props<"forms"> & { facts: string[]; draftAnswers?: DraftAnswers; addNotes: (notes: string[]) => void }) {
+  const confirmIt = useConfirm();
   const { forms: loaded, loadForm } = useEditor();
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
@@ -176,8 +179,8 @@ function FormsTaskForm({ task, answers, options, onChange, facts, draftAnswers, 
                       size="sm"
                       disabled={pending}
                       title={`About ${formatUsd(FORM_ANSWERS_COST)}`}
-                      onClick={() => {
-                        if (f.fields.length && !window.confirm("Replace this form's answers with new ones from the facts?")) return;
+                      onClick={async () => {
+                        if (f.fields.length && !(await confirmIt({ title: "Replace this form's answers with new ones from the facts?", confirm: "Replace the answers" }))) return;
                         setBusy(f.id);
                         startTransition(async () => {
                           const result = await draftAnswers(form, f);
@@ -190,7 +193,7 @@ function FormsTaskForm({ task, answers, options, onChange, facts, draftAnswers, 
                       }}
                     >
                       {busy === f.id ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-                      {busy === f.id ? "Drafting…" : `Draft the answers with AI (${formatUsd(FORM_ANSWERS_COST)})`}
+                      {busy === f.id ? "Drafting…" : `Draft the answers with AI${aboutCost(FORM_ANSWERS_COST)}`}
                     </Button>
                   )}
                   <RemoveButton label={`Remove ${form?.name ?? "this form"}`} onClick={() => set(answers.forms.filter((x) => x !== f))} />
@@ -216,6 +219,7 @@ function FormsTaskForm({ task, answers, options, onChange, facts, draftAnswers, 
 // Procedure
 // ---------------------------------------------------------------------------------------------
 function ProcedureTaskForm({ task, answers, options, onChange }: Props<"procedure">) {
+  const confirmIt = useConfirm();
   const id = useId();
   const textOf = new Map(task.steps.map((s) => [s.id, s.text]));
   const right = answers.correct.filter((c) => textOf.has(c));
@@ -251,12 +255,13 @@ function ProcedureTaskForm({ task, answers, options, onChange }: Props<"procedur
           <NativeSelect
             id={`${id}-p`}
             value={answers.procedureId}
-            onChange={(e) => {
-              const procedure = options.procedures[e.target.value];
+            onChange={async (e) => {
+              const chosen = e.target.value;
+              const procedure = options.procedures[chosen];
               if (!procedure) return onChange(task, { ...answers, procedureId: "" });
-              if (right.length && !window.confirm(`Replace the right steps with the ones in "${procedure.title}"? Choose Cancel to only note where they come from.`)) return onChange(task, { ...answers, procedureId: e.target.value });
+              if (right.length && !(await confirmIt({ title: `Replace the right steps with the ones in "${procedure.title}"?`, confirm: "Replace the steps", cancel: "Keep my steps" }))) return onChange(task, { ...answers, procedureId: chosen });
               const steps = procedure.steps.map((text) => ({ id: newBlockId(), text: text.slice(0, 600) }));
-              onChange({ ...task, steps: [...steps, ...task.steps.filter((s) => wrong.includes(s.id))].slice(0, 40) }, { ...answers, procedureId: e.target.value, correct: steps.map((s) => s.id).slice(0, 40) });
+              onChange({ ...task, steps: [...steps, ...task.steps.filter((s) => wrong.includes(s.id))].slice(0, 40) }, { ...answers, procedureId: chosen, correct: steps.map((s) => s.id).slice(0, 40) });
             }}
           >
             <option value="">None</option>

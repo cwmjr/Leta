@@ -11,7 +11,7 @@ import { isAiConfigured } from "@/lib/ai/gateway";
 import { listCheckOverview } from "@/lib/compliance/store";
 import { getModule, listCategoryNames, listDrafts, listLessons, listModules, listPrerequisites, mayPublish } from "@/lib/learn/store";
 import { MODULE_STATUS_LABELS } from "@/lib/learn/types";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { createLesson, deleteModule, reorderLessons, saveModule, setModuleStatus, writeLessonWithAi } from "../../actions";
 import { checkLatest } from "../../compliance/actions";
 import { AddLessonForm, LessonList } from "./lesson-list";
@@ -33,7 +33,7 @@ export default function StudioModulePage({ params }: Props) {
 
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, moduleId } = await params;
-  const { agency, membership } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency, membership } = await requireBuilder(slug);
   const learnModule = await getModule(agency.id, moduleId);
   const [lessons, modules, prerequisites, categories, checks] = await Promise.all([
     listLessons(agency.id, learnModule.id),
@@ -68,6 +68,11 @@ async function Content({ params }: Pick<Props, "params">) {
             {published && anyLive && (
               <Link href={`/a/${slug}/learn/modules/${learnModule.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 View in Learn
+              </Link>
+            )}
+            {published && anyLive && (
+              <Link href={`/a/${slug}/test/assignments/new?module=${learnModule.id}`} className={buttonVariants({ size: "sm" })}>
+                Assign
               </Link>
             )}
             {canPublish && published && (

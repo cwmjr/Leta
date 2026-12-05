@@ -705,6 +705,24 @@ console.log("Dashboards and support (phase 9)");
   }
 }
 
+console.log("Email notices");
+{
+  const [t, t2] = [await as("alpha_trainee1"), await as("alpha_trainee2")];
+  const anon = createClient(url, key, { auth: { persistSession: false } });
+  const [trainee1, trainee2] = [creds.users.alpha_trainee1.id, creds.users.alpha_trainee2.id];
+  // The app inserts a row the first time and updates it after, as here.
+  const had = (await count(t.from("notice_settings").select("user_id").eq("user_id", trainee1))) > 0;
+  const choice = { new_work: false, reviews: true, summary: true, updated_at: new Date().toISOString() };
+  const saved = had ? await t.from("notice_settings").update(choice).eq("user_id", trainee1).select("new_work") : await t.from("notice_settings").insert({ user_id: trainee1, ...choice }).select("new_work");
+  check("someone chooses their own emails", !saved.error && saved.data?.[0]?.new_work === false, saved.error?.message);
+  check("nobody else sees their choices", (await count(t2.from("notice_settings").select("user_id").eq("user_id", trainee1))) === 0);
+  const theirs = await t2.from("notice_settings").insert({ user_id: trainee1, new_work: true });
+  const moved = await t.from("notice_settings").update({ user_id: trainee2 }).eq("user_id", trainee1).select("user_id");
+  check("nobody changes someone else's, or moves their own to someone else", Boolean(theirs.error) && (Boolean(moved.error) || (moved.data ?? []).length === 0));
+  check("what was sent is for the server only", (await Promise.all([t, anon].map((who) => who.from("notice_log").select("id")))).every((r) => Boolean(r.error) || (r.data ?? []).length === 0));
+  await t.from("notice_settings").update({ new_work: true, updated_at: new Date().toISOString() }).eq("user_id", trainee1);
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });

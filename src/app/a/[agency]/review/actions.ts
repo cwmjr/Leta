@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { recordAudit } from "@/lib/audit";
 import { isUuid } from "@/lib/learn/store";
+import { noticeReviewBack } from "@/lib/notices/send";
 import { COMMENT_CATEGORIES, type CommentCategory } from "@/lib/scenarios/review";
 import { COMMENT_COLUMNS, listScores } from "@/lib/scenarios/store";
 import type { NewComment, ReviewDecision, ScoreRow, SubmissionComment } from "@/lib/scenarios/types";
@@ -139,6 +141,13 @@ export async function decideReview(slug: string, submissionId: string, versionId
     if (cleared.error) console.error("Couldn't clear why lessons were suggested", cleared.error.message);
   }
   await recordAudit({ agencyId: agency.id, actorId: user.id, action: decision === "returned" ? "work.returned" : "work.approved", targetType: "submission", targetId: submissionId });
+  after(async () => {
+    try {
+      await noticeReviewBack(agency.id, submissionId, versionId, decision, user.id);
+    } catch (e) {
+      console.error("Couldn't email the trainee about their review", e);
+    }
+  });
   revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: decision === "returned" ? "Sent back. The trainee can change it and hand it in again." : "Sent. The trainee can see the results and your comments." };
 }

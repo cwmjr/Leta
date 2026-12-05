@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -143,6 +144,7 @@ export function LayoutEditor({
   /** AI field detection, when AI is connected. `estimate` is the formatted cost of one run. */
   detect?: { run: () => Promise<ActionState>; estimate: string };
 }) {
+  const confirmIt = useConfirm();
   const router = useRouter();
   const [detecting, startDetecting] = useTransition();
   const nextUid = useRef(initialFields.length);
@@ -368,8 +370,8 @@ export function LayoutEditor({
       else toast.success(result.message ?? "Saved.");
     });
 
-  const doPublish = () => {
-    if (!window.confirm("Publish this layout? Trainees will see it, and it can't be edited afterwards (you can start a new draft).")) return;
+  const doPublish = async () => {
+    if (!(await confirmIt({ title: "Publish this layout?", body: "Trainees will see it, and it can't be edited afterwards. You can start a new draft.", confirm: "Publish" }))) return;
     doSave(() =>
       startSaving(async () => {
         const result = await publish();
@@ -380,14 +382,16 @@ export function LayoutEditor({
     );
   };
 
-  const doDetect = () => {
+  const doDetect = async () => {
     if (!detect) return;
     const current = fieldsRef.current.length;
     if (
       (current > 0 || dirty) &&
-      !window.confirm(
-        `Replace ${current > 0 ? `all ${current} field${current === 1 ? "" : "s"}` : "this layout"} with what AI finds? Unsaved changes are lost. It costs about ${detect.estimate}.`,
-      )
+      !(await confirmIt({
+        title: `Replace ${current > 0 ? `all ${current} field${current === 1 ? "" : "s"}` : "this layout"} with what AI finds?`,
+        body: `Unsaved changes are lost. It costs about ${detect.estimate}.`,
+        confirm: "Replace with AI's fields",
+      }))
     ) {
       return;
     }
@@ -586,8 +590,10 @@ export function LayoutEditor({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={formHref}
-          onClick={(e) => {
-            if (dirty && !window.confirm("Leave without saving your changes?")) e.preventDefault();
+          onClick={async (e) => {
+            if (!dirty) return;
+            e.preventDefault();
+            if (await confirmIt({ title: "Leave without saving your changes?", confirm: "Leave without saving", cancel: "Keep editing", destructive: true })) router.push(formHref);
           }}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
@@ -1042,7 +1048,7 @@ function FieldProperties({
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={id("grading")}>Grading</Label>
+        <Label htmlFor={id("grading")}>How it&apos;s scored</Label>
         <NativeSelect
           id={id("grading")}
           value={field.grading_method}

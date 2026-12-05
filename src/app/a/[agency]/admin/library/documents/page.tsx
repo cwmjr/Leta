@@ -67,7 +67,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
     <>
       <PageHeader
         title="Documents"
-        description="Your report-writing manual, policies and procedures. They stay private to your agency. Each upload is read and indexed, so AI setup, lessons, scenarios and the compliance audit can quote it."
+        description="Your report-writing manual, policies and procedures. They stay private to your agency. Each upload is read and indexed, so AI suggestions, lessons, scenarios and compliance checks can quote it."
       />
       <div className="space-y-6">
         <UploadDocumentForm

@@ -10,7 +10,7 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { estimateMinutes } from "@/lib/learn/blocks";
 import { lessonObjectives, memberModules, versionBlocks } from "@/lib/learn/store";
 import { requireMembership } from "@/lib/tenant/guards";
-import { isStaffRole } from "@/lib/types";
+import { canBuildTraining, isStaffRole } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Module" };
 
@@ -28,6 +28,7 @@ async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, moduleId } = await params;
   const { agency, membership, user } = await requireMembership(slug);
   const staff = isStaffRole(membership.role);
+  const builds = canBuildTraining(agency, membership.role);
   const { modules, completed, started } = await memberModules(agency.id, user.id);
   const entry = modules.find((m) => m.module.id === moduleId);
   if (!entry) notFound();
@@ -51,7 +52,7 @@ async function Content({ params }: Pick<Props, "params">) {
         description={module.description}
         actions={
           <>
-            {staff && (
+            {builds && (
               <Link href={`/a/${slug}/studio/modules/${module.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 Edit in the studio
               </Link>

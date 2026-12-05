@@ -49,7 +49,7 @@ async function Content({ params }: Pick<Props, "params">) {
     <>
       <PageHeader
         title="Training set"
-        description="The statutes and cases your agency trains on. Lessons, scenarios, grading and the tutor use these, and trainees see only the elements you've verified."
+        description="The statutes and cases your agency trains on. Lessons, scenarios, scoring and the tutor use these, and trainees see only the elements you've verified."
         actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-10">

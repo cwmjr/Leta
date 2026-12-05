@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AiProposals } from "@/components/library/ai-proposals";
 import Link from "next/link";
 import { ChevronRightIcon, ListChecksIcon } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
@@ -39,6 +40,9 @@ async function ProceduresPageContent({ params }: Pick<PageProps<"/a/[agency]/adm
           <CreateProcedureDialog action={createProcedure.bind(null, slug)} categories={categories ?? []} documents={documents ?? []} />
         }
       />
+      <div className="mb-6 empty:hidden">
+        <AiProposals slug={slug} agencyId={agency.id} kinds={["procedure"]} />
+      </div>
       {!procedures?.length ? (
         <EmptyState icon={ListChecksIcon} title="No procedures yet">
           For example: a domestic violence arrest, a vehicle impound and inventory, or evidence intake.

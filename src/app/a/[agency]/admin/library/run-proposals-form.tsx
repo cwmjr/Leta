@@ -61,14 +61,14 @@ export function RunProposalsForm({ documents, run }: { documents: Doc[]; run: (i
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending || selected.length === 0 || tooLong}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-          {pending ? "Reading your documents…" : "Propose setup"}
+          {pending ? "Reading your documents…" : "Suggest from these documents"}
         </Button>
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {tooLong
             ? "That's too much to read in one run. Choose fewer documents."
             : pending
               ? "This usually takes one to three minutes. You can leave this page open."
-              : `About ${formatUsd(estimate)} with ${MODELS.libraryProposals.split("/")[1]}. Nothing changes until you accept a proposal.`}
+              : `About ${formatUsd(estimate)} with ${MODELS.libraryProposals.split("/")[1]}. Nothing changes until you accept a suggestion.`}
         </p>
       </div>
     </form>

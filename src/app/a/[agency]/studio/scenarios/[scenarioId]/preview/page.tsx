@@ -8,7 +8,7 @@ import type { Scenario } from "@/lib/scenarios/content";
 import { getScenario, getScenarioDraft, getScenarioKeys, getScenarioVersion } from "@/lib/scenarios/store";
 import type { FormsMode } from "@/lib/scenarios/types";
 import { loadWorkspace, scenarioLibrary, scenarioVideo } from "@/lib/scenarios/workspace";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { loadPreviewForm, scorePreview } from "../../actions";
 import { ScenarioPreview } from "./scenario-preview";
 
@@ -28,7 +28,7 @@ export default function ScenarioPreviewPage(props: Props) {
 /** The scenario as trainees get it, from the draft if there is one. Nothing done here is recorded. */
 async function Content({ params, searchParams }: Props) {
   const { agency: slug, scenarioId } = await params;
-  const { agency, user } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency, user } = await requireBuilder(slug);
   const mode: FormsMode = (await searchParams).forms === "shown" ? "shown" : "identify";
   const row = await getScenario(agency.id, scenarioId);
   const version = (await getScenarioDraft(agency.id, row.id)) ?? (row.current_version_id ? await getScenarioVersion(agency.id, row.current_version_id) : null);
