@@ -100,7 +100,7 @@ function DetailFields({ idPrefix, defaults, state, disabled, withVersion }: { id
         <div className="space-y-2">
           <Label htmlFor={id("example")}>Example section number (optional)</Label>
           <Input id={id("example")} name="sectionExample" defaultValue={defaults.section_example} placeholder="76-5-102" disabled={disabled} />
-          <p className="text-xs text-muted-foreground">Copy one from the file if LETA doesn&apos;t split its sections correctly.</p>
+          <p className="text-xs text-muted-foreground">Copy one from the file if Elassan doesn&apos;t split its sections correctly.</p>
         </div>
       </div>
       {withVersion && <VersionFields idPrefix={idPrefix} defaults={defaults} disabled={disabled} />}
@@ -147,7 +147,7 @@ export function AddLawSourceForm({ slug, agencyId, defaults }: { slug: string | 
       setStep("read");
       const read = await readLawSource(slug, id);
       if (read.ok) toast.success(read.message ?? "Read the file.");
-      else setState({ ok: false, message: `Uploaded, but LETA couldn't read it: ${read.message ?? "try again from the list."}` });
+      else setState({ ok: false, message: `Uploaded, but Elassan couldn't read it: ${read.message ?? "try again from the list."}` });
     });
   }
 
@@ -246,7 +246,7 @@ export function NewVersionDialog({ slug, agencyId, source }: { slug: string | nu
               });
               if (!replaced.ok) return setState(replaced);
               const read = await readLawSource(slug, source.id);
-              if (!read.ok) return setState({ ok: false, message: `Uploaded, but LETA couldn't read it: ${read.message ?? "try again."}` });
+              if (!read.ok) return setState({ ok: false, message: `Uploaded, but Elassan couldn't read it: ${read.message ?? "try again."}` });
               toast.success(read.message ?? "Read the new version.");
               setOpen(false);
             });

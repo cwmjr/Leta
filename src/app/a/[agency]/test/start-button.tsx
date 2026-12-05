@@ -8,7 +8,7 @@ import { FormMessage } from "@/components/forms/form-message";
 import type { ActionState } from "@/lib/types";
 
 /** Starts a scenario, after its rules have been read. Without rules (practice) it starts right away. */
-export function StartButton({ title, rules, again, start }: { title: string; rules: string[]; again: boolean; start: () => Promise<ActionState> }) {
+export function StartButton({ title, rules, timed, again, start }: { title: string; rules: string[]; timed: boolean; again: boolean; start: () => Promise<ActionState> }) {
   const [state, setState] = useState<ActionState>({ ok: false });
   const [pending, startTransition] = useTransition();
   const label = again ? "Try again" : "Start";
@@ -31,7 +31,7 @@ export function StartButton({ title, rules, again, start }: { title: string; rul
   }
   return (
     <Dialog>
-      <DialogTrigger render={<Button type="button" size="sm" variant={again ? "outline" : "default"} aria-label={`${label}: ${title}`} />}>{label}</DialogTrigger>
+      <DialogTrigger render={<Button type="button" size="sm" variant={again ? "outline" : "default"} aria-label={`See rules for ${title}`} />}>See rules and start</DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -42,13 +42,14 @@ export function StartButton({ title, rules, again, start }: { title: string; rul
             <li key={r}>{r}</li>
           ))}
           <li>Your work saves by itself while you type</li>
+          {timed && <li>When the timer runs out, your last saved work is submitted.</li>}
           <li>Never enter real case information or criminal justice information</li>
         </ul>
         <FormMessage state={state} />
         <DialogFooter>
           <Button type="button" disabled={pending} onClick={go}>
             {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-            Start now
+            {timed ? "Start test and timer" : "Start scenario"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -22,7 +22,7 @@ describe("what to do next", () => {
       work("d", {}, [scenario("4", [attempt({ id: "back", returned_at: "2026-12-09T00:00:00Z" })])]),
     ]);
     expect(got.map((s) => s.key)).toEqual(["back", "open", "b", "a", "l1"]);
-    expect(got[2]).toMatchObject({ note: "1 lesson and 1 scenario to do", late: true });
+    expect(got[2]).toMatchObject({ path: "/test#a-b", note: "1 lesson and 1 scenario to do", late: true });
     expect(got[3].late).toBe(false);
   });
 

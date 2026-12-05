@@ -16,6 +16,7 @@ import { listPairings, listSubmissions } from "@/lib/scenarios/store";
 import { liveSupportAccess } from "@/lib/support/store";
 import type { AgencyContext } from "@/lib/tenant/guards";
 import { nowIso } from "@/lib/time";
+import { canBuildTraining } from "@/lib/types";
 
 type Notice = { key: string; href: string; title: string; note: React.ReactNode };
 const MAX_PEOPLE = 5;
@@ -48,7 +49,7 @@ export async function StaffHome({ ctx: { agency, membership, user }, greeting }:
   const unpaired = isAdmin ? people.filter((p) => !pairings.has(p.userId)).length : 0;
 
   const notices: Notice[] = [
-    ...(queue.mine.length ? [{ key: "review", href: `${base}/review`, title: `${count(queue.mine.length, "test")} to review`, note: `The longest has waited ${waitText(longest)}` }] : []),
+    ...(queue.mine.length ? [{ key: "review", href: `${base}/review`, title: `Review ${count(queue.mine.length, "test")}`, note: `The longest has waited ${waitText(longest)}` }] : []),
     ...(serious ? [{ key: "serious", href: `${base}/studio/compliance`, title: `${count(serious, "published item")} with serious findings`, note: "Lessons or scenarios that conflict with your law or policy" }] : []),
     ...(outdated ? [{ key: "outdated", href: `${base}/studio/compliance`, title: `${count(outdated, "published item")} to check again`, note: "Something they rely on has changed" }] : []),
     ...(isAdmin && ai !== "ok" ? [{ key: "ai", href: `${base}/admin/ai`, title: ai === "out" ? "The AI budget for this month is used up" : "The AI budget is almost used up", note: `${formatUsd(spent)} of ${formatUsd(budget)}. ${ai === "out" ? "AI features are off until next month, or until your platform administrator raises it." : "AI features stop when it's gone."}` }] : []),
@@ -95,14 +96,6 @@ export async function StaffHome({ ctx: { agency, membership, user }, greeting }:
             </ol>
           </section>
         )}
-        <Stats
-          items={[
-            { label: isAdmin ? "Trainees" : "My trainees", value: String(people.length), href: `${base}/trainees` },
-            { label: "Average on tests", value: tested.length ? percentText(tested.reduce((n, p) => n + p.percent! * p.tests, 0) / tested.reduce((n, p) => n + p.tests, 0)) : "–", href: `${base}/trainees/results`, note: tested.length ? tests(tested.reduce((n, p) => n + p.tests, 0)) : "No finished tests yet" },
-            { label: "Lessons finished", value: status.lessons && people.length ? percentText((people.reduce((n, p) => n + p.lessonsDone, 0) / (status.lessons * people.length)) * 100) : "–", note: status.lessons ? `of ${count(status.lessons, "lesson")} each` : "None published yet" },
-            { label: "Overdue", value: String(people.filter((p) => p.overdue).length), note: people.some((p) => p.overdue) ? "trainees with work past its date" : "Nobody is behind" },
-          ]}
-        />
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <section aria-labelledby="attention-title" className="space-y-3">
             <h2 id="attention-title" className="text-lg font-semibold">
@@ -157,6 +150,21 @@ export async function StaffHome({ ctx: { agency, membership, user }, greeting }:
             )}
           </section>
         </div>
+        <Stats
+          items={[
+            { label: isAdmin ? "Trainees" : "My trainees", value: String(people.length), href: `${base}/trainees` },
+            { label: "Average on tests", value: tested.length ? percentText(tested.reduce((n, p) => n + p.percent! * p.tests, 0) / tested.reduce((n, p) => n + p.tests, 0)) : "–", href: `${base}/trainees/results`, note: tested.length ? tests(tested.reduce((n, p) => n + p.tests, 0)) : "No finished tests yet" },
+            { label: "Lessons finished", value: status.lessons && people.length ? percentText((people.reduce((n, p) => n + p.lessonsDone, 0) / (status.lessons * people.length)) * 100) : "–", note: status.lessons ? `of ${count(status.lessons, "lesson")} each` : "None published yet" },
+            { label: "Overdue", value: String(people.filter((p) => p.overdue).length), note: people.some((p) => p.overdue) ? "trainees with work past its date" : "Nobody is behind" },
+          ]}
+        />
+        <nav aria-label="Training resources" className="flex flex-wrap gap-x-4 gap-y-2 border-t pt-4 text-sm">
+          <Link href={`${base}/learn`} className="underline underline-offset-4">Browse lessons</Link>
+          <Link href={`${base}/law`} className="underline underline-offset-4">Look up law</Link>
+          {!isAdmin && canBuildTraining(agency, membership.role) && (
+            <Link href={`${base}/studio`} className="underline underline-offset-4">Open Studio</Link>
+          )}
+        </nav>
       </div>
     </>
   );

@@ -52,8 +52,8 @@ async function Content({ params }: Pick<Props, "params">) {
     <>
       {!working && (
         <p className="mb-2 text-sm">
-          <Link href={`/a/${slug}/test`} className="text-muted-foreground hover:underline">
-            ← Test
+          <Link href={`/a/${slug}/test${submission.status === "submitted" ? "?view=history" : ""}`} className="text-muted-foreground hover:underline">
+            ← My Training
           </Link>
         </p>
       )}
@@ -117,7 +117,7 @@ async function Working({ ctx, submission }: { ctx: AgencyContext; submission: Su
       handIn={handInWork.bind(null, agency.slug, submission.id)}
       loadForm={loadTestForm.bind(null, agency.slug, submission.id)}
       returned={returned}
-      handInLabel={returned ? "Hand in again" : undefined}
+      handInLabel={returned ? "Submit revision" : undefined}
     />
   );
 }
@@ -129,7 +129,7 @@ async function HandedIn({ ctx: { agency, user }, submission }: { ctx: AgencyCont
   const first = handIns.length > 1 ? handIns.at(-1) : undefined;
   if (!visible || !handedIn) {
     return (
-      <EmptyState icon={HourglassIcon} title="Handed in">
+      <EmptyState icon={HourglassIcon} title="Submitted · awaiting review">
         <p>
           {handedIn && (
             <>
@@ -137,7 +137,7 @@ async function HandedIn({ ctx: { agency, user }, submission }: { ctx: AgencyCont
               {handedIn.late && ", after it was due"}.{" "}
             </>
           )}
-          You&apos;ll see your results here once your FTO or an admin has gone through them.
+          Your feedback will appear in My Training under History when your reviewer releases it.
         </p>
       </EmptyState>
     );

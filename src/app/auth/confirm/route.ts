@@ -5,7 +5,7 @@ import { safeNext } from "@/lib/auth/dal";
 
 const ALLOWED_TYPES: EmailOtpType[] = ["invite", "magiclink", "email", "recovery", "email_change"];
 
-/** Verifies the token-hash links in LETA's email templates (invite, sign-in, recovery). */
+/** Verifies the token-hash links in Elassan's email templates (invite, sign-in, recovery). */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const tokenHash = searchParams.get("token_hash");

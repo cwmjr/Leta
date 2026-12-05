@@ -34,7 +34,7 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
         },
         { title: "Law", items: [{ href: `${base}/training-set`, label: "Statutes and cases", also: [`${base}/law`, `${base}/cases`] }] },
         {
-          title: "How training is organized",
+          title: "Training setup",
           items: [
             { href: `${base}/categories`, label: "Categories and events" },
             { href: `${base}/objectives`, label: "Objectives" },

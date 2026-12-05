@@ -87,7 +87,7 @@ async function FormsPageContent({ params }: Pick<PageProps<"/a/[agency]/admin/li
     <>
       <PageHeader
         title="Forms"
-        description="Upload a blank form as a PDF or a scan. LETA turns it into a fillable copy that looks like the original, so trainees practice on the real thing and every cell can be graded."
+        description="Upload a blank form as a PDF or a scan. Elassan turns it into a fillable copy that looks like the original, so trainees practice on the real thing and every cell can be graded."
         actions={<FormDetailsDialog action={createForm.bind(null, slug)} documents={docData ?? []} />}
       />
       <div className="mb-6 empty:hidden">

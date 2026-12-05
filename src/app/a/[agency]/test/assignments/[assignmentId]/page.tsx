@@ -123,6 +123,16 @@ async function Content({ params }: Pick<Props, "params">) {
   const rows = ids.map((id) => ({ id, name: names.get(id) ?? "Someone who has left" })).sort((x, y) => x.name.localeCompare(y.name));
   const columns = items.flatMap((i) => scenarios.find((s) => s.id === i.scenario_id) ?? []);
   const canManage = membership.role === "admin" || a.created_by === user.id;
+  const currentRecipients = new Set(recipients.get(a.id) ?? []);
+  const needsAttention = rows.flatMap((row) => {
+    if (!currentRecipients.has(row.id)) return [];
+    const attempts = submissions.filter((attempt) => attempt.user_id === row.id);
+    const waiting = attempts.find((attempt) => attempt.status === "submitted" && attempt.results === "after_review" && !attempt.released_at);
+    const unfinishedTest = columns.some((scenario) => !attempts.some((attempt) => attempt.scenario_id === scenario.id && attempt.status === "submitted"));
+    const unfinishedLesson = progress.filter((lesson) => lesson.user_id === row.id).length < lessons.length;
+    const overdue = !a.archived_at && hasPassed(a.due_at) && (unfinishedLesson || unfinishedTest);
+    return waiting || overdue ? [{ ...row, waiting, overdue }] : [];
+  });
 
   return (
     <>
@@ -157,6 +167,22 @@ async function Content({ params }: Pick<Props, "params">) {
       />
       <div className="space-y-8">
         {a.instructions && <p className="max-w-3xl text-sm whitespace-pre-line">{a.instructions}</p>}
+        {needsAttention.length > 0 && (
+          <section aria-labelledby="assignment-attention" className="space-y-3">
+            <h2 id="assignment-attention" className="text-lg font-semibold">Needs attention</h2>
+            <ul className="divide-y rounded-xl border">
+              {needsAttention.map(({ id, name, overdue, waiting }) => (
+                <li key={id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                  <Link href={`/a/${slug}/trainees/${id}`} className="font-medium underline underline-offset-4">{name}</Link>
+                  <div className="flex items-center gap-3">
+                    {overdue && <Badge variant="destructive">Overdue</Badge>}
+                    {waiting && <Link href={`/a/${slug}/review/${waiting.id}`} className="underline underline-offset-4">Review submission</Link>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {rows.length === 0 ? (
           <EmptyState icon={UsersIcon} title="None of your trainees has this">
             {membership.role === "fto" ? "You only see the trainees paired with you." : "Change the assignment to choose who it's for."}

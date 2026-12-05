@@ -52,7 +52,7 @@ ${SOURCE_RULES}
 ${INVENTED}
 
 # The facts
-- Give what an officer would see, hear and be told, in order, with times: what people say in their own words, what things look like, what the records check comes back with. 300 to 700 words, plus exhibits when they'd exist on a real call.
+- Give what an officer would see, hear and be told, in order, with times: what people say in their own words, what things look like, what the records check comes back with. Break the facts into short chronological paragraphs so the trainee can refer back while writing. Use exhibits when they'd exist on a real call.
 - Never state the conclusion. Don't name the offense, the element, the form or the policy. Don't tell the trainee what to notice.
 - Include every fact the tasks need. For every form the sources include, that means whatever its cells ask for that an officer would know. Include a few details that don't matter, and leave out things an officer wouldn't have.
 - Keep times, places, names and numbers consistent everywhere.
@@ -63,6 +63,7 @@ ${INVENTED}
 - Every answer has to follow from the facts and the sources. If two answers are both right, say so (required: false) or change the facts.
 - Judge by the department's policy, even where you know others do it differently.
 - The trainee sees every task before handing anything in. So no instruction, step, question or choice may give away another task's answer: don't name a form, an offense, a degree or a case in them, and don't repeat a fact the trainee has to pick out, such as which of two numbers or times is the right one.
+- Start each task instruction with the action the trainee needs to take. Avoid restating the briefing and asking the trainee to repeat work already assessed in another task.
 - report: model is one excellent report in the trainee's voice, following the department's report standards. look_for names the exact facts and decisions that earn full points on each criterion.
 - procedure: take the steps from the listed procedure, worded for this call. The steps that don't belong are things new officers really do wrong.
 - legal: list the offenses the facts support, and the statutes that give the officer the power to do what's right here. Use only statutes and cases among the sources, by ref. Check every element against the facts before you list an offense. List a case only if it bears on this call.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDownIcon, ArrowUpIcon, CheckCircle2Icon, CircleDashedIcon, Loader2Icon, RotateCcwIcon, SparklesIcon, XCircleIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -52,13 +52,24 @@ function useAttempt<T extends AttemptResult["type"]>(type: T, saved: SavedAttemp
 export function KnowledgeCheckBlock({ block, saved, submit }: ExerciseProps<BlockOf<"knowledge_check">>) {
   const { result, setResult, error, pending, run } = useAttempt("knowledge_check", saved, submit);
   const [answers, setAnswers] = useState<Record<string, string[]>>(() => (saved?.response as { answers?: Record<string, string[]> } | undefined)?.answers ?? {});
+  const focusQuestion = useRef<string | undefined>(undefined);
+  const form = useRef<HTMLFormElement>(null);
   const locked = result !== null;
   // An ordering question counts as answered from the start: its steps are always in some order.
   const given = (q: BlockOf<"knowledge_check">["questions"][number]) => answers[q.id] ?? (q.kind === "order" ? q.choices.map((c) => c.id) : []);
   const unanswered = block.questions.filter((q) => given(q).length === 0).length;
 
+  useEffect(() => {
+    if (locked || !focusQuestion.current) return;
+    form.current?.querySelectorAll<HTMLElement>("[data-question]").forEach((question) => {
+      if (question.dataset.question === focusQuestion.current) question.focus();
+    });
+    focusQuestion.current = undefined;
+  }, [locked]);
+
   return (
     <form
+      ref={form}
       className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
@@ -69,7 +80,7 @@ export function KnowledgeCheckBlock({ block, saved, submit }: ExerciseProps<Bloc
         const outcome = result?.result.questions[q.id];
         const choice = given(q);
         return (
-          <fieldset key={q.id} disabled={locked || pending} className="space-y-2">
+          <fieldset key={q.id} disabled={locked || pending} data-question={q.id} tabIndex={-1} className="scroll-mt-28 space-y-2">
             <legend className="text-sm font-medium">
               {block.questions.length > 1 && `${n + 1}. `}
               {q.prompt}
@@ -156,12 +167,13 @@ export function KnowledgeCheckBlock({ block, saved, submit }: ExerciseProps<Bloc
                 size="sm"
                 onClick={() => {
                   // Keep what was right; the rest is answered again.
+                  focusQuestion.current = block.questions.find((q) => !result.result.questions[q.id]?.correct)?.id;
                   setAnswers((a) => Object.fromEntries(Object.entries(a).filter(([q]) => result.result.questions[q]?.correct)));
                   setResult(null);
                 }}
               >
                 <RotateCcwIcon aria-hidden />
-                Try the others again
+                Retry missed questions
               </Button>
               <p className="text-xs text-muted-foreground">Get every question right to finish the lesson. You can try as often as you like.</p>
             </>

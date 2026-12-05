@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CheckCircle2Icon, CircleIcon, ClipboardCheckIcon, PlusIcon } from "lucide-react";
+import { Meters, Panel, Stats, tests } from "@/components/insights/figures";
+import { TrainingNav } from "@/components/lesson/training-nav";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { LocalDate } from "@/components/shell/local-date";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { byCategory, listCategoryNames } from "@/lib/learn/store";
+import { percentText, SKILLS, SKILL_LABELS } from "@/lib/insights/mastery";
+import { getTrainingReport } from "@/lib/insights/store";
 import { myWork, type AssignedScenario, type AssignedWork } from "@/lib/scenarios/assignments";
 import { describeRules, summarizeRules } from "@/lib/scenarios/rules";
 import { listAssignmentItems, listAssignments, listRecipients, listSubmissions } from "@/lib/scenarios/store";
@@ -20,21 +24,23 @@ import { StartButton } from "./start-button";
 
 export async function generateMetadata({ params }: PageProps<"/a/[agency]/test">): Promise<Metadata> {
   const { membership } = await requireMembership((await params).agency);
-  return { title: isStaffRole(membership.role) ? "Assignments" : "Test" };
+  return { title: isStaffRole(membership.role) ? "Assignments" : "My Training" };
 }
 
-export default function TestPage({ params }: PageProps<"/a/[agency]/test">) {
+export default function TestPage({ params, searchParams }: PageProps<"/a/[agency]/test">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Content({ params }: Pick<PageProps<"/a/[agency]/test">, "params">) {
+async function Content({ params, searchParams }: PageProps<"/a/[agency]/test">) {
   const { agency: slug } = await params;
   const ctx = await requireMembership(slug);
-  return isStaffRole(ctx.membership.role) ? <Manage ctx={ctx} /> : <MyWork ctx={ctx} />;
+  if (isStaffRole(ctx.membership.role)) return <Manage ctx={ctx} />;
+  const { view } = await searchParams;
+  return <MyWork ctx={ctx} view={view === "practice" || view === "history" ? view : "todo"} />;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -58,7 +64,7 @@ function ScenarioLine({ slug, item, assignment, blocked }: { slug: string; item:
             <>
               {" · "}
               <Link href={`/a/${slug}/test/work/${latest.id}`} className="underline">
-                {shown ? (latest.grade?.percent != null ? `Result: ${Math.round(latest.grade.percent)}%${latest.grade.waiting ? " so far" : ""}` : "See your results") : "Handed in, waiting for review"}
+                {shown ? "View feedback" : "Awaiting review"}
               </Link>
               {latest.late && " · late"}
             </>
@@ -68,10 +74,10 @@ function ScenarioLine({ slug, item, assignment, blocked }: { slug: string; item:
       </div>
       {open ? (
         <Link href={`/a/${slug}/test/work/${open.id}`} className={buttonVariants({ size: "sm" })}>
-          {open.returned_at ? "See what to change" : hasPassed(open.deadline_at) ? "Time's up: hand it in" : "Continue"}
+          {open.returned_at ? "Review requested changes" : hasPassed(open.deadline_at) ? "Submit saved work" : "Continue"}
         </Link>
       ) : more ? (
-        <StartButton title={scenario.title} rules={assignment ? describeRules(assignment) : []} again={done.length > 0} start={startWork.bind(null, slug, scenario.id, assignment?.id ?? null)} />
+        <StartButton title={scenario.title} rules={assignment ? describeRules(assignment) : []} timed={assignment?.time_limit_minutes != null} again={done.length > 0} start={startWork.bind(null, slug, scenario.id, assignment?.id ?? null)} />
       ) : (
         blocked && !latest && <span className="text-sm text-muted-foreground">{blocked}</span>
       )}
@@ -79,21 +85,28 @@ function ScenarioLine({ slug, item, assignment, blocked }: { slug: string; item:
   );
 }
 
+function assignmentDone({ lessons, scenarios }: AssignedWork) {
+  return lessons.every((lesson) => lesson.done) && scenarios.every(({ attempts }) => (
+    attempts.some((attempt) => attempt.status === "submitted") && !attempts.some((attempt) => attempt.status === "in_progress")
+  ));
+}
+
 function AssignmentCard({ slug, work }: { slug: string; work: AssignedWork }) {
   const { assignment: a, lessons, scenarios } = work;
   const left = lessons.filter((l) => !l.done).length;
   const early = a.opens_at !== null && !hasPassed(a.opens_at);
-  const finished = left === 0 && scenarios.every((s) => s.attempts.some((x) => x.status === "submitted"));
+  const finished = assignmentDone(work);
+  const awaitingReview = finished && scenarios.some((s) => s.attempts[0]?.results === "after_review" && !s.attempts[0]?.released_at);
   const overdue = !finished && hasPassed(a.due_at);
   const blocked = early ? "Not open yet" : a.lessons_first && left > 0 ? "Opens when the lessons are finished" : null;
   return (
-    <section aria-labelledby={`a-${a.id}`} className="rounded-xl border bg-card">
+    <section id={`a-${a.id}`} aria-labelledby={`title-${a.id}`} tabIndex={-1} className="scroll-mt-24 rounded-xl border bg-card">
       <div className="space-y-1 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id={`a-${a.id}`} className="flex-1 text-lg font-semibold">
+          <h2 id={`title-${a.id}`} className="flex-1 text-lg font-semibold">
             {a.title}
           </h2>
-          {finished && <Badge variant="secondary">Done</Badge>}
+          {finished && <Badge variant="secondary">{awaitingReview ? "Awaiting review" : "Done"}</Badge>}
           {overdue && <Badge variant="destructive">Overdue</Badge>}
         </div>
         <p className="text-sm text-muted-foreground">
@@ -137,20 +150,29 @@ function AssignmentCard({ slug, work }: { slug: string; work: AssignedWork }) {
   );
 }
 
-async function MyWork({ ctx: { agency, user } }: { ctx: AgencyContext }) {
-  const [{ assigned, practice }, categories] = await Promise.all([myWork(agency.id, user.id), listCategoryNames(agency.id)]);
+async function MyWork({ ctx: { agency, user }, view }: { ctx: AgencyContext; view: "todo" | "practice" | "history" }) {
+  const [{ assigned, practice }, categories, report] = await Promise.all([
+    myWork(agency.id, user.id),
+    view === "practice" ? listCategoryNames(agency.id) : [],
+    view === "history" ? getTrainingReport(agency.id, { userId: user.id }) : null,
+  ]);
+  const active = assigned.filter((work) => !assignmentDone(work));
+  const complete = assigned.filter(assignmentDone);
+  const history = view === "history" ? [...assigned.flatMap((item) => item.scenarios), ...practice]
+    .flatMap(({ scenario, attempts }) => attempts.filter((attempt) => attempt.status === "submitted").map((attempt) => ({ title: scenario.title, attempt })))
+    .sort((a, b) => (b.attempt.submitted_at ?? "").localeCompare(a.attempt.submitted_at ?? "")) : [];
+
   return (
     <>
-      <PageHeader title="Test" description="Scenarios assigned to you, your results, and practice you can do any time." />
+      <PageHeader title="My Training" />
+      <TrainingNav slug={agency.slug} current={view} />
       <div className="max-w-4xl space-y-8">
-        {assigned.length === 0 ? (
-          <EmptyState icon={ClipboardCheckIcon} title="Nothing assigned yet">
-            Your FTO or agency admin assigns scenarios here.
+        {view === "todo" && (active.length ? active.map((w) => <AssignmentCard key={w.assignment.id} slug={agency.slug} work={w} />) : (
+          <EmptyState icon={ClipboardCheckIcon} title="No assignments to do">
+            Browse lessons or practice while you wait for new work.
           </EmptyState>
-        ) : (
-          assigned.map((w) => <AssignmentCard key={w.assignment.id} slug={agency.slug} work={w} />)
-        )}
-        {practice.length > 0 && (
+        ))}
+        {view === "practice" && (practice.length > 0 ? (
           <section className="space-y-3" aria-labelledby="practice-title">
             <div className="space-y-1">
               <h2 id="practice-title" className="text-lg font-semibold">
@@ -169,6 +191,46 @@ async function MyWork({ ctx: { agency, user } }: { ctx: AgencyContext }) {
               </div>
             ))}
           </section>
+        ) : <EmptyState icon={ClipboardCheckIcon} title="No practice scenarios yet" />)}
+        {view === "history" && (
+          <>
+            {history.length > 0 && (
+              <section className="space-y-3" aria-label="Submissions">
+                <h2 className="text-lg font-semibold">Submissions</h2>
+                <ul className="divide-y rounded-xl border">
+                  {history.map(({ title, attempt }) => {
+                    const visible = attempt.released_at || attempt.results === "immediate";
+                    return (
+                      <li key={attempt.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                        <div>
+                          <p className="font-medium">{title}</p>
+                          <p className="text-muted-foreground">{attempt.submitted_at && <LocalDate value={attempt.submitted_at} />}</p>
+                        </div>
+                        <Link href={`/a/${agency.slug}/test/work/${attempt.id}`} className="underline underline-offset-4">
+                          {visible ? "View feedback" : "Awaiting review"}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+            {complete.length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-sm font-medium">Completed assignments ({complete.length})</summary>
+                <div className="mt-3 space-y-4">{complete.map((w) => <AssignmentCard key={w.assignment.id} slug={agency.slug} work={w} />)}</div>
+              </details>
+            )}
+            {history.length === 0 && complete.length === 0 && <EmptyState icon={ClipboardCheckIcon} title="No submissions or completed assignments yet" />}
+            {report && report.tests > 0 && (
+              <>
+                <Stats items={[{ label: "Average on tests", value: report.average === null ? "–" : percentText(report.average), note: tests(report.tests) }]} />
+                <Panel id="skills" title="Results by skill">
+                  <Meters items={SKILLS.flatMap((id) => report.skills.filter((s) => s.id === id)).map((s) => ({ id: s.id, label: SKILL_LABELS[s.id], percent: s.percent, note: tests(s.tests) }))} empty="Nothing has been scored yet." />
+                </Panel>
+              </>
+            )}
+          </>
         )}
       </div>
     </>

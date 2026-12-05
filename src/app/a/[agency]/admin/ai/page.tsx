@@ -76,7 +76,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/ai">, "para
               <TableBody>
                 {people.map((p) => (
                   <TableRow key={p.id ?? "server"}>
-                    <TableCell className="whitespace-normal">{p.id ? (names.get(p.id) ?? "Someone who has left") : "LETA itself, such as checks after a source changed"}</TableCell>
+                    <TableCell className="whitespace-normal">{p.id ? (names.get(p.id) ?? "Someone who has left") : "Elassan itself, such as checks after a source changed"}</TableCell>
                     <TableCell className="text-right tabular-nums">{p.calls.toLocaleString("en-US")}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatUsd(Number(p.cost))}</TableCell>
                   </TableRow>

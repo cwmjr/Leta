@@ -14,7 +14,7 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-muted/40 px-4 py-12">
       <header>
-        <Link href="/" aria-label="LETA home">
+        <Link href="/" aria-label="Elassan home">
           <Logo className="text-lg" />
         </Link>
       </header>
@@ -22,7 +22,7 @@ export default function NotificationsPage() {
         <Card>
           <CardHeader>
             <CardTitle as="h1">Email notices</CardTitle>
-            <CardDescription>What LETA emails you about. Invitations and sign-in links always come.</CardDescription>
+            <CardDescription>What Elassan emails you about. Invitations and sign-in links always come.</CardDescription>
           </CardHeader>
           <CardContent>
             <Suspense fallback={<Skeleton className="h-48 w-full" />}>
@@ -52,10 +52,10 @@ async function Choices() {
       {choices.length ? (
         <NoticesForm choices={choices} />
       ) : (
-        <p className="text-sm text-muted-foreground">You&apos;re not in an agency now, so LETA has nothing to email you about.</p>
+        <p className="text-sm text-muted-foreground">You&apos;re not in an agency now, so Elassan has nothing to email you about.</p>
       )}
       <Link href={back} className="inline-block text-sm text-muted-foreground hover:underline">
-        ← Back to LETA
+        ← Back to Elassan
       </Link>
     </div>
   );

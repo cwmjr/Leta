@@ -10,7 +10,7 @@ import type { NavItem } from "@/components/shell/nav-links";
 import { UserMenu } from "@/components/shell/user-menu";
 import { getMyMemberships, isPlatformAdmin } from "@/lib/auth/dal";
 import { getAgencyContext } from "@/lib/tenant/guards";
-import { ROLE_LABELS, canBuildTraining, isStaffRole } from "@/lib/types";
+import { ROLE_LABELS, isStaffRole } from "@/lib/types";
 
 export default function AgencyLayout({ children, params }: LayoutProps<"/a/[agency]">) {
   return (
@@ -50,25 +50,19 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
 
   const base = `/a/${agency.slug}`;
   const law: NavItem = { href: `${base}/law`, label: "Law", also: [`${base}/tutor`] };
-  const learn: NavItem = { href: `${base}/learn`, label: "Learn" };
-  // Staff come for their own jobs first; what trainees use comes after.
   const items: NavItem[] = isStaffRole(membership.role)
     ? [
         { href: base, label: "Home", exact: true },
         { href: `${base}/review`, label: "Review" },
         { href: `${base}/trainees`, label: "Trainees" },
         { href: `${base}/test`, label: "Assignments" },
-        ...(canBuildTraining(agency, membership.role) ? [{ href: `${base}/studio`, label: "Studio" }] : []),
-        learn,
-        law,
-        ...(membership.role === "admin"
-          ? [
-              { href: `${base}/admin/library`, label: "Library" },
-              { href: `${base}/admin`, label: "Admin", not: [`${base}/admin/library`] },
-            ]
-          : []),
+        ...(membership.role === "admin" ? [{ href: `${base}/admin`, label: "Manage", also: [`${base}/studio`] }] : []),
       ]
-    : [{ href: base, label: "Home", exact: true }, learn, { href: `${base}/test`, label: "Test" }, law];
+    : [
+        { href: base, label: "Home", exact: true },
+        { href: `${base}/test`, label: "My Training", also: [`${base}/learn`] },
+        law,
+      ];
 
   const options = memberships
     .filter((m) => m.agency.status === "active")
@@ -80,7 +74,7 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
       style={agency.primary_color ? ({ "--primary": agency.primary_color } as React.CSSProperties) : undefined}
     >
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
-        <Link href={base} aria-label={`LETA, ${agency.name} home`} className="shrink-0">
+        <Link href={base} aria-label={`Elassan, ${agency.name} home`} className="shrink-0">
           <Logo />
         </Link>
         <Separator orientation="vertical" className="h-5" />
