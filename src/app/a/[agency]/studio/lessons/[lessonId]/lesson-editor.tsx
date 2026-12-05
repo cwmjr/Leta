@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, EyeIcon, Loader2Icon, PlusIcon, SaveIcon, SparklesIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
@@ -58,6 +59,7 @@ type Props = {
 };
 
 export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: initialSources, missing: initiallyMissing, reviewNotes, options, forms: initialForms, check, people, isLive, canPublish, actions }: Props) {
+  const confirmIt = useConfirm();
   const router = useRouter();
   const [content, setContent] = useState(initial);
   const [dirty, setDirty] = useState(false);
@@ -185,7 +187,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
   const add = (type: BlockType) => {
     const { block, key } = emptyBlock(type);
     change((now) => ({ blocks: [...now.blocks, block], keys: key ? { ...now.keys, [block.id]: key } : now.keys }));
-    setOpen((o) => new Set(o).add(block.id));
+    setOpen(new Set([block.id]));
   };
   const remove = (index: number) => {
     const block = content.blocks[index];
@@ -193,47 +195,14 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
     change((now) => ({ blocks: now.blocks.filter((b) => b.id !== block.id), keys: Object.fromEntries(Object.entries(now.keys).filter(([id]) => id !== block.id)) }));
     toast(`Removed ${block.title || BLOCK_LABELS[block.type].toLowerCase()}.`, { action: { label: "Undo", onClick: () => change((now) => ({ blocks: [...now.blocks.slice(0, index), block, ...now.blocks.slice(index)], keys: { ...now.keys, ...(before.keys[block.id] && { [block.id]: before.keys[block.id] }) } })) } });
   };
-  const toggle = (id: string) =>
-    setOpen((o) => {
-      const next = new Set(o);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  // One part open at a time keeps a long editor short enough to find your way around.
+  const toggle = (id: string) => setOpen((o) => (o.has(id) ? new Set() : new Set([id])));
 
   const total = problems.length + unknown.length;
 
   return (
     <EditorContext value={context}>
       <div className="space-y-6">
-        {notes.length > 0 && (
-          <section aria-labelledby="notes-title" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
-            <div className="flex items-center gap-2">
-              <h3 id="notes-title" className="flex-1 font-medium">
-                Check these before publishing
-              </h3>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={pending}
-                onClick={() =>
-                  run("save", async () => {
-                    const result = await actions.clearNotes();
-                    if (result.ok) setNotes([]);
-                    else toast.error(result.message ?? "Couldn't clear the notes.");
-                  })
-                }
-              >
-                I&apos;ve read these
-              </Button>
-            </div>
-            <ul className="list-disc space-y-1 pl-5">
-              {notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </section>
-        )}
 
         {actions.write && content.blocks.length === 0 && (
           <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
@@ -256,19 +225,53 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
           </section>
         )}
 
-        {content.blocks.length > 0 && (
-          <CompliancePanel
-            compliance={compliance}
-            dirty={dirty}
-            canDecide={canPublish}
-            people={people}
-            onOpen={(id) => showPart(id, (part) => setOpen((o) => new Set(o).add(part)))}
-            onFix={(f) => {
-              const next = fixLesson(content, { partId: f.part_id, quote: f.quote, replacement: f.replacement ?? "" });
-              if (next) change(next);
-              return next !== null;
-            }}
-          />
+        {(notes.length > 0 || content.blocks.length > 0) && (
+          <section aria-labelledby="before-title" className="space-y-3">
+            <h3 id="before-title" className="font-semibold">
+              Before you publish
+            </h3>
+            {notes.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
+                <div className="flex items-center gap-2">
+                  <p className="flex-1 font-medium">What AI noticed while writing it</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() =>
+                      run("save", async () => {
+                        const result = await actions.clearNotes();
+                        if (result.ok) setNotes([]);
+                        else toast.error(result.message ?? "Couldn't clear the notes.");
+                      })
+                    }
+                  >
+                    I&apos;ve read these
+                  </Button>
+                </div>
+                <ul className="list-disc space-y-1 pl-5">
+                  {notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {content.blocks.length > 0 && (
+              <CompliancePanel
+                compliance={compliance}
+                dirty={dirty}
+                canDecide={canPublish}
+                people={people}
+                onOpen={(id) => showPart(id, (part) => setOpen(new Set([part])))}
+                onFix={(f) => {
+                  const next = fixLesson(content, { partId: f.part_id, quote: f.quote, replacement: f.replacement ?? "" });
+                  if (next) change(next);
+                  return next !== null;
+                }}
+              />
+            )}
+          </section>
         )}
 
         <ol className="space-y-3">
@@ -309,7 +312,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
                         const before = { block, key: content.keys[block.id] };
                         addSources(result.sources ?? []);
                         setBlock(i, result.block, result.key);
-                        setOpen((o) => new Set(o).add(block.id));
+                        setOpen(new Set([block.id]));
                         if (result.notes?.length) setNotes((n) => [...new Set([...n, ...result.notes!])]);
                         toast.success("Block rewritten.", { duration: 15_000, action: { label: "Undo", onClick: () => setBlock(i, before.block, before.key) } });
                         return { ok: true };
@@ -429,8 +432,8 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               variant="ghost"
               size="sm"
               disabled={pending}
-              onClick={() => {
-                if (!window.confirm("Discard this draft? The published version stays as it is.")) return;
+              onClick={async () => {
+                if (!(await confirmIt({ title: "Discard this draft?", body: "The published version stays as it is.", confirm: "Discard draft", cancel: "Keep editing", destructive: true }))) return;
                 run("save", async () => {
                   const result = await actions.discard();
                   if (!result.ok) return void toast.error(result.message ?? "That didn't work.");
@@ -466,8 +469,8 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               type="button"
               size="sm"
               disabled={pending || compliance.checking || total > 0 || content.blocks.length === 0}
-              onClick={() => {
-                if (notes.length && !window.confirm(`There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} you haven't marked as read. Publish anyway?`)) return;
+              onClick={async () => {
+                if (notes.length && !(await confirmIt({ title: "Publish without reading AI's notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before you publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
                 run("publish", async () => void ((await save()) && (await publishing.go())));
               }}
             >

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AiProposals } from "@/components/library/ai-proposals";
 import { Suspense } from "react";
 import { FolderTreeIcon, ZapIcon } from "lucide-react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
@@ -45,8 +46,11 @@ async function Categories({ params }: { params: Promise<{ agency: string }> }) {
     <>
       <PageHeader
         title="Categories & events"
-        description="Categories organise lessons and scenarios, and let you assign a whole category at once. Events are things that happen in a scenario, like an arrest or an impound, that your policy rules react to."
+        description="Categories organize lessons and scenarios, and let you assign a whole category at once. Events are things that happen in a scenario, like an arrest or an impound, that your policy rules react to."
       />
+      <div className="mb-6 empty:hidden">
+        <AiProposals slug={slug} agencyId={agency.id} kinds={["category", "event_tag"]} />
+      </div>
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Categories</h2>

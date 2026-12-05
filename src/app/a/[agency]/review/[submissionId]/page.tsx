@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PencilIcon } from "lucide-react";
+import { ArrowRightIcon, PencilIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { nowIso } from "@/lib/time";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { Materials } from "@/components/scenario/materials";
@@ -16,8 +18,8 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { toClock } from "@/lib/clock";
 import { citableSources } from "@/lib/learn/library";
 import { memberModules } from "@/lib/learn/store";
-import { reviewState } from "@/lib/scenarios/review";
-import { getGrade, getReview, getScenario, getScenarioKeys, getScenarioVersion, getSubmission, listComments, listHandedIn, listReviewLessons, listScenarioSources, listScores, peopleNames } from "@/lib/scenarios/store";
+import { reviewQueue, reviewState } from "@/lib/scenarios/review";
+import { getGrade, getReview, getScenario, getScenarioKeys, getScenarioVersion, getSubmission, listComments, listHandedIn, listReviewLessons, listPairings, listScenarioSources, listScores, listSubmissions, peopleNames } from "@/lib/scenarios/store";
 import { loadTeaching } from "@/lib/scenarios/teaching";
 import { scenarioLibrary, scenarioVideo } from "@/lib/scenarios/workspace";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -42,15 +44,20 @@ export default function ReviewWorkPage(props: Props) {
 async function Content({ params, searchParams }: Props) {
   const { agency: slug, submissionId } = await params;
   const { v } = await searchParams;
-  const { agency, user } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency, user, membership } = await requireMembership(slug, ["admin", "fto"]);
   const submission = await getSubmission(agency.id, submissionId);
+  const isAdmin = membership.role === "admin";
   if (submission.user_id === user.id) redirect(`/a/${slug}/test/work/${submission.id}`);
-  const [row, handIns, version, trainee] = await Promise.all([
+  const [row, handIns, version, trainee, submissions, pairings] = await Promise.all([
     getScenario(agency.id, submission.scenario_id),
     listHandedIn(agency.id, submission.id),
     getScenarioVersion(agency.id, submission.version_id),
     peopleNames([submission.user_id]),
+    listSubmissions(agency.id),
+    isAdmin ? listPairings(agency.id) : Promise.resolve(new Map<string, string[]>()),
   ]);
+  // What else is waiting for this reviewer, in the order the Review page lists it.
+  const waiting = reviewQueue(submissions.filter((s) => s.user_id !== user.id), pairings, isAdmin ? { userId: user.id } : null, Date.parse(nowIso())).mine.filter((s) => s.id !== submission.id);
   if (!version) notFound();
   const name = trainee.get(submission.user_id) ?? "A trainee";
   const here = `/a/${slug}/review/${submission.id}`;
@@ -83,7 +90,14 @@ async function Content({ params, searchParams }: Props) {
           </span>
         }
         actions={
-          submission.released_at &&
+          <>
+          {waiting.length > 0 && (
+            <Link href={`/a/${slug}/review/${waiting[0].id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Next one ({waiting.length} waiting)
+              <ArrowRightIcon aria-hidden />
+            </Link>
+          )}
+          {submission.released_at &&
           isLatest && (
             <ConfirmActionButton
               label="Change the review"
@@ -93,7 +107,8 @@ async function Content({ params, searchParams }: Props) {
               <PencilIcon aria-hidden />
               Change the review
             </ConfirmActionButton>
-          )
+          )}
+          </>
         }
       />
       {handIns.length > 1 && (

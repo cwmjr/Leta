@@ -10,6 +10,7 @@ const ACTIONS: Record<string, string> = {
   "member.enabled": "Gave someone access again",
   "pairing.added": "Paired a trainee with an FTO",
   "pairing.removed": "Ended a pairing",
+  "member.cohort": "Moved trainees to another cohort",
   "module.published": "Published a module",
   "module.unpublished": "Took back a module",
   "module.archived": "Archived a module",
@@ -58,7 +59,9 @@ export type LoggedEvent = { id: number; actor_id: string | null; action: string;
 
 /** The people an entry is about, by user id: the FTO and trainee of a pairing, or who was invited, changed or reviewed. */
 export function peopleIn(e: Pick<LoggedEvent, "target_type" | "target_id" | "details">, userOf: ReadonlyMap<string, string>): string[] {
-  const paired = [e.details.traineeUserId, e.details.ftoUserId].filter((x): x is string => typeof x === "string");
+  const many = (key: string) => (Array.isArray(e.details[key]) ? (e.details[key] as unknown[]) : [e.details[key]]);
+  // One pairing, or several at once: an FTO with many trainees, or a trainee with many FTOs.
+  const paired = [...many("traineeUserIds"), e.details.traineeUserId, e.details.ftoUserId, ...many("ftoUserIds")].filter((x): x is string => typeof x === "string").slice(0, 20);
   if (paired.length) return paired;
   if (!e.target_id) return [];
   if (e.target_type === "user") return [e.target_id];

@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Loader2Icon, SparklesIcon, TagsIcon, Trash2Icon } from "lucide-react";
@@ -10,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ReviewBadge, TreatmentBadge } from "@/components/law/badges";
-import { formatUsd } from "@/lib/ai/models";
+import { aboutCost } from "@/lib/ai/models";
 import { MAX_ELEMENTS_BATCH, estimateElementsCost } from "@/lib/law/analysis";
 import type { CaseTreatment, ReviewStatus } from "@/lib/law/types";
 import { listTitles } from "@/lib/learn/check";
@@ -112,6 +113,7 @@ type Props = {
 
 /** The agency's training statutes or cases, with actions on the ones that are ticked. */
 export function TrainingList({ kind, items, categories, setCategories, remove, draft }: Props) {
+  const confirmIt = useConfirm();
   const [filter, setFilter] = useState("all");
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [pending, startTransition] = useTransition();
@@ -176,21 +178,21 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
                   ? "Reading…"
                   : toDraft.length > MAX_ELEMENTS_BATCH
                     ? `Draft elements (up to ${MAX_ELEMENTS_BATCH} at a time)`
-                    : `Draft elements for ${toDraft.length} (about ${formatUsd(estimateElementsCost(toDraft.map(() => 3_000)))})`}
+                    : `Draft elements for ${toDraft.length}${aboutCost(estimateElementsCost(toDraft.map(() => 3_000)))}`}
               </Button>
             )}
             <Button
               variant="ghost"
               size="sm"
               disabled={pending}
-              onClick={() => {
+              onClick={async () => {
                 const verified = kind === "statute" ? selected.filter((i) => i.status === "verified").length : 0;
                 const lost = verified ? ` The elements you verified for ${verified === selected.length ? "them" : `${verified} of them`} will be deleted.` : "";
                 const content = [...new Set(selected.flatMap((i) => i.usedIn))];
                 const used = content.length
                   ? `\n\nPublished lessons or scenarios rely on ${selected.length === 1 ? "it" : "some of them"}: ${listTitles(content)}. They'll stay up and be marked as outside your training set${verified ? ", without the elements you verified" : ""}. Review them afterwards.`
                   : "";
-                if (window.confirm(`Remove ${selected.length} ${kind === "statute" ? "statute" : "case"}${selected.length === 1 ? "" : "s"} from your training set?${lost}${used}`)) {
+                if (await confirmIt({ title: `Remove ${selected.length} ${kind === "statute" ? "statute" : "case"}${selected.length === 1 ? "" : "s"} from your training set?`, body: `${lost}${used}`.trim() || undefined, confirm: "Remove", destructive: true })) {
                   run("remove", () => remove(selected.map((i) => i.id)));
                 }
               }}

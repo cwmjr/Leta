@@ -1,5 +1,6 @@
 "use client";
 
+import { splitQuestion, useConfirm } from "@/components/ui/confirm";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownIcon, CheckIcon, Loader2Icon, PlusIcon, SendIcon, Undo2Icon, XIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -202,6 +203,7 @@ function Lessons({ slug, ids, lessons, onChange, suggested, all }: { slug: strin
 }
 
 function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { slug: string; ids: Ids; initial: string; feedback: TaskFeedback; waiting: number; unkept: number; canReturn: boolean }) {
+  const confirmIt = useConfirm();
   const [summary, setSummary] = useState(initial);
   const [stored, setStored] = useState(initial);
   const [failed, setFailed] = useState(false);
@@ -219,7 +221,7 @@ function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { 
     return () => clearTimeout(timer);
   }, [summary, stored, slug, ids.versionId]);
 
-  const decide = (decision: ReviewDecision) => {
+  const decide = async (decision: ReviewDecision) => {
     const dropped = unkept > 0 ? ` AI's ${unkept === 1 ? "suggested comment" : `${unkept} suggested comments`} you haven't kept will be deleted.` : "";
     const ask =
       decision === "returned"
@@ -227,7 +229,7 @@ function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { 
         : canReturn
           ? `Approve this? The trainee sees the results, the answers and your comments.${dropped}`
           : `Send your review? The trainee sees your summary and comments.${dropped}`;
-    if (!window.confirm(ask)) return;
+    if (!(await confirmIt({ ...splitQuestion(ask), confirm: decision === "returned" ? "Send it back" : canReturn ? "Approve" : "Send the review" }))) return;
     setGoing(decision);
     run(async () => {
       const result = await decideReview(slug, ids.submissionId, ids.versionId, decision, summary);

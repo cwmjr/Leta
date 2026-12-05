@@ -8,7 +8,7 @@ import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { byCategory, listCategoryNames, memberModules, type ModuleOverview } from "@/lib/learn/store";
 import { requireMembership } from "@/lib/tenant/guards";
-import { isStaffRole } from "@/lib/types";
+import { canBuildTraining, isStaffRole } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Learn" };
 
@@ -51,6 +51,7 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
   const { agency: slug } = await params;
   const { agency, membership, user } = await requireMembership(slug);
   const staff = isStaffRole(membership.role);
+  const builds = canBuildTraining(agency, membership.role);
   const [{ modules, completed, started }, categories] = await Promise.all([memberModules(agency.id, user.id), listCategoryNames(agency.id)]);
 
   const isLocked = (m: ModuleOverview) => !staff && m.waitingFor.length > 0;
@@ -64,7 +65,7 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
         title="Learn"
         description="Lessons on report writing, forms, procedure, statutes and case law."
         actions={
-          staff && (
+          builds && (
             <Link href={`/a/${slug}/studio`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               Open the studio
             </Link>
@@ -73,7 +74,7 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
       />
       {modules.length === 0 ? (
         <EmptyState icon={BookOpenCheckIcon} title="No modules published yet">
-          {staff ? (
+          {builds ? (
             <>
               Build and publish modules in the{" "}
               <Link href={`/a/${slug}/studio`} className="underline">

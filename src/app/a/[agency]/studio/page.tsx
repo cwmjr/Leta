@@ -8,7 +8,7 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { getMonthSpend } from "@/lib/ai/usage";
 import { listCategoryNames, listDemoModules, listDrafts, listLessons, listModules } from "@/lib/learn/store";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { copyDemoModule, createModule, planModuleWithAi, reorderModules } from "./actions";
 import { NewModuleDialog, PlanModuleForm } from "./module-forms";
 import { ModuleList, type ModuleRow } from "./module-list";
@@ -26,7 +26,7 @@ export default function StudioPage({ params }: PageProps<"/a/[agency]/studio">) 
 
 async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params">) {
   const { agency: slug } = await params;
-  const { agency } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency } = await requireBuilder(slug);
   const [modules, lessons, drafts, categories, spent, demos] = await Promise.all([
     listModules(agency.id),
     listLessons(agency.id),

@@ -19,13 +19,12 @@ import type { LessonForm, ModuleStatus } from "@/lib/learn/types";
 import { LessonWriterError, planModule, rewriteBlock, writeLesson, type LessonPlan } from "@/lib/learn/write";
 import { mapLimit } from "@/lib/map-limit";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { findLaw, findPolicy } from "@/lib/tutor/find";
 import { makeRef, type TutorSource } from "@/lib/tutor/refs";
-import type { ActionState, MemberRole } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 import { dbErrorMessage, invalid } from "@/lib/validation";
 
-const STAFF: MemberRole[] = ["admin", "fto"];
 const NOT_PUBLISHER: ActionState = { ok: false, message: "Only an agency admin can publish. Ask one to review and publish this." };
 const uuid = z.uuid("Reload the page and try again.");
 
@@ -43,7 +42,7 @@ const moduleDetails = z.object({
 const DUPLICATE_MODULE = "A module with that name already exists.";
 
 export async function createModule(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = moduleDetails.safeParse({ title: formData.get("title"), description: formData.get("description") ?? "", categoryId: formData.get("categoryId") || null });
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
@@ -62,7 +61,7 @@ const moduleInput = moduleDetails.extend({ requires: z.array(z.uuid()).max(20) }
 export type ModuleInput = z.input<typeof moduleInput>;
 
 export async function saveModule(slug: string, id: string, input: ModuleInput): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const parsed = moduleInput.safeParse(input);
   if (!parsed.success || !isUuid(id)) return parsed.success ? { ok: false, message: "Reload the page and try again." } : { ok: false, message: parsed.error.issues[0]?.message };
   const { title, description, categoryId, requires } = parsed.data;
@@ -93,7 +92,7 @@ const STATUS_DONE: Record<ModuleStatus, string> = {
 };
 
 export async function setModuleStatus(slug: string, id: string, status: ModuleStatus): Promise<ActionState> {
-  const { agency, membership, user } = await requireMembership(slug, STAFF);
+  const { agency, membership, user } = await requireBuilder(slug);
   const parsed = z.enum(["draft", "published", "archived"]).safeParse(status);
   if (!parsed.success || !isUuid(id)) return { ok: false, message: "Reload the page and try again." };
   if (status === "published") {
@@ -110,7 +109,7 @@ export async function setModuleStatus(slug: string, id: string, status: ModuleSt
 }
 
 export async function deleteModule(slug: string, id: string): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   if (!isUuid(id)) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("modules").delete().eq("id", id).eq("agency_id", agency.id).select("title");
@@ -125,7 +124,7 @@ const orderInput = z.array(z.uuid()).max(500);
 
 /** Saves the order of modules or of a module's lessons. Only rows that moved are written. */
 async function saveOrder(slug: string, table: "modules" | "lessons", ids: string[]): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const parsed = orderInput.safeParse(ids);
   if (!parsed.success) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
@@ -149,7 +148,7 @@ export const reorderLessons = async (slug: string, ids: string[]) => saveOrder(s
 // Lessons
 // ---------------------------------------------------------------------------------------------
 export async function createLesson(slug: string, moduleId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = z.object({ title: z.string().trim().min(1, "Name the lesson.").max(160) }).safeParse({ title: formData.get("title") });
   if (!parsed.success) return invalid(parsed.error);
   if (!isUuid(moduleId)) return { ok: false, message: "Reload the page and try again." };
@@ -176,7 +175,7 @@ const lessonDetails = z.object({
 export type LessonDetails = z.input<typeof lessonDetails>;
 
 export async function saveLessonDetails(slug: string, id: string, input: LessonDetails): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const parsed = lessonDetails.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message };
   if (!isUuid(id)) return { ok: false, message: "Reload the page and try again." };
@@ -199,7 +198,7 @@ export async function saveLessonDetails(slug: string, id: string, input: LessonD
 }
 
 export async function setLessonArchived(slug: string, id: string, archived: boolean): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!isUuid(id)) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -214,7 +213,7 @@ export async function setLessonArchived(slug: string, id: string, archived: bool
 }
 
 export async function deleteLesson(slug: string, id: string): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   if (!isUuid(id)) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("lessons").delete().eq("id", id).eq("agency_id", agency.id).select("title, module_id");
@@ -229,7 +228,7 @@ export async function deleteLesson(slug: string, id: string): Promise<ActionStat
 // Drafts
 // ---------------------------------------------------------------------------------------------
 export async function startDraft(slug: string, lessonId: string): Promise<ActionState> {
-  await requireMembership(slug, STAFF);
+  await requireBuilder(slug);
   if (!isUuid(lessonId)) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_lesson_draft", { p_lesson_id: lessonId });
@@ -240,7 +239,7 @@ export async function startDraft(slug: string, lessonId: string): Promise<Action
 
 /** Throws away a draft of a lesson that has a published version. */
 export async function discardDraft(slug: string, versionId: string): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!isUuid(versionId)) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("lesson_versions").delete().eq("id", versionId).eq("agency_id", agency.id).eq("status", "draft").select("id");
@@ -271,7 +270,7 @@ export type SaveState = ActionState & {
 const CHANGED: SaveState = { ok: false, message: "Someone else changed this draft since you opened it. Copy anything you want to keep, then reload the page." };
 
 async function storeDraft(slug: string, versionId: string, content: LessonContent, opts: { refreshSources?: boolean; fromAi?: boolean; notes?: string[] } = {}): Promise<SaveState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const supabase = await createClient();
   const { sources, missing } = await lessonSources(supabase, agency.id, content.blocks, await listSources(agency.id, versionId), { refresh: opts.refreshSources });
   const { error } = await supabase.rpc("save_lesson_draft", {
@@ -290,7 +289,7 @@ async function storeDraft(slug: string, versionId: string, content: LessonConten
 
 /** Saves the draft with the AI writer's notes that haven't been dealt with yet. */
 export async function saveDraft(slug: string, versionId: string, input: LessonContent, notes: string[], loadedAt: string): Promise<SaveState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const parsed = lessonContentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: contentError(parsed.error, input) };
   const left = z.array(z.string().max(2_000)).safeParse(notes);
@@ -302,7 +301,7 @@ export async function saveDraft(slug: string, versionId: string, input: LessonCo
 
 /** Records the lesson's sources as they are in the library now, once someone has checked the lesson against them. */
 export async function acceptCurrentSources(slug: string, versionId: string): Promise<SaveState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const version = isUuid(versionId) ? await getVersion(agency.id, versionId) : null;
   if (version?.status !== "draft") return { ok: false, message: "This draft isn't there any more. Reload the page." };
   const result = await storeDraft(slug, versionId, { blocks: version.blocks, keys: (await getStaffKeys(agency.id, versionId)).keys }, { refreshSources: true });
@@ -311,7 +310,7 @@ export async function acceptCurrentSources(slug: string, versionId: string): Pro
 
 /** `note`: why it's published although the compliance check found something serious, or couldn't be done. */
 export async function publishLesson(slug: string, versionId: string, note = ""): Promise<PublishState> {
-  const { agency, membership, user } = await requireMembership(slug, STAFF);
+  const { agency, membership, user } = await requireBuilder(slug);
   if (!mayPublish(agency, membership.role)) return NOT_PUBLISHER;
   const version = isUuid(versionId) ? await getVersion(agency.id, versionId) : null;
   if (version?.status !== "draft") return { ok: false, message: "This draft isn't there any more. Reload the page." };
@@ -342,7 +341,7 @@ export async function publishLesson(slug: string, versionId: string, note = ""):
 // ---------------------------------------------------------------------------------------------
 /** Checks an exercise in a preview. Nothing is recorded. */
 export async function previewBlock(slug: string, versionId: string, blockId: string, input: unknown): Promise<SubmitState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   try {
     const version = isUuid(versionId) ? await getVersion(agency.id, versionId) : null;
     if (!version) throw new AttemptError("This draft isn't there any more. Reload the page.");
@@ -358,7 +357,7 @@ export async function previewBlock(slug: string, versionId: string, blockId: str
 
 /** Passages a lesson can cite, best matches first. */
 export async function findSources(slug: string, query: string, where: "law" | "policy"): Promise<{ sources: TutorSource[]; message?: string }> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = z.string().trim().min(2, "Type at least two letters.").max(300).safeParse(query);
   if (!parsed.success) return { sources: [], message: parsed.error.issues[0]?.message };
   const ctx = { supabase: await createClient(), agency, userId: user.id };
@@ -373,7 +372,7 @@ export async function findSources(slug: string, query: string, where: "law" | "p
 
 /** A published form with its page images and cells, for filling in answers. */
 export async function loadForm(slug: string, formId: string): Promise<LessonForm | null> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!uuid.safeParse(formId).success) return null;
   const supabase = await createClient();
   const { data } = await supabase.from("department_forms").select("id, current_version_id").eq("agency_id", agency.id).eq("id", formId).maybeSingle();
@@ -401,7 +400,7 @@ export type PlanState = ActionState & { moduleId?: string; lessons?: number; gap
 
 /** Plans a module with AI and creates it as a draft: lessons with a written plan each, and no content yet. */
 export async function planModuleWithAi(slug: string, input: { intent: string; categoryId: string | null }): Promise<PlanState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = z
     .object({ intent: z.string().trim().min(10, "Say a little more about what trainees should learn.").max(MAX_INTENT_CHARS, "That's too long. Keep it to the main points."), categoryId: z.uuid().nullable() })
     .safeParse(input);
@@ -452,7 +451,7 @@ export type WriteState = SaveState & { content?: LessonContent };
  * rewrites what's there. Nothing reaches trainees until someone publishes it.
  */
 export async function writeLessonWithAi(slug: string, lessonId: string, instruction = ""): Promise<WriteState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const wanted = z.string().trim().max(MAX_INSTRUCTION_CHARS, "Keep it to a few sentences.").safeParse(instruction);
   if (!wanted.success) return { ok: false, message: wanted.error.issues[0]?.message };
   const plan = await loadPlan(agency.id, lessonId);
@@ -479,7 +478,7 @@ export type BlockState = ActionState & { block?: Block; key?: BlockKey; notes?: 
 
 /** Rewrites one block of the lesson as it is in the editor. The editor saves the result. */
 export async function rewriteBlockWithAi(slug: string, lessonId: string, input: LessonContent, blockId: string, instruction: string): Promise<BlockState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = lessonContentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: contentError(parsed.error, input) };
   const wanted = z.string().trim().max(MAX_INSTRUCTION_CHARS, "Keep it to a few sentences.").safeParse(instruction);
@@ -514,7 +513,7 @@ async function usableLaw(agency: { id: string; state: string | null }, lessons: 
 
 /** Copies one of the demo agency's published modules into this agency as drafts to adapt. */
 export async function copyDemoModule(slug: string, demoModuleId: string): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   if (agency.is_demo || !isUuid(demoModuleId)) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_demo_module", { p_module_id: demoModuleId });
@@ -557,7 +556,7 @@ export async function copyDemoModule(slug: string, demoModuleId: string): Promis
 }
 
 export async function clearReviewNotes(slug: string, versionId: string): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!isUuid(versionId)) return { ok: false, message: "Reload the page and try again." };
   const supabase = await createClient();
   const { error } = await supabase.from("lesson_keys").update({ review_notes: [] }).eq("agency_id", agency.id).eq("version_id", versionId);

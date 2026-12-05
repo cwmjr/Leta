@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { CheckIcon, CloudOffIcon, Loader2Icon, TimerIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ function useCountdown(clock: Props["clock"]): number | null {
 const showTime = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 
 export function Workspace({ content, library, video, initial, rev: initialRev, clock, save, handIn, loadForm, handInLabel = "Hand in", returned }: Props) {
+  const confirmIt = useConfirm();
   const [work, setWork] = useState(initial);
   const [taskId, setTaskId] = useState(content.tasks[0]?.id ?? "");
   const [openForms, setOpenForms] = useState(library.loadedForms);
@@ -206,10 +208,25 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
           type="button"
           size="sm"
           disabled={frozen || stuck}
-          onClick={() => {
+          onClick={async () => {
             const missing = content.tasks.flatMap((t) => gaps(t.id).map((g) => `${t.title || TASK_LABELS[t.type]}: ${g}`));
-            const ask = missing.length ? `Still to do:\n\n${missing.slice(0, 8).join("\n")}${missing.length > 8 ? `\nand ${missing.length - 8} more` : ""}\n\n${handInLabel} anyway?` : save ? "Hand in your work? You can't change it afterwards." : null;
-            if (!ask || window.confirm(ask)) finish();
+            if (missing.length) {
+              const go = await confirmIt({
+                title: `${handInLabel} with some of it still to do?`,
+                body: (
+                  <ul className="list-disc space-y-0.5 pl-5">
+                    {missing.slice(0, 8).map((m) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                    {missing.length > 8 && <li>and {missing.length - 8} more</li>}
+                  </ul>
+                ),
+                confirm: `${handInLabel} anyway`,
+                cancel: "Keep working",
+              });
+              if (!go) return;
+            } else if (save && !(await confirmIt({ title: "Hand in your work?", body: "You can't change it afterwards.", confirm: "Hand in", cancel: "Keep working" }))) return;
+            finish();
           }}
         >
           {handingIn && <Loader2Icon className="animate-spin" aria-hidden />}

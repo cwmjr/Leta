@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useMemo, useState, useTransition } from "react";
 import { CheckIcon, CopyIcon, Loader2Icon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormMessage } from "@/components/forms/form-message";
 import { QuotedListEditor, newQuotedItem, type QuotedItem } from "@/components/law/quoted-list-editor";
-import { formatUsd } from "@/lib/ai/models";
+import { aboutCost } from "@/lib/ai/models";
 import { estimateElementsCost, lawQuoteFinder } from "@/lib/law/analysis";
 import type { LawDegree, LawElement } from "@/lib/law/types";
 import type { ActionState } from "@/lib/types";
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export function ElementsEditor(props: Props) {
+  const confirmIt = useConfirm();
   const [elements, setElements] = useState<QuotedItem[]>(() => props.elements.map((e) => newQuotedItem({ key: e.id, text: e.text, quote: e.quote })));
   const [degrees, setDegrees] = useState<QuotedItem[]>(() => props.degrees.map((d) => newQuotedItem({ key: d.id, title: d.degree, text: d.when, quote: d.quote })));
   const [note, setNote] = useState(props.note);
@@ -48,8 +50,8 @@ export function ElementsEditor(props: Props) {
       if (result.ok) toast.success(result.message ?? "Saved.");
     });
   };
-  const replace = (which: "ai" | "copy", action: () => Promise<ActionState>) => {
-    if (hasContent && !window.confirm("Replace these elements with a new draft? It will need verifying again.")) return;
+  const replace = async (which: "ai" | "copy", action: () => Promise<ActionState>) => {
+    if (hasContent && !(await confirmIt({ title: "Replace these elements with a new draft?", body: "It will need verifying again.", confirm: "Replace them" }))) return;
     run(which, action);
   };
   const save = (verified: boolean) =>
@@ -70,7 +72,7 @@ export function ElementsEditor(props: Props) {
           {props.aiReady && (
             <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => replace("ai", props.draft)}>
               {busy("ai") ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-              {busy("ai") ? "Reading the section…" : `Draft with AI (about ${formatUsd(estimateElementsCost([props.body.length]))})`}
+              {busy("ai") ? "Reading the section…" : `Draft with AI${aboutCost(estimateElementsCost([props.body.length]))}`}
             </Button>
           )}
           {props.sharedAvailable && (

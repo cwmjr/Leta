@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
 import { getDraft, getLesson, getVersion, listSources } from "@/lib/learn/store";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { previewBlock } from "../../../actions";
 
 export const metadata: Metadata = { title: "Try the lesson" };
@@ -26,7 +26,7 @@ export default function LessonPreviewPage({ params }: Props) {
 /** The lesson exactly as trainees get it, from the draft if there is one. Nothing done here is recorded. */
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, lessonId } = await params;
-  const { agency } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency } = await requireBuilder(slug);
   const lesson = await getLesson(agency.id, lessonId);
   const version = (await getDraft(agency.id, lesson.id)) ?? (lesson.current_version_id ? await getVersion(agency.id, lesson.current_version_id) : null);
   if (!version) notFound();

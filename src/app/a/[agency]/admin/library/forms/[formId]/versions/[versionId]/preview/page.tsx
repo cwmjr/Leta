@@ -39,7 +39,7 @@ async function PreviewVersionPageContent({ params }: Pick<PageProps<"/a/[agency]
           {form.name} · v{v.version_no}
         </h1>
         <Badge variant={v.status === "published" ? "default" : v.status === "draft" ? "secondary" : "outline"}>
-          {v.status === "published" ? "Published" : v.status === "draft" ? "Draft" : "Retired"}
+          {v.status === "published" ? "Published" : v.status === "draft" ? "Draft" : "Older version"}
         </Badge>
         {v.status === "draft" && (
           <Link href={`${base}/versions/${v.id}`} className={buttonVariants({ size: "sm" })}>

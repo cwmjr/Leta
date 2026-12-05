@@ -139,8 +139,8 @@ render worker can crash.
 ## Legal library
 
 - **Shared and private.** Law and cases with no `agency_id` are the shared library: platform admins
-  manage it under **Platform admin → Shared law / Shared cases**, and every agency sees its own
-  state's and federal law. Agency admins add private law and cases under **Library**.
+  manage it under **Platform admin → Shared law**, and every agency sees its own
+  state's and federal law. Agency admins add private law and cases under **Library → Statutes and cases**.
 - **Reading a code.** `src/lib/law/parse-statutes.ts` splits a file into numbered sections and works
   out what its numbers look like. If it splits a file wrongly, enter an example section number on the
   source and read it again. Uploading a new version matches sections by number, so training sets
@@ -151,7 +151,7 @@ render worker can crash.
 - **Treatment.** Whether a case is still good law is recorded by a person. AI never sets it.
 - **CourtListener (optional).** Set `COURTLISTENER_API_TOKEN` to import opinions by citation. Only the
   citation is sent. Without it, upload or paste the opinion.
-- **Tutor.** It searches the agency's training set (or the whole library, if the agency allows it in
+- **Tutor.** Asked from the top of the **Law** page. It searches the agency's training set (or the whole library, if the agency allows it in
   Settings) and its documents, and cites each passage it used. A citation that matches nothing it
   looked up is marked as unsupported. Conversations are private to the person having them. Each
   member can ask 60 questions in 24 hours (`src/lib/tutor/limits.ts`), within the agency's AI budget.
@@ -195,7 +195,7 @@ render worker can crash.
   answers, and each form's answer key in a call of its own. As with lessons, `src/lib/scenarios/generate.ts`
   checks every statute, case, step, cell and quote against what the AI was given, and lists what it dropped or
   couldn't find in the facts. AI can't watch videos; it works from the transcript and notes staff write.
-- **Report types** (Library → Report types) are the agency's reports: their sections, and what each is graded on.
+- **Report types** (Library → Report types) are the agency's reports: their sections, and what each is scored on.
   A scenario keeps its own copy. New ones start from a template (`src/lib/scenarios/report-templates.ts`): incident,
   arrest, supplemental, use of force, DUI, and affidavits for search and arrest warrants. The templates hold common
   sections and criteria, not any agency's rules; AI can fill one in from the agency's own manual.
@@ -269,7 +269,7 @@ means nothing conflicts with what's uploaded.
 ## Dashboards
 
 - **Where.** Home shows each person what to do next and how things stand. **Trainees** has the list, **Results**,
-  **Mastery** (people by objective) and, for admins, **Reviews** (how long they take). **Admin** has **AI use** and
+  **Mastery** (people by objective) and, for admins, **Review times**. **Admin** has **AI use** and
   **Activity**. **Platform admin → Agencies** shows people, files and AI spending, and nothing about training.
 - **What counts.** Assigned tests that are handed in, once their results are out. If someone did a scenario more than
   once, the last time counts. An objective is judged by the tasks of its kind, or by the whole test when there are
@@ -296,6 +296,36 @@ An agency's admin can let one platform admin look into their agency for up to se
 - **What it shows.** How the agency is set up, its people, titles and status of its library and training, test results
   and the activity log. Never what trainees wrote, scenario answers, conversations with the tutor, footage or files.
   Nothing can be changed.
+
+## Finding your way around
+
+- **Tabs by role.** Trainees see Home, Learn, Test and Law. Staff see their own work first: Home, Review, Trainees,
+  Assignments and Studio, then Learn and Law. Admins also get Library and Admin. On narrow screens the tabs become a
+  menu named after the page you're on (`src/components/shell/main-nav.tsx`).
+- **Studio for FTOs** only when the agency turns on *FTOs build lessons and scenarios* in Settings, and publishing as
+  well only with *and publish them*. Otherwise FTOs review and assign what admins publish. `requireBuilder` in
+  `src/lib/tenant/guards.ts` checks it on every Studio page and action.
+- **The Library** is in three groups down the side: policy and forms, law, and how training is organized. Statutes,
+  codes and cases are one section with three views. What AI suggests from the agency's documents waits on the page
+  it belongs to; the overview starts it.
+- **People** is one table: role, FTO and cohort for everyone, changed in place or for many trainees at once. A new
+  trainee can be paired with an FTO in the invitation.
+- **Shortcuts.** A published scenario or module has **Assign**, a trainee's page has **Assign work**, publishing offers
+  to assign it, and a review has **Next one**.
+- **Asking first.** Anything hard to undo asks in the app's own dialog (`src/components/ui/confirm.tsx`), with buttons
+  that say what they do. Deleting a review comment or a tutor conversation asks nothing and offers Undo instead.
+
+## Email notices
+
+- **Who gets what.** Trainees: new work, and a review that comes back approved or for changes. FTOs and admins: each
+  morning that tests are waiting for them, a list of them. Admins: a summary on Mondays. Everyone chooses under
+  **Email notices** in the account menu (`/account/notifications`).
+- **Sending** (`src/lib/notices/`). Through Resend, with `RESEND_API_KEY` and `EMAIL_FROM` set in Vercel. Only
+  production sends; elsewhere the emails go to the server log, so trying things never mails a real person. Each one is
+  recorded in `notice_log` before it goes, so nothing is sent twice. Only people who can sign in get them.
+- **When.** New work and reviews right after they happen. The morning list and the Monday summary from
+  `/api/cron/notices` at 13:00 UTC (`vercel.json`), which needs `CRON_SECRET` like the compliance check. Times in an
+  email are in the agency's state's time zone.
 
 ## Accessibility
 

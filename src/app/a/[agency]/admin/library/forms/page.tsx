@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AiProposals } from "@/components/library/ai-proposals";
 import Link from "next/link";
 import { ChevronRightIcon, ClipboardListIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -86,9 +87,12 @@ async function FormsPageContent({ params }: Pick<PageProps<"/a/[agency]/admin/li
     <>
       <PageHeader
         title="Forms"
-        description="Upload a blank form as a PDF or a scan. LETA turns it into a fillable copy that looks like the original, so trainees practise on the real thing and every cell can be graded."
+        description="Upload a blank form as a PDF or a scan. LETA turns it into a fillable copy that looks like the original, so trainees practice on the real thing and every cell can be graded."
         actions={<FormDetailsDialog action={createForm.bind(null, slug)} documents={docData ?? []} />}
       />
+      <div className="mb-6 empty:hidden">
+        <AiProposals slug={slug} agencyId={agency.id} kinds={["field_guidance"]} />
+      </div>
       {active.length === 0 ? (
         <EmptyState icon={ClipboardListIcon} title="No forms yet">
           Add the forms your officers fill out most, such as a lethality assessment after a DV arrest or

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NavLinks } from "@/components/shell/nav-links";
 import { Suspense } from "react";
 import { CasesView } from "@/components/law/library-views";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
@@ -17,5 +18,10 @@ export default function PlatformCasesPage() {
 
 async function Content() {
   await requirePlatformAdmin();
-  return <CasesView agency={null} slug={null} />;
+  return (
+    <>
+      <NavLinks label="Shared law" className="mb-6 border-b pb-2" items={[{ href: "/platform/law", label: "Statutes and codes" }, { href: "/platform/cases", label: "Cases" }]} />
+      <CasesView agency={null} slug={null} />
+    </>
+  );
 }

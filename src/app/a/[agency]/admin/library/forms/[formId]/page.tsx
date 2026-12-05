@@ -155,7 +155,7 @@ async function FormPageContent({ params }: Pick<PageProps<"/a/[agency]/admin/lib
                 <li key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <span className="w-10 font-mono text-sm">v{v.version_no}</span>
                   <Badge variant={v.status === "published" ? "default" : v.status === "draft" ? "secondary" : "outline"}>
-                    {v.status === "published" ? "Published" : v.status === "draft" ? "Draft" : "Retired"}
+                    {v.status === "published" ? "Published" : v.status === "draft" ? "Draft" : "Older version"}
                   </Badge>
                   <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
                     {v.fieldCount} fields · {v.source_file_name} · {LAYOUT_SOURCE[v.layout_source]}

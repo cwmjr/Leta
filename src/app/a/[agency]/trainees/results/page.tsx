@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { canBuildTraining } from "@/lib/types";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChartNoAxesColumnIcon } from "lucide-react";
@@ -31,6 +32,7 @@ const MAX_OBJECTIVES = 12;
 async function Content({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const { agency: slug } = await params;
   const { agency, membership } = await requireMembership(slug, ["admin", "fto"]);
+  const builds = canBuildTraining(agency, membership.role);
   const { cohorts, cohort } = await cohortScope(agency.id, searchParams);
   const [report, objectives, categories, scenarios] = await Promise.all([getTrainingReport(agency.id, { cohortId: cohort?.id }), listObjectives(agency.id), listCategoryNames(agency.id), listScenarios(agency.id)]);
 
@@ -90,7 +92,7 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
             <Panel id="categories" title="By category">
               <Meters items={weakestFirst(report.categories).map((c) => ({ id: c.id ?? "", label: categoryName.get(c.id ?? "") ?? "Other", percent: c.percent, note: tests(c.tests) }))} empty="Nothing has been scored yet." />
             </Panel>
-            <Panel id="criteria" title="What reports are graded on" note="From every report type, weakest first.">
+            <Panel id="criteria" title="What reports are scored on" note="From every report type, weakest first.">
               <Meters items={weakestFirst(report.criteria).map((c) => ({ id: c.id, label: c.id, percent: c.percent, note: tests(c.tests) }))} empty="No report has been scored yet." />
             </Panel>
           </div>
@@ -114,7 +116,8 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
                       <li key={`${m.label} ${m.extra} ${m.scenarioId}`} className="flex items-baseline gap-4 px-4 py-2">
                         <span className="min-w-0 flex-1">
                           {m.label}
-                          {m.scenarioId && (
+                          {m.scenarioId && !builds && <span className="block truncate text-xs text-muted-foreground">{scenarioTitle.get(m.scenarioId) ?? "A deleted scenario"}</span>}
+                          {m.scenarioId && builds && (
                             <Link href={`/a/${slug}/studio/scenarios/${m.scenarioId}`} className="block truncate text-xs text-muted-foreground hover:underline">
                               {scenarioTitle.get(m.scenarioId) ?? "A deleted scenario"}
                             </Link>

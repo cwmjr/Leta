@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { noticeNewWork } from "@/lib/notices/send";
 import { z } from "zod";
 import type { SaveWorkState } from "@/components/scenario/workspace";
 import { recordAudit } from "@/lib/audit";
@@ -141,6 +142,8 @@ export async function saveAssignment(slug: string, id: string | null, input: Ass
   const { moduleIds, lessonIds, scenarioIds, categoryIds, traineeIds, ...details } = parsed.data;
   const items = [...moduleIds.map((module_id) => ({ module_id })), ...lessonIds.map((lesson_id) => ({ lesson_id })), ...scenarioIds.map((scenario_id) => ({ scenario_id }))];
   const supabase = await createClient();
+  // Only people new to it hear about it.
+  const { data: before } = id ? await supabase.from("assignment_recipients").select("user_id").eq("agency_id", agency.id).eq("assignment_id", id) : { data: [] };
   const { data, error } = await supabase.rpc("save_assignment", {
     p_assignment_id: id,
     p_agency_id: agency.id,
@@ -152,6 +155,14 @@ export async function saveAssignment(slug: string, id: string | null, input: Ass
   });
   if (error) return { ok: false, message: error.code === "42501" && error.message.includes("row-level") ? "You can only assign work to your own trainees." : dbErrorMessage(error, "The assignment couldn't be saved.") };
   await recordAudit({ agencyId: agency.id, actorId: user.id, action: id ? "assignment.changed" : "assignment.created", targetType: "assignment", targetId: data as string, details: { title: details.title, trainees: traineeIds.length, scenarios: scenarioIds.length } });
+  const added = [...new Set(traineeIds)].filter((t) => !(before ?? []).some((b) => b.user_id === t));
+  after(async () => {
+    try {
+      await noticeNewWork(agency.id, data as string, added);
+    } catch (e) {
+      console.error("Couldn't email trainees about new work", e);
+    }
+  });
   refresh(slug);
   redirect(`/a/${slug}/test/assignments/${data}`);
 }

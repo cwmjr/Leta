@@ -15,7 +15,7 @@ import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
 import { lessonSources } from "@/lib/learn/sources";
 import { getDraft, getLesson, getModule, getStaffKeys, lessonObjectives, listSources, mayPublish } from "@/lib/learn/store";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import {
   acceptCurrentSources,
   clearReviewNotes,
@@ -72,7 +72,7 @@ async function editorOptions(agencyId: string): Promise<EditorOptions> {
 
 async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug, lessonId } = await params;
-  const { agency, membership } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency, membership } = await requireBuilder(slug);
   const lesson = await getLesson(agency.id, lessonId);
   const supabase = await createClient();
   const [learnModule, draft, chosen, { data: objectives }] = await Promise.all([

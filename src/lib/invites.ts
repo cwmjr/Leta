@@ -15,7 +15,7 @@ export type InviteInput = {
   invitedBy: string;
 };
 
-export type InviteResult = { ok: true; existingUser: boolean } | { ok: false; message: string };
+export type InviteResult = { ok: true; existingUser: boolean; userId: string } | { ok: false; message: string };
 
 /**
  * Adds someone to an agency. New people get a Supabase invite email to set a password; people
@@ -89,7 +89,7 @@ export async function inviteToAgency(input: InviteInput): Promise<InviteResult> 
     targetId: userId,
     details: { role: input.role, existingUser: Boolean(existing) },
   });
-  return { ok: true, existingUser: Boolean(existing) };
+  return { ok: true, existingUser: Boolean(existing), userId };
 }
 
 /** Re-sends the invitation email to someone who hasn't accepted yet. */

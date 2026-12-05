@@ -6,6 +6,8 @@ export type MemberStatus = "invited" | "active" | "disabled";
 export type AgencyStatus = "active" | "suspended";
 
 export type AgencySettings = {
+  /** FTOs see the Studio and can draft lessons and scenarios. Missing on older agencies: off. */
+  fto_builds_training?: boolean;
   fto_can_publish: boolean;
   tutor_scope: "training_set" | "whole_library";
 };
@@ -58,6 +60,10 @@ export const ROLE_LABELS: Record<MemberRole, string> = {
 };
 
 export const isStaffRole = (role: MemberRole) => role === "admin" || role === "fto";
+
+/** Who sees the Studio. An agency that already lets FTOs publish lets them build too. */
+export const canBuildTraining = (agency: Pick<Agency, "settings">, role: MemberRole) =>
+  role === "admin" || (role === "fto" && (agency.settings.fto_builds_training === true || agency.settings.fto_can_publish === true));
 
 /** Standard result shape for Server Actions used with useActionState. */
 export type ActionState = { ok: boolean; message?: string; fieldErrors?: Record<string, string> };

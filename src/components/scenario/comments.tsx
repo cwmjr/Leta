@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormMessage } from "@/components/forms/form-message";
+import { useDeleteLater } from "@/components/ui/undo";
 import { COMMENT_CATEGORIES, changesBetween, inReadingOrder, segments, textOf, trimSpan, type CommentCategory } from "@/lib/scenarios/review";
 import type { Task } from "@/lib/scenarios/content";
 import type { SubmissionComment } from "@/lib/scenarios/types";
@@ -80,7 +81,10 @@ function CommentForm({ initial, quote, saveLabel, save, close }: { initial: Draf
 function CommentItem({ comment: c, number, label, active }: { comment: SubmissionComment; number: number | null; label?: string; active?: boolean }) {
   const { desk, people } = useReview();
   const [editing, setEditing] = useState(false);
+  const [gone, setGone] = useState(false);
   const { state, pending, run } = useSaving();
+  const deleteLater = useDeleteLater();
+  if (gone) return null;
   if (editing && desk) {
     return (
       <li>
@@ -114,7 +118,11 @@ function CommentItem({ comment: c, number, label, active }: { comment: Submissio
           <Button type="button" size="xs" variant="ghost" disabled={pending} onClick={() => setEditing(true)}>
             Change
           </Button>
-          <Button type="button" size="xs" variant="ghost" disabled={pending} onClick={() => (c.suggested || window.confirm("Delete this comment?")) && run(() => desk.dropComment(c.id))}>
+          <Button type="button" size="xs" variant="ghost" disabled={pending} onClick={() =>
+              c.suggested
+                ? run(() => desk.dropComment(c.id))
+                : deleteLater(c.id, { message: "Comment deleted.", hide: () => setGone(true), restore: () => setGone(false), commit: () => run(() => desk.dropComment(c.id)) })
+            }>
             {c.suggested ? "Drop" : "Delete"}
           </Button>
         </div>

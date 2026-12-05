@@ -14,7 +14,7 @@ import { listPairings, listSubmissions, peopleNames } from "@/lib/scenarios/stor
 import { requireMembership } from "@/lib/tenant/guards";
 import { nowIso } from "@/lib/time";
 
-export const metadata: Metadata = { title: "Reviews" };
+export const metadata: Metadata = { title: "Review times" };
 
 export default function ReviewsPage({ params }: PageProps<"/a/[agency]/trainees/reviews">) {
   return (
@@ -37,7 +37,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/trainees/reviews"
 
   return (
     <>
-      <PageHeader title="Reviews" description="How long trainees wait for someone to look at their tests." />
+      <PageHeader title="Review times" description="How long tests wait to be reviewed, and who reviews them." />
       <div className="space-y-6">
         <Stats
           className="sm:grid-cols-3 lg:grid-cols-3"

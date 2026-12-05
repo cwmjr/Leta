@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, EyeIcon, Loader2Icon, PlusIcon, SaveIcon, SparklesIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
@@ -61,6 +62,7 @@ type Props = {
 };
 
 export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: initialSources, missing: initiallyMissing, reviewNotes, library, options, forms: initialForms, check, people, isLive, canPublish, actions }: Props) {
+  const confirmIt = useConfirm();
   const router = useRouter();
   const [scenario, setScenario] = useState(initial);
   const [dirty, setDirty] = useState(false);
@@ -78,7 +80,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
     compliance,
     publish: actions.publish,
     onPublished: (message) => {
-      toast.success(message);
+      toast.success(message, { action: { label: "Assign it", onClick: () => router.push(`/a/${slug}/test/assignments/new?scenario=${scenarioId}`) }, duration: 10_000 });
       router.refresh();
     },
     onError: setError,
@@ -192,7 +194,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
   const add = (type: TaskType) => {
     const { task, key } = emptyTask(type);
     change((now) => ({ content: { ...now.content, tasks: [...now.content.tasks, task] }, keys: { ...now.keys, tasks: { ...now.keys.tasks, [task.id]: key } } }));
-    setOpen((o) => new Set(o).add(task.id));
+    setOpen(new Set([task.id]));
   };
   const remove = (index: number) => {
     const task = content.tasks[index];
@@ -205,12 +207,8 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
       },
     });
   };
-  const toggle = (id: string) =>
-    setOpen((o) => {
-      const next = new Set(o);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  // One part open at a time keeps a long editor short enough to find your way around.
+  const toggle = (id: string) => setOpen((o) => (o.has(id) ? new Set() : new Set([id])));
 
   const card = (id: string, label: string, name: React.ReactNode, own: string[], extra: React.ReactNode, body: React.ReactNode) => (
     <div className="rounded-xl border bg-card">
@@ -248,35 +246,6 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
   return (
     <EditorContext value={context}>
       <div className="space-y-6">
-        {notes.length > 0 && (
-          <section aria-labelledby="notes-title" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
-            <div className="flex items-center gap-2">
-              <h3 id="notes-title" className="flex-1 font-medium">
-                Check these before publishing
-              </h3>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={pending}
-                onClick={() =>
-                  run("save", async () => {
-                    const result = await actions.clearNotes();
-                    if (result.ok) setNotes([]);
-                    else toast.error(result.message ?? "Couldn't clear the notes.");
-                  })
-                }
-              >
-                I&apos;ve read these
-              </Button>
-            </div>
-            <ul className="list-disc space-y-1 pl-5">
-              {notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          </section>
-        )}
 
         {actions.write && content.tasks.length === 0 && (
           <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
@@ -299,19 +268,53 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
           </section>
         )}
 
-        {content.tasks.length > 0 && (
-          <CompliancePanel
-            compliance={compliance}
-            dirty={dirty}
-            canDecide={canPublish}
-            people={people}
-            onOpen={(id) => showPart(id, (part) => setOpen((o) => new Set(o).add(part)))}
-            onFix={(f) => {
-              const next = fixScenario(scenario, { partId: f.part_id, quote: f.quote, replacement: f.replacement ?? "" });
-              if (next) change(next);
-              return next !== null;
-            }}
-          />
+        {(notes.length > 0 || content.tasks.length > 0) && (
+          <section aria-labelledby="before-title" className="space-y-3">
+            <h3 id="before-title" className="font-semibold">
+              Before you publish
+            </h3>
+            {notes.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
+                <div className="flex items-center gap-2">
+                  <p className="flex-1 font-medium">What AI noticed while writing it</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() =>
+                      run("save", async () => {
+                        const result = await actions.clearNotes();
+                        if (result.ok) setNotes([]);
+                        else toast.error(result.message ?? "Couldn't clear the notes.");
+                      })
+                    }
+                  >
+                    I&apos;ve read these
+                  </Button>
+                </div>
+                <ul className="list-disc space-y-1 pl-5">
+                  {notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {content.tasks.length > 0 && (
+              <CompliancePanel
+                compliance={compliance}
+                dirty={dirty}
+                canDecide={canPublish}
+                people={people}
+                onOpen={(id) => showPart(id, (part) => setOpen(new Set([part])))}
+                onFix={(f) => {
+                  const next = fixScenario(scenario, { partId: f.part_id, quote: f.quote, replacement: f.replacement ?? "" });
+                  if (next) change(next);
+                  return next !== null;
+                }}
+              />
+            )}
+          </section>
         )}
 
         {card(
@@ -456,8 +459,8 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
               variant="ghost"
               size="sm"
               disabled={pending}
-              onClick={() => {
-                if (!window.confirm("Discard this draft? The published version stays as it is.")) return;
+              onClick={async () => {
+                if (!(await confirmIt({ title: "Discard this draft?", body: "The published version stays as it is.", confirm: "Discard draft", cancel: "Keep editing", destructive: true }))) return;
                 run("save", async () => {
                   const result = await actions.discard();
                   if (!result.ok) return void toast.error(result.message ?? "That didn't work.");
@@ -493,8 +496,8 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
               type="button"
               size="sm"
               disabled={pending || compliance.checking || total > 0}
-              onClick={() => {
-                if (notes.length && !window.confirm(`There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} you haven't marked as read. Publish anyway?`)) return;
+              onClick={async () => {
+                if (notes.length && !(await confirmIt({ title: "Publish without reading AI's notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before you publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
                 run("publish", async () => void ((await save()) && (await publishing.go())));
               }}
             >

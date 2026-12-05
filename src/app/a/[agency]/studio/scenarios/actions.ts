@@ -23,12 +23,11 @@ import { workSchema } from "@/lib/scenarios/work";
 import { footageLink, loadWorkForm, scenarioLibrary } from "@/lib/scenarios/workspace";
 import { planScenarios, writeFormAnswers, writeScenario, type ScenarioBrief } from "@/lib/scenarios/write";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import type { TutorSource } from "@/lib/tutor/refs";
-import type { ActionState, MemberRole } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 import { dbErrorMessage, invalid } from "@/lib/validation";
 
-const STAFF: MemberRole[] = ["admin", "fto"];
 const NOT_PUBLISHER: ActionState = { ok: false, message: "Only an agency admin can publish. Ask one to review and publish this." };
 const RELOAD: ActionState = { ok: false, message: "Reload the page and try again." };
 const GONE: ActionState = { ok: false, message: "This draft isn't there any more. Reload the page." };
@@ -42,7 +41,7 @@ const pool = z.enum(["practice", "test"]);
 const title = z.string().trim().min(1, "Name the scenario.").max(160);
 
 export async function createScenario(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = z.object({ title, categoryId: z.uuid().nullable(), pool }).safeParse({ title: formData.get("title"), categoryId: formData.get("categoryId") || null, pool: formData.get("pool") });
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
@@ -82,7 +81,7 @@ async function setLinks(agencyId: string, scenarioId: string, table: "scenario_e
 }
 
 export async function saveScenarioDetails(slug: string, id: string, input: ScenarioDetails): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const parsed = details.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message };
   if (!isUuid(id)) return RELOAD;
@@ -98,7 +97,7 @@ export async function saveScenarioDetails(slug: string, id: string, input: Scena
 }
 
 export async function setScenarioArchived(slug: string, id: string, archived: boolean): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!isUuid(id)) return RELOAD;
   const supabase = await createClient();
   const { data, error } = await supabase.from("scenarios").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id).eq("agency_id", agency.id).select("id");
@@ -108,7 +107,7 @@ export async function setScenarioArchived(slug: string, id: string, archived: bo
 }
 
 export async function deleteScenario(slug: string, id: string): Promise<ActionState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   if (!isUuid(id)) return RELOAD;
   const supabase = await createClient();
   const { data, error } = await supabase.from("scenarios").delete().eq("id", id).eq("agency_id", agency.id).select("title");
@@ -123,7 +122,7 @@ export async function deleteScenario(slug: string, id: string): Promise<ActionSt
 // Drafts
 // ---------------------------------------------------------------------------------------------
 export async function startScenarioDraft(slug: string, scenarioId: string): Promise<ActionState> {
-  await requireMembership(slug, STAFF);
+  await requireBuilder(slug);
   if (!isUuid(scenarioId)) return RELOAD;
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_scenario_draft", { p_scenario_id: scenarioId });
@@ -133,7 +132,7 @@ export async function startScenarioDraft(slug: string, scenarioId: string): Prom
 }
 
 export async function discardScenarioDraft(slug: string, versionId: string): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!isUuid(versionId)) return RELOAD;
   const supabase = await createClient();
   const { data, error } = await supabase.from("scenario_versions").delete().eq("id", versionId).eq("agency_id", agency.id).eq("status", "draft").select("id");
@@ -143,7 +142,7 @@ export async function discardScenarioDraft(slug: string, versionId: string): Pro
 }
 
 export async function clearScenarioNotes(slug: string, versionId: string): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   if (!isUuid(versionId)) return RELOAD;
   const supabase = await createClient();
   const { error } = await supabase.from("scenario_keys").update({ review_notes: [] }).eq("version_id", versionId).eq("agency_id", agency.id);
@@ -171,7 +170,7 @@ export type ScenarioSaveState = ActionState & {
 const CHANGED: ScenarioSaveState = { ok: false, message: "Someone else changed this draft since you opened it. Copy anything you want to keep, then reload the page." };
 
 async function storeDraft(slug: string, versionId: string, scenario: Scenario, opts: { refreshSources?: boolean; fromAi?: boolean; notes?: string[] } = {}): Promise<ScenarioSaveState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const supabase = await createClient();
   const { sources, missing } = await lessonSources(supabase, agency.id, asBlocks(scenario).blocks, await listScenarioSources(agency.id, versionId), { refresh: opts.refreshSources });
   const { error } = await supabase.rpc("save_scenario_draft", {
@@ -194,7 +193,7 @@ async function draftOf(agencyId: string, versionId: string): Promise<ScenarioVer
 }
 
 export async function saveScenarioDraft(slug: string, versionId: string, input: Scenario, notes: string[], loadedAt: string): Promise<ScenarioSaveState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const parsed = scenarioSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: contentError(parsed.error, input) };
   const left = z.array(z.string().max(2_000)).safeParse(notes);
@@ -206,7 +205,7 @@ export async function saveScenarioDraft(slug: string, versionId: string, input: 
 
 /** Records the sources as they are in the library now, once someone has checked the scenario against them. */
 export async function acceptScenarioSources(slug: string, versionId: string): Promise<ScenarioSaveState> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   const version = await draftOf(agency.id, versionId);
   if (!version) return GONE;
   const result = await storeDraft(slug, versionId, { content: version.content, keys: (await getScenarioKeys(agency.id, versionId)).keys }, { refreshSources: true });
@@ -215,7 +214,7 @@ export async function acceptScenarioSources(slug: string, versionId: string): Pr
 
 /** `note`: why it's published although the compliance check found something serious, or couldn't be done. */
 export async function publishScenario(slug: string, versionId: string, note = ""): Promise<PublishState> {
-  const { agency, membership, user } = await requireMembership(slug, STAFF);
+  const { agency, membership, user } = await requireBuilder(slug);
   if (!mayPublish(agency, membership.role)) return NOT_PUBLISHER;
   const version = await draftOf(agency.id, versionId);
   if (!version) return GONE;
@@ -244,7 +243,7 @@ export type PreviewState = ActionState & { scored?: Scored; keys?: Scenario["key
 
 /** Scores work done in a preview. Nothing is recorded. */
 export async function scorePreview(slug: string, versionId: string, input: unknown, formsMode: "shown" | "identify"): Promise<PreviewState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const work = workSchema.safeParse(input);
   const version = isUuid(versionId) ? await getScenarioVersion(agency.id, versionId) : null;
   if (!work.success || !version) return work.success ? GONE : { ok: false, message: work.error.issues[0]?.message };
@@ -259,13 +258,13 @@ export async function scorePreview(slug: string, versionId: string, input: unkno
 }
 
 export async function loadPreviewForm(slug: string, formId: string, versionId: string): Promise<LessonForm | null> {
-  const { agency } = await requireMembership(slug, STAFF);
+  const { agency } = await requireBuilder(slug);
   return isUuid(formId) && isUuid(versionId) ? loadWorkForm(agency.id, formId, versionId, true) : null;
 }
 
 /** A link to watch footage while editing. It's logged like any other. */
 export async function watchFootage(slug: string, videoId: string): Promise<PlayableVideo> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   return isUuid(videoId) ? footageLink({ agencyId: agency.id, userId: user.id, purpose: "studio" }, videoId) : { missing: true };
 }
 
@@ -288,7 +287,7 @@ export type ScenarioPlanState = ActionState & { created?: number; gaps?: string[
 
 /** Plans scenarios with AI and adds them as drafts: a name, a plan, events and objectives, and nothing written yet. */
 export async function planScenariosWithAi(slug: string, input: PlanRequest): Promise<ScenarioPlanState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = request.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message };
   const supabase = await createClient();
@@ -353,7 +352,7 @@ export type ScenarioWriteState = ScenarioSaveState & { scenario?: Scenario };
  * one it rewrites what's there. Nothing reaches trainees until someone publishes it.
  */
 export async function writeScenarioWithAi(slug: string, scenarioId: string, instruction = ""): Promise<ScenarioWriteState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const wanted = z.string().trim().max(MAX_INSTRUCTION_CHARS, "Keep it to a few sentences.").safeParse(instruction);
   if (!wanted.success) return { ok: false, message: wanted.error.issues[0]?.message };
   const brief = await loadBrief(agency.id, scenarioId);
@@ -385,7 +384,7 @@ export type FormAnswersState = ActionState & { answers?: FormAnswers; notes?: st
 
 /** Drafts one form's answers from the scenario as it is in the editor. The editor saves the result. */
 export async function writeFormAnswersWithAi(slug: string, input: Scenario, form: LessonForm, before: FormAnswers | undefined): Promise<FormAnswersState> {
-  const { agency, user } = await requireMembership(slug, STAFF);
+  const { agency, user } = await requireBuilder(slug);
   const parsed = scenarioSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: contentError(parsed.error, input) };
   if (!isUuid(form?.formId ?? "") || !isUuid(form?.versionId ?? "")) return RELOAD;

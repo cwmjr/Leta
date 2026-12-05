@@ -3,6 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser, type SessionUser } from "@/lib/auth/dal";
+import { canBuildTraining } from "@/lib/types";
 import type { Agency, MemberRole, Membership } from "@/lib/types";
 
 export type AgencyContext = {
@@ -50,5 +51,12 @@ export async function requireMembership(
   const ctx = await getAgencyContext(slug);
   if (ctx.agency.status !== "active") notFound();
   if (roles && !roles.includes(ctx.membership.role)) notFound();
+  return ctx;
+}
+
+/** Staff who may build lessons and scenarios: admins, and FTOs when the agency lets them. */
+export async function requireBuilder(slug: string): Promise<AgencyContext> {
+  const ctx = await requireMembership(slug, ["admin", "fto"]);
+  if (!canBuildTraining(ctx.agency, ctx.membership.role)) notFound();
   return ctx;
 }

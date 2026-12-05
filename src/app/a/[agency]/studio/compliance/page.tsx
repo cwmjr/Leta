@@ -9,7 +9,7 @@ import { getMonthSpend } from "@/lib/ai/usage";
 import { listCheckOverview } from "@/lib/compliance/store";
 import { ASSISTIVE_NOTE, type CheckOverview } from "@/lib/compliance/types";
 import { createClient } from "@/lib/supabase/server";
-import { requireMembership } from "@/lib/tenant/guards";
+import { requireBuilder } from "@/lib/tenant/guards";
 import { checkContent, refreshCompliance } from "./actions";
 import { ComplianceList, type CheckGroup } from "./compliance-list";
 
@@ -36,7 +36,7 @@ async function policyChangedAt(agencyId: string): Promise<string | null> {
 
 async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/compliance">, "params">) {
   const { agency: slug } = await params;
-  const { agency } = await requireMembership(slug, ["admin", "fto"]);
+  const { agency } = await requireBuilder(slug);
   const [all, policyAt, spent] = await Promise.all([listCheckOverview(agency.id), policyChangedAt(agency.id), getMonthSpend(agency.id)]);
 
   const left = new Set(all);

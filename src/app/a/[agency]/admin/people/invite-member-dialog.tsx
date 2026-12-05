@@ -22,7 +22,7 @@ import { initialActionState, type ActionState, type Cohort, type MemberRole } fr
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
 
-export function InviteMemberDialog({ action, cohorts }: { action: Action; cohorts: Cohort[] }) {
+export function InviteMemberDialog({ action, cohorts, ftos = [] }: { action: Action; cohorts: Cohort[]; /** To pair a new trainee with straight away. */ ftos?: { userId: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<MemberRole>("trainee");
   const [state, formAction] = useActionState(async (prev: ActionState, formData: FormData) => {
@@ -80,6 +80,19 @@ export function InviteMemberDialog({ action, cohorts }: { action: Action; cohort
               <Input id="invite-badge" name="badgeNumber" autoComplete="off" />
             </div>
           </div>
+          {role === "trainee" && ftos.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="invite-fto">FTO</Label>
+              <NativeSelect id="invite-fto" name="ftoUserId" defaultValue={ftos.length === 1 ? ftos[0].userId : ""}>
+                <option value="">Choose later</option>
+                {ftos.map((f) => (
+                  <option key={f.userId} value={f.userId}>
+                    {f.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          )}
           {role === "trainee" && (
             <div className="space-y-2">
               <Label htmlFor="invite-cohort">Cohort</Label>

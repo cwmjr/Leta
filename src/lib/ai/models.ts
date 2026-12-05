@@ -73,3 +73,8 @@ export function formatUsd(amount: number): string {
   if (amount > 0 && amount < 0.01) return "under 1¢";
   return `$${amount.toFixed(2)}`;
 }
+
+/** Below this, a run's cost isn't shown next to its button. */
+export const SMALL_RUN_USD = 0.1;
+/** " (about $0.26)" for a run worth mentioning, and nothing for a small one. */
+export const aboutCost = (amount: number) => (amount < SMALL_RUN_USD ? "" : ` (about ${formatUsd(amount)})`);

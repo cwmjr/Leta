@@ -5,11 +5,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { AgencySwitcher } from "@/components/shell/agency-switcher";
 import { SkipLink } from "@/components/shell/skip-link";
-import { NavLinks, type NavItem } from "@/components/shell/nav-links";
+import { MainNav } from "@/components/shell/main-nav";
+import type { NavItem } from "@/components/shell/nav-links";
 import { UserMenu } from "@/components/shell/user-menu";
 import { getMyMemberships, isPlatformAdmin } from "@/lib/auth/dal";
 import { getAgencyContext } from "@/lib/tenant/guards";
-import { ROLE_LABELS, isStaffRole } from "@/lib/types";
+import { ROLE_LABELS, canBuildTraining, isStaffRole } from "@/lib/types";
 
 export default function AgencyLayout({ children, params }: LayoutProps<"/a/[agency]">) {
   return (
@@ -48,19 +49,26 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
   ]);
 
   const base = `/a/${agency.slug}`;
-  const items: NavItem[] = [
-    { href: base, label: "Home", exact: true },
-    { href: `${base}/learn`, label: "Learn" },
-    { href: `${base}/test`, label: "Test" },
-    { href: `${base}/law`, label: "Law" },
-    { href: `${base}/tutor`, label: "Tutor" },
-  ];
-  if (isStaffRole(membership.role)) {
-    items.push({ href: `${base}/studio`, label: "Studio" });
-    items.push({ href: `${base}/review`, label: "Review" });
-    items.push({ href: `${base}/trainees`, label: "Trainees" });
-  }
-  if (membership.role === "admin") items.push({ href: `${base}/admin`, label: "Admin" });
+  const law: NavItem = { href: `${base}/law`, label: "Law", also: [`${base}/tutor`] };
+  const learn: NavItem = { href: `${base}/learn`, label: "Learn" };
+  // Staff come for their own jobs first; what trainees use comes after.
+  const items: NavItem[] = isStaffRole(membership.role)
+    ? [
+        { href: base, label: "Home", exact: true },
+        { href: `${base}/review`, label: "Review" },
+        { href: `${base}/trainees`, label: "Trainees" },
+        { href: `${base}/test`, label: "Assignments" },
+        ...(canBuildTraining(agency, membership.role) ? [{ href: `${base}/studio`, label: "Studio" }] : []),
+        learn,
+        law,
+        ...(membership.role === "admin"
+          ? [
+              { href: `${base}/admin/library`, label: "Library" },
+              { href: `${base}/admin`, label: "Admin", not: [`${base}/admin/library`] },
+            ]
+          : []),
+      ]
+    : [{ href: base, label: "Home", exact: true }, learn, { href: `${base}/test`, label: "Test" }, law];
 
   const options = memberships
     .filter((m) => m.agency.status === "active")
@@ -71,7 +79,7 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
     <div
       style={agency.primary_color ? ({ "--primary": agency.primary_color } as React.CSSProperties) : undefined}
     >
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
         <Link href={base} aria-label={`LETA, ${agency.name} home`} className="shrink-0">
           <Logo />
         </Link>
@@ -82,11 +90,10 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
             DEMO
           </span>
         )}
-        <NavLinks items={items} className="ml-2 hidden xl:flex" />
+        <MainNav items={items} />
         <div className="flex-1" />
         <UserMenu name={user.fullName} email={user.email} isPlatformAdmin={platformAdmin} />
       </div>
-      <NavLinks items={items} className="border-t px-3 py-1 xl:hidden" />
     </div>
   );
 }

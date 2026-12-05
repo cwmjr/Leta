@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AiProposals } from "@/components/library/ai-proposals";
 import { TargetIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
@@ -55,6 +56,9 @@ async function ObjectivesPageContent({ params }: Pick<PageProps<"/a/[agency]/adm
         description="What a trainee must be able to do. Lessons teach objectives and scenarios test them, so results show exactly which skills need work."
         actions={<ObjectiveDialog action={createObjective.bind(null, slug)} categories={categories} />}
       />
+      <div className="mb-6 empty:hidden">
+        <AiProposals slug={slug} agencyId={agency.id} kinds={["objective"]} />
+      </div>
       {objectives.length === 0 ? (
         <EmptyState icon={TargetIcon} title="No objectives yet">
           For example: <span className="font-mono">DV-01</span> &ldquo;Identify the elements of domestic
