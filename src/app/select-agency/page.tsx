@@ -15,12 +15,12 @@ export const metadata: Metadata = { title: "Choose an agency" };
 export default function SelectAgencyPage() {
   return (
     <div className="flex flex-1 flex-col items-center bg-muted/40 px-4 py-16">
-      <div className="w-full max-w-lg space-y-6">
+      <main className="w-full max-w-lg space-y-6">
         <Logo className="text-lg" />
         <Suspense fallback={<Skeleton className="h-48 w-full rounded-xl" />}>
           <AgencyList />
         </Suspense>
-      </div>
+      </main>
     </div>
   );
 }

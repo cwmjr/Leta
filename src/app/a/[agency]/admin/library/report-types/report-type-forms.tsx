@@ -6,27 +6,43 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { CriteriaEditor, SectionsEditor } from "@/components/studio/report-shape";
 import { formatUsd } from "@/lib/ai/models";
 import { REPORT_TYPE_COST } from "@/lib/scenarios/generate";
+import { REPORT_TEMPLATES } from "@/lib/scenarios/report-templates";
 import { initialActionState, type ActionState } from "@/lib/types";
 import type { ReportTypeDraft, ReportTypeInput } from "./actions";
 
 export function NewReportTypeForm({ create }: { create: (prev: ActionState, formData: FormData) => Promise<ActionState> }) {
   const [state, action] = useActionState(create, initialActionState);
   return (
-    <form action={action} className="space-y-2">
-      <Label htmlFor="type-name">Add a report type</Label>
-      <div className="flex max-w-xl gap-2">
-        <Input id="type-name" name="name" required maxLength={120} placeholder="Incident report" />
+    <form action={action} className="max-w-3xl space-y-3 rounded-xl border bg-card p-4">
+      <h2 className="font-medium">Add a report type</h2>
+      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <div className="space-y-1.5">
+          <Label htmlFor="type-template">Start from</Label>
+          <NativeSelect id="type-template" name="template" defaultValue="plain">
+            {REPORT_TEMPLATES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="type-name">Name (optional)</Label>
+          <Input id="type-name" name="name" maxLength={120} placeholder="What your agency calls it" />
+        </div>
         <SubmitButton variant="outline">
           <PlusIcon aria-hidden />
           Add
         </SubmitButton>
       </div>
+      <p className="text-xs text-muted-foreground">These are common sections and criteria, not your agency&apos;s rules. Check them against your own manual, or let AI fill them in from it on the next page.</p>
       <FieldError state={state} name="name" />
       <FormMessage state={state} />
     </form>

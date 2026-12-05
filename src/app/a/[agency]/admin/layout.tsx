@@ -17,12 +17,15 @@ async function AdminNav({ params }: { params: Promise<{ agency: string }> }) {
   const base = `/a/${agency}/admin`;
   return (
     <NavLinks
+      label="Admin"
       className="border-b pb-2"
       items={[
         { href: `${base}/people`, label: "People" },
         { href: `${base}/pairings`, label: "FTO pairings" },
         { href: `${base}/cohorts`, label: "Cohorts" },
         { href: `${base}/library`, label: "Library" },
+        { href: `${base}/ai`, label: "AI use" },
+        { href: `${base}/activity`, label: "Activity" },
         { href: `${base}/settings`, label: "Settings" },
       ]}
     />

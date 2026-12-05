@@ -121,7 +121,7 @@ export function changesBetween(before: string, now: string): Change[] {
   for (const [i, p] of parts.entries()) {
     if (p.removed) removed += p.value;
     else if (p.added) added += p.value;
-    else if ((removed || added) && i < parts.length - 1 && p.value.trim().split(/s+/).length < MIN_SHARED_WORDS && (p.value.trim() || (removed && added))) {
+    else if ((removed || added) && i < parts.length - 1 && p.value.trim().split(/\s+/).length < MIN_SHARED_WORDS && (p.value.trim() || (removed && added))) {
       removed += p.value;
       added += p.value;
     } else {

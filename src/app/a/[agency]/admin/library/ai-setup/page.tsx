@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertTriangleIcon, CheckIcon, FileTextIcon, QuoteIcon, SparklesIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
+import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
@@ -149,11 +150,7 @@ async function AiSetupContent({ params }: Pick<PageProps<"/a/[agency]/admin/libr
       <PageHeader
         title="AI setup"
         description="AI reads your indexed documents and proposes categories, events, objectives, procedures, policy rules and form guidance. Each proposal quotes the passage it's based on. Nothing changes in your library until you accept it."
-        actions={
-          <p className="text-sm text-muted-foreground">
-            AI this month: {formatUsd(spent)} of {formatUsd(Number(agency.ai_monthly_budget_usd))}
-          </p>
-        }
+        actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-8">
         {!aiReady ? (

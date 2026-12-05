@@ -33,7 +33,7 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "rounded-full")}
-        aria-label="Account menu"
+        aria-label={`Account menu, ${initials(name, email)}`}
       >
         <span className="grid size-8 place-items-center rounded-full bg-muted text-xs font-medium">
           {initials(name, email)}

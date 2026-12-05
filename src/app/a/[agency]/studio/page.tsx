@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CopyIcon, PencilRulerIcon } from "lucide-react";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
+import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
 import { listCategoryNames, listDemoModules, listDrafts, listLessons, listModules } from "@/lib/learn/store";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -58,9 +58,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
         description="Build the modules and lessons your trainees learn from."
         actions={
           <>
-            <p className="text-sm text-muted-foreground">
-              AI this month: {formatUsd(spent)} of {formatUsd(Number(agency.ai_monthly_budget_usd))}
-            </p>
+            <AiBudget agency={agency} spent={spent} />
             <NewModuleDialog create={createModule.bind(null, slug)} categories={categories} />
           </>
         }

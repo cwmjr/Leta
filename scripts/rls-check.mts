@@ -667,6 +667,44 @@ console.log("Compliance (phase 8)");
   check("test scenario can be deleted, and its checks go with it", gone.data?.length === 1 && (await count(a.from("content_checks").select("id").eq("id", checkId))) === 0, gone.error?.message);
 }
 
+console.log("Dashboards and support (phase 9)");
+{
+  const [a, f, t, t2, b, p] = [await as("alpha_admin"), await as("alpha_fto"), await as("alpha_trainee1"), await as("alpha_trainee2"), await as("bravo_admin"), await as("platform_admin")];
+  const anon = createClient(url, key, { auth: { persistSession: false } });
+  const [trainee1, trainee2] = [creds.users.alpha_trainee1.id, creds.users.alpha_trainee2.id];
+  type Figures = { people: number; each: { userId: string }[] } | null;
+  const ask = async (who: SupabaseClient, fn: string, userId: string | null = null) => (await who.rpc(fn, { p_agency_id: ALPHA, p_cohort_id: null, p_user_id: userId })) as { data: Figures; error: { message: string } | null };
+  const ids = (r: { data: Figures }) => (r.data?.each ?? []).map((e) => e.userId);
+
+  const all = await ask(a, "training_status");
+  check("agency admin gets every trainee's figures", !all.error && ids(all).includes(trainee1) && ids(all).includes(trainee2), all.error?.message);
+  check("FTO gets only their own trainees'", (await ask(f, "training_report")).data?.people === 1 && ids(await ask(f, "training_status")).join() === trainee1);
+  check("a trainee gets their own, and only when they ask for them", ids(await ask(t, "training_status", trainee1)).join() === trainee1 && ids(await ask(t, "training_status")).length === 0 && ids(await ask(t, "training_status", trainee2)).length === 0 && (await ask(t2, "training_report", trainee1)).data?.people === 0);
+  check("another agency, the platform admin and visitors get none", (await Promise.all([b, p, anon].flatMap((who) => [ask(who, "training_report"), ask(who, "training_status")]))).every((r) => r.error));
+  check("review times and AI use are for admins", !(await a.rpc("review_speed", { p_agency_id: ALPHA })).error && !(await a.rpc("ai_usage_report", { p_agency_id: ALPHA })).error && (await Promise.all([f, t, b].flatMap((who) => [who.rpc("review_speed", { p_agency_id: ALPHA }), who.rpc("ai_usage_report", { p_agency_id: ALPHA })]))).every((r) => r.error));
+  const use = await p.rpc("ai_usage_report", { p_agency_id: ALPHA });
+  check("the platform admin sees what AI cost, not who used it", !use.error && (use.data as { people: unknown }).people === null, use.error?.message);
+
+  // Support access
+  const look = (who: SupabaseClient, section = "people") => who.rpc("support_read", { p_agency_id: ALPHA, p_section: section });
+  const grant = { agency_id: ALPHA, platform_admin_id: creds.users.platform_admin.id, granted_by: creds.users.alpha_admin.id, reason: "rls check", expires_at: new Date(Date.now() + 600_000).toISOString() };
+  check("support sees nothing unless it's let in", Boolean((await look(p)).error));
+  check("only an agency's own admin lets support in", (await Promise.all([f, t, b, p].map((who) => who.from("support_access_grants").insert(grant)))).every((r) => r.error));
+  check("for a week at most, and only support", Boolean((await a.from("support_access_grants").insert({ ...grant, expires_at: new Date(Date.now() + 8 * 86_400_000).toISOString() })).error) && Boolean((await a.from("support_access_grants").insert({ ...grant, platform_admin_id: creds.users.alpha_fto.id })).error) && Boolean((await a.from("support_access_grants").insert({ ...grant, created_at: new Date(Date.now() + 86_400_000).toISOString() })).error));
+  const given = await a.from("support_access_grants").insert(grant).select("id").single();
+  check("the admin lets them in", !given.error, given.error?.message);
+  const seen = await look(p);
+  check("then they see who's in the agency", !seen.error && (seen.data as unknown[]).length >= 4, seen.error?.message);
+  check("but no table opens", (await count(p.from("cohorts").select("id").eq("agency_id", ALPHA))) + (await count(p.from("modules").select("id").eq("agency_id", ALPHA))) + (await count(p.from("submissions").select("id").eq("agency_id", ALPHA))) + (await count(p.from("memberships").select("id").eq("agency_id", ALPHA).neq("role", "admin"))) === 0);
+  const log = await a.rpc("support_access_overview", { p_agency_id: ALPHA });
+  check("the admin sees that they looked", !log.error && (log.data as { log: { target: string }[] }).log[0]?.target === "people", log.error?.message);
+  check("nobody else does, and nobody can change the log", Boolean((await f.rpc("support_access_overview", { p_agency_id: ALPHA })).error) && Boolean((await p.from("support_access_log").delete().eq("agency_id", ALPHA)).error) && Boolean((await a.from("support_access_log").delete().eq("agency_id", ALPHA)).error));
+  if (given.data) {
+    const ended = await a.from("support_access_grants").update({ revoked_at: new Date().toISOString() }).eq("id", given.data.id).select("id");
+    check("ending it works at once, for good", ended.data?.length === 1 && Boolean((await look(p)).error) && Boolean((await a.from("support_access_grants").update({ revoked_at: null }).eq("id", given.data.id)).error), ended.error?.message);
+  }
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });

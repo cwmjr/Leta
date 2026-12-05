@@ -57,6 +57,7 @@ async function ProcedurePageContent({ params }: Pick<PageProps<"/a/[agency]/admi
           Delete
         </ConfirmActionButton>
       </div>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight">{p.title}</h1>
       <ProcedureEditor
         initial={{
           title: p.title,

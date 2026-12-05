@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BookMarkedIcon } from "lucide-react";
+import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
 import { listTrainingCases, listTrainingStatutes } from "@/lib/law/training";
 import { contentByLaw } from "@/lib/scenarios/usage";
@@ -50,11 +50,7 @@ async function Content({ params }: Pick<Props, "params">) {
       <PageHeader
         title="Training set"
         description="The statutes and cases your agency trains on. Lessons, scenarios, grading and the tutor use these, and trainees see only the elements you've verified."
-        actions={
-          <p className="text-sm text-muted-foreground">
-            AI this month: {formatUsd(spent)} of {formatUsd(Number(agency.ai_monthly_budget_usd))}
-          </p>
-        }
+        actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-10">
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">

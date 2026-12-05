@@ -25,5 +25,9 @@ export function FormMessage({ state, className }: { state: ActionState; classNam
 export function FieldError({ state, name }: { state: ActionState; name: string }) {
   const error = state.fieldErrors?.[name];
   if (!error) return null;
-  return <p className="text-xs text-destructive">{error}</p>;
+  return (
+    <p role="alert" className="text-xs text-destructive">
+      {error}
+    </p>
+  );
 }

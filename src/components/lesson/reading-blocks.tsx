@@ -29,10 +29,10 @@ export function Unavailable({ what }: { what: string }) {
 export function Facts({ text }: { text: string }) {
   if (!text.trim()) return null;
   return (
-    <section aria-label="Facts" className="rounded-lg border bg-muted/40 p-4">
-      <h4 className="mb-2 text-xs font-medium text-muted-foreground uppercase">Facts</h4>
+    <div className="rounded-lg border bg-muted/40 p-4">
+      <h3 className="mb-2 text-xs font-medium text-muted-foreground uppercase">Facts</h3>
       <p className="text-sm leading-relaxed whitespace-pre-line">{text}</p>
-    </section>
+    </div>
   );
 }
 
@@ -52,15 +52,15 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
         <LessonText text={block.note} />
         <div className="space-y-4 rounded-lg border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="flex-1 font-medium">
+            <h3 className="flex-1 font-medium">
               {law.citation} {law.heading}
-            </h4>
+            </h3>
             {law.removed && <Badge variant="destructive">No longer in the code</Badge>}
             {slug && <OpenLink href={`/a/${slug}/law/sections/${law.id}`} />}
           </div>
           {law.elements.length > 0 && (
             <div className="space-y-2">
-              <h5 className="text-sm font-medium">What you must be able to show</h5>
+              <h4 className="text-sm font-medium">What you must be able to show</h4>
               <QuotedList items={law.elements} />
             </div>
           )}
@@ -91,9 +91,9 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
       <LessonText text={block.note} />
       <div className="space-y-4 rounded-lg border bg-card p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="flex-1 font-medium">
+          <h3 className="flex-1 font-medium">
             {c.name} <span className="text-sm font-normal text-muted-foreground">{[c.citation, c.court].filter(Boolean).join(" · ")}</span>
-          </h4>
+          </h3>
           <TreatmentBadge treatment={c.treatment} />
           {slug && <OpenLink href={`/a/${slug}/law/cases/${c.id}`} />}
         </div>
@@ -103,7 +103,7 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
             <p className="text-sm">{c.holding}</p>
             {c.rules.length > 0 && (
               <div className="space-y-2">
-                <h5 className="text-sm font-medium">What you must do or show</h5>
+                <h4 className="text-sm font-medium">What you must do or show</h4>
                 <QuotedList items={c.rules} />
               </div>
             )}
@@ -167,7 +167,7 @@ export function ProcedureBlock({ block }: { block: BlockOf<"procedure"> }) {
     <div className="space-y-4">
       <LessonText text={block.note} />
       <div className="space-y-4 rounded-lg border bg-card p-4">
-        <h4 className="font-medium">{procedure.title}</h4>
+        <h3 className="font-medium">{procedure.title}</h3>
         {procedure.description && <p className="text-sm text-muted-foreground">{procedure.description}</p>}
         <ol className="list-decimal space-y-1.5 pl-5 text-sm">
           {procedure.steps.map((s) => (

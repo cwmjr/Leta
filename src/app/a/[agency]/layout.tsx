@@ -4,6 +4,7 @@ import { Logo } from "@/components/brand/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { AgencySwitcher } from "@/components/shell/agency-switcher";
+import { SkipLink } from "@/components/shell/skip-link";
 import { NavLinks, type NavItem } from "@/components/shell/nav-links";
 import { UserMenu } from "@/components/shell/user-menu";
 import { getMyMemberships, isPlatformAdmin } from "@/lib/auth/dal";
@@ -13,12 +14,13 @@ import { ROLE_LABELS, isStaffRole } from "@/lib/types";
 export default function AgencyLayout({ children, params }: LayoutProps<"/a/[agency]">) {
   return (
     <div className="flex flex-1 flex-col">
+      <SkipLink />
       <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
         <Suspense fallback={<HeaderSkeleton />}>
           <AgencyHeader params={params} />
         </Suspense>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6">{children}</main>
       <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-xs text-muted-foreground sm:px-6">
         Training use only. Never enter real case information or criminal justice information.
       </footer>
@@ -70,7 +72,7 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
       style={agency.primary_color ? ({ "--primary": agency.primary_color } as React.CSSProperties) : undefined}
     >
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link href={base} aria-label={`${agency.name} home`} className="shrink-0">
+        <Link href={base} aria-label={`LETA, ${agency.name} home`} className="shrink-0">
           <Logo />
         </Link>
         <Separator orientation="vertical" className="h-5" />
