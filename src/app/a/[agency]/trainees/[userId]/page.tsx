@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CheckCircle2Icon, CircleDotIcon, CircleIcon } from "lucide-react";
+import { Meters, Panel, Stats, tests as testCount } from "@/components/insights/figures";
 import { LocalDate } from "@/components/shell/local-date";
 import { ProgressBar } from "@/components/lesson/progress-bar";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { GOOD, SKILL_LABELS, SKILLS, percentText, weakestFirst } from "@/lib/insights/mastery";
+import { getTrainingReport, getTrainingStatus, listObjectives } from "@/lib/insights/store";
 import { BLOCK_LABELS, type BlockType } from "@/lib/learn/blocks";
 import { isUuid, memberModules } from "@/lib/learn/store";
 import type { AttemptResult } from "@/lib/learn/types";
@@ -50,7 +53,10 @@ async function Content({ params }: Pick<Props, "params">) {
   if (!member) notFound();
   const person = member as unknown as { badge_number: string | null; cohort: { name: string } | null; profile: { full_name: string; email: string } | null };
 
-  const [{ modules, completed, started }, tests, scenarios, finishedRows, attempts, writing] = await Promise.all([
+  const [report, status, objectives, { modules, completed, started }, tests, scenarios, finishedRows, attempts, writing] = await Promise.all([
+    getTrainingReport(agency.id, { userId }),
+    getTrainingStatus(agency.id, { userId }),
+    listObjectives(agency.id),
     memberModules(agency.id, userId),
     listSubmissions(agency.id, { userId }),
     listScenarios(agency.id),
@@ -93,6 +99,11 @@ async function Content({ params }: Pick<Props, "params">) {
   const titleOf = new Map(scenarios.map((s) => [s.id, s.title]));
   const total = modules.reduce((n, m) => n + m.lessons.length, 0);
   const done = modules.reduce((n, m) => n + m.completed, 0);
+  const stands = status.each[0];
+  const weak = weakestFirst(report.objectives.filter((f) => f.percent < GOOD)).flatMap((f) => {
+    const o = objectives.find((x) => x.id === f.id);
+    return o ? [{ id: f.id, label: `${o.code} ${o.title}`, percent: f.percent, note: testCount(f.tests) }] : [];
+  });
 
   return (
     <>
@@ -105,6 +116,26 @@ async function Content({ params }: Pick<Props, "params">) {
         title={person.profile?.full_name || person.profile?.email || "Trainee"}
         description={[person.profile?.email, person.cohort?.name, person.badge_number && `#${person.badge_number}`].filter(Boolean).join(" · ")}
       />
+      <div className="mb-8 max-w-4xl space-y-6">
+        <Stats
+          items={[
+            { label: "Average on tests", value: report.average === null ? "–" : percentText(report.average), note: report.tests ? testCount(report.tests) : "No results yet" },
+            { label: "Overdue", value: String(stands?.overdue ?? 0), note: stands?.open ? `of ${stands.open} assigned and unfinished` : "Nothing is open" },
+            { label: "Waiting for review", value: String(stands?.waiting ?? 0), note: stands?.returned ? `${stands.returned} sent back for changes` : undefined },
+            { label: "Last here", value: stands?.lastActive ? <LocalDate value={stands.lastActive} /> : "Never" },
+          ]}
+        />
+        {report.tests > 0 && (
+          <div className="grid items-start gap-6 md:grid-cols-2">
+            <Panel id="skills" title="By skill">
+              <Meters items={SKILLS.flatMap((id) => report.skills.filter((s) => s.id === id)).map((s) => ({ id: s.id, label: SKILL_LABELS[s.id], percent: s.percent, note: testCount(s.tests) }))} empty="Nothing has been scored yet." />
+            </Panel>
+            <Panel id="weak" title="Objectives to work on" note={weak.length > 6 ? "The six weakest." : undefined}>
+              <Meters items={weak.slice(0, 6)} empty={report.objectives.length ? `Every objective tested so far is at ${GOOD}% or better.` : "The tests so far aren't linked to objectives."} />
+            </Panel>
+          </div>
+        )}
+      </div>
       {tests.length > 0 && (
         <section aria-labelledby="tests-title" className="mb-8 max-w-4xl space-y-2">
           <h2 id="tests-title" className="font-semibold">

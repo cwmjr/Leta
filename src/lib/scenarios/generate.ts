@@ -74,7 +74,7 @@ export const scenarioOutputSchema = z.object({
   report: z.object({
     instructions: z.string(),
     model: z.array(z.object({ section: z.number().int().describe("The section's number"), text: z.string() })).describe("One excellent report, section by section"),
-    look_for: z.array(z.object({ criterion: z.number().int().describe("The criterion's number"), text: z.string() })).describe("For every criterion, what exactly this report has to include for full points"),
+    look_for: z.array(z.object({ criterion: z.number().int().describe("The criterion's number"), text: z.string() })).describe("One entry for each criterion, none left out: the facts of this scenario and the decisions the report has to include for full points. Don't repeat the criterion's own description."),
   }),
   procedure: z.object({
     instructions: z.string(),
@@ -100,11 +100,11 @@ export const scenarioOutputSchema = z.object({
     }),
   ),
   guide: z.string().describe("For the reviewer: what the law and policy call for here and why, in 100 to 250 words of Markdown. The only field that cites sources, as [[ref]]."),
-  gaps: z.array(z.string()).describe("Things the plan asks for that the sources don't support, so you left them out, and places where the sources contradict each other. One short sentence each, naming sources in words. Empty if there are none."),
+  gaps: z.array(z.string()).describe("Things the plan asks for that the sources don't support, so you left them out, and places where the sources this scenario turns on contradict each other. One short sentence each, naming sources in words. Nothing about sources it doesn't use. Empty if there are none."),
 });
 export type ScenarioOutput = z.infer<typeof scenarioOutputSchema>;
 
-export type ReportShape = { id: string; sections: ReportSection[]; criteria: ReportCriterion[] } | null;
+export type ReportShape = { id: string; name?: string; description?: string; sections: ReportSection[]; criteria: ReportCriterion[] } | null;
 export const reportShape = (type: ReportShape) => ({ reportTypeId: type?.id ?? "", sections: type?.sections.length ? type.sections : PLAIN_REPORT.sections, criteria: type?.criteria.length ? type.criteria : PLAIN_REPORT.criteria });
 
 const plain = (s: string, n = 20_000) => keepCitations(clip(s, n), new Set()).text;
@@ -139,6 +139,8 @@ export function buildScenario(output: ScenarioOutput, pack: SourcePack, opts: { 
         const model = byNumber(shape.sections, output.report.model.map((m) => ({ n: m.section, text: plain(m.text) })));
         const lookFor = byNumber(shape.criteria, output.report.look_for.map((l) => ({ n: l.criterion, text: plain(l.text, 2_000) })));
         if (!Object.keys(model).length) notes.push("The AI didn't write a model report. Add one, so reviewers have something to compare with.");
+        const unsaid = shape.criteria.filter((c) => !lookFor[c.id]);
+        if (unsaid.length) notes.push(`The AI didn't say what full points take for ${unsaid.map((c) => `“${c.title}”`).join(", ")}. Add it under the report task: the report is scored by it.`);
         add({ ...base, type, instructions: plain(output.report.instructions), ...shape }, { type, model, lookFor });
         break;
       }

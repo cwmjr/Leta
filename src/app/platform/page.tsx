@@ -10,9 +10,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Stats } from "@/components/insights/figures";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { requirePlatformAdmin } from "@/lib/auth/dal";
+import { formatUsd } from "@/lib/ai/models";
+import { getMonthSpend } from "@/lib/ai/usage";
+import { budgetState, count } from "@/lib/insights/mastery";
+import { formatBytes } from "@/lib/library/storage";
 import { createClient } from "@/lib/supabase/server";
+import { listMyGrants } from "@/lib/support/store";
 import { createAgency } from "./actions";
 import { CreateAgencyDialog } from "./create-agency-dialog";
 import { Suspense } from "react";
@@ -32,10 +38,12 @@ type OverviewRow = {
   ftos: number;
   trainees: number;
   ai_spend_this_month: number;
+  ai_spend_last_month: number;
+  active_people: number;
+  storage_bytes: number;
 };
 
-const usd = (n: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(n));
+const sum = (rows: OverviewRow[], of: (r: OverviewRow) => number) => rows.reduce((n, r) => n + Number(of(r)), 0);
 
 export default function PlatformHome() {
   return (
@@ -46,10 +54,13 @@ export default function PlatformHome() {
 }
 
 async function PlatformHomeContent() {
-  await requirePlatformAdmin();
+  const user = await requirePlatformAdmin();
   const supabase = await createClient();
-  const { data } = await supabase.rpc("platform_agency_overview");
+  const [{ data }, shared, grants] = await Promise.all([supabase.rpc("platform_agency_overview"), getMonthSpend(null), listMyGrants(user.id)]);
   const rows = (data ?? []) as OverviewRow[];
+  const customers = rows.filter((r) => !r.is_demo);
+  const letIn = new Set(grants.map((g) => g.agency_id));
+  const tight = rows.filter((r) => r.status === "active" && budgetState(Number(r.ai_spend_this_month), Number(r.ai_monthly_budget_usd)) !== "ok");
   const hasDemo = rows.some((r) => r.is_demo);
 
   return (
@@ -65,6 +76,20 @@ async function PlatformHomeContent() {
           public share links.
         </EmptyState>
       ) : (
+        <div className="space-y-6">
+        <Stats
+          items={[
+            { label: "Agencies", value: String(customers.length), note: customers.some((r) => r.status !== "active") ? `${customers.filter((r) => r.status !== "active").length} suspended` : hasDemo ? "and the demo agency" : undefined },
+            { label: "Active people", value: sum(rows, (r) => r.active_people).toLocaleString("en-US"), note: `of ${sum(rows, (r) => r.admins + r.ftos + r.trainees).toLocaleString("en-US")}, in the past 30 days` },
+            { label: "AI this month", value: formatUsd(sum(rows, (r) => r.ai_spend_this_month) + shared), note: `${formatUsd(sum(rows, (r) => r.ai_spend_last_month))} last month${shared ? ` · includes ${formatUsd(shared)} for the shared library` : ""}` },
+            { label: "Files", value: formatBytes(sum(rows, (r) => r.storage_bytes)), note: "Documents, forms and footage" },
+          ]}
+        />
+        {tight.length > 0 && (
+          <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            {count(tight.length, "agency has", "agencies have")} used most of this month&apos;s AI budget: {tight.map((r) => r.name).join(", ")}. Raise it on the agency&apos;s page if they need more.
+          </p>
+        )}
         <div className="overflow-hidden rounded-xl border">
           <Table>
             <TableHeader>
@@ -74,6 +99,8 @@ async function PlatformHomeContent() {
                 <TableHead className="text-right">Admins</TableHead>
                 <TableHead className="text-right">FTOs</TableHead>
                 <TableHead className="text-right">Trainees</TableHead>
+                <TableHead className="text-right">Active</TableHead>
+                <TableHead className="text-right">Files</TableHead>
                 <TableHead className="text-right">AI this month</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
@@ -91,12 +118,15 @@ async function PlatformHomeContent() {
                   <TableCell className="text-right tabular-nums">{r.admins}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.ftos}</TableCell>
                   <TableCell className="text-right tabular-nums">{r.trainees}</TableCell>
+                  <TableCell className="text-right tabular-nums">{r.active_people}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatBytes(Number(r.storage_bytes))}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {usd(r.ai_spend_this_month)}
-                    <span className="text-muted-foreground"> / {usd(r.ai_monthly_budget_usd)}</span>
+                    {formatUsd(Number(r.ai_spend_this_month))}
+                    <span className="text-muted-foreground"> / {formatUsd(Number(r.ai_monthly_budget_usd))}</span>
                   </TableCell>
                   <TableCell className="space-x-1">
                     {r.is_demo && <Badge variant="secondary">Demo</Badge>}
+                    {letIn.has(r.id) && <Badge variant="secondary">Let you in</Badge>}
                     <Badge variant={r.status === "active" ? "outline" : "destructive"}>
                       {r.status === "active" ? "Active" : "Suspended"}
                     </Badge>
@@ -105,6 +135,7 @@ async function PlatformHomeContent() {
               ))}
             </TableBody>
           </Table>
+        </div>
         </div>
       )}
     </>

@@ -24,7 +24,7 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 | 6 | Test: scenarios (written, YouTube or the agency's footage) with five kinds of tasks, AI that plans and writes them with answer keys from the agency's own library, report types, assignments with rules and due dates, a timed workspace that saves itself, and automatic scoring | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee. A YouTube scenario is untried in the browser |
 | 7 | Review: a queue for FTOs and admins, AI's suggested scores and comments, scoring and overrides down to each form cell, comments on passages, sending work back for changes and approving it, lessons to go back to, and filled-in forms as PDFs | Built; schema live; RLS checks pass; tried end to end as an admin, FTO and trainee |
 | 8 | Compliance check: AI compares lessons and scenarios with the whole law and case library and the agency's own policy, with proof for each finding; fixes, reasons and legal review; a stop on publishing and sharing while something serious is open; and checks again when a source changes | Built; schema live; RLS checks pass; tried end to end with planted mistakes, real ones it found, and a change to a shared statute |
-| 9 | Dashboards, budgets, polish | Planned |
+| 9 | Dashboards for admins, FTOs, trainees and the platform, AI use against each agency's budget, support access that an agency gives and can see, report types to start from (warrant affidavits included), and an accessibility pass | Built; schema live; RLS checks pass; tried end to end as an admin, FTO, trainee and platform admin |
 
 ## Stack
 
@@ -124,16 +124,15 @@ render worker can crash.
 ## How tenancy works
 
 - Every agency-owned table has `agency_id NOT NULL`. RLS policies call `SECURITY DEFINER` helpers
-  in the non-exposed `private` schema: `is_member`, `has_role`, `is_fto_of`, `is_platform_admin`,
-  `has_support_grant`.
+  in the non-exposed `private` schema: `is_member`, `has_role`, `is_fto_of`, `is_platform_admin`.
 - Server code always goes through `requireMembership(slug, roles)` (`src/lib/tenant/guards.ts`)
   and uses the signed-in user's Supabase client, so the database checks permissions a second time.
   The secret-key client (`src/lib/supabase/admin.ts`) is only for auth-admin calls (invites),
   writing audit and usage rows, checking lesson exercises and scenarios (trainees can't read the answers or
   write their own results, so the server does both), storing what a compliance check found, checking training again
   when a source changes, links to footage, and showing the demo agency's library on public links.
-- Platform admins see agency names, admins and counts, never trainees or training content. An
-  agency admin can grant time-limited support access (enforced in RLS; UI comes in a later phase).
+- Platform admins see agency names, admins and counts, never trainees or training content, unless an
+  agency's admin gives one of them [support access](#support-access).
 - Each agency keeps at least one enabled admin (database trigger). Only a platform admin can change
   an agency's slug, status, demo flag or AI budget.
 
@@ -197,7 +196,9 @@ render worker can crash.
   checks every statute, case, step, cell and quote against what the AI was given, and lists what it dropped or
   couldn't find in the facts. AI can't watch videos; it works from the transcript and notes staff write.
 - **Report types** (Library → Report types) are the agency's reports: their sections, and what each is graded on.
-  A scenario keeps its own copy.
+  A scenario keeps its own copy. New ones start from a template (`src/lib/scenarios/report-templates.ts`): incident,
+  arrest, supplemental, use of force, DUI, and affidavits for search and arrest warrants. The templates hold common
+  sections and criteria, not any agency's rules; AI can fill one in from the agency's own manual.
 - **Footage** (Library → Footage) goes straight from the browser to the private `footage` bucket, in pieces, and
   carries on after a lost connection. Whoever uploads it confirms it's cleared for training. It plays through
   links the server makes for people who may watch it, which last four hours and are logged. Supabase's free plan
@@ -264,6 +265,49 @@ means nothing conflicts with what's uploaded.
   Compliance page lists what was checked before that. The action that made the change then checks published
   content again on each agency's own AI budget (`recheck.ts`), and `/api/cron/compliance` picks up what's left once a
   day (`vercel.json`). Set `CRON_SECRET` in Vercel to turn that on.
+
+## Dashboards
+
+- **Where.** Home shows each person what to do next and how things stand. **Trainees** has the list, **Results**,
+  **Mastery** (people by objective) and, for admins, **Reviews** (how long they take). **Admin** has **AI use** and
+  **Activity**. **Platform admin → Agencies** shows people, files and AI spending, and nothing about training.
+- **What counts.** Assigned tests that are handed in, once their results are out. If someone did a scenario more than
+  once, the last time counts. An objective is judged by the tasks of its kind, or by the whole test when there are
+  none. Practice never counts. Trainees see the same figures for themselves as staff do.
+- **Good is 80%** and *needs work* is under 60% (`GOOD` and `WEAK` in `src/lib/insights/mastery.ts`).
+- **Who sees whom.** The figures come from database functions (`training_report`, `training_status`,
+  `review_speed`) that first work out whose the caller may see: all of them for admins, their own trainees for FTOs,
+  themselves for trainees.
+
+## AI budgets
+
+A platform admin sets each agency's monthly budget. Every AI run is priced beforehand and refused if it would go over
+(`assertWithinBudget` in `src/lib/ai/usage.ts`), with a message that says what's used and what the run costs. What a
+run really cost is recorded afterwards, so runs that overlap can go slightly over. Pages that use AI say how much is
+left, and warn from 80%. Admins see the month by what it was used for and by who. The month is in UTC.
+
+## Support access
+
+An agency's admin can let one platform admin look into their agency for up to seven days, with a reason, under
+**Admin → Settings**. Ending it works at once.
+
+- **One way in.** A grant opens no tables. It lets that person call `support_read()`, which returns one section at a
+  time and logs the look before it reads anything. Admins see who looked at what, and when.
+- **What it shows.** How the agency is set up, its people, titles and status of its library and training, test results
+  and the activity log. Never what trainees wrote, scenario answers, conversations with the tutor, footage or files.
+  Nothing can be changed.
+
+## Accessibility
+
+Pages are checked with axe against WCAG 2.2 AA. Everything can be done with a keyboard, except that a review comment on
+one passage needs its words selected first; a comment on the whole section or task does not.
+
+- Each page has a skip link, one `<h1>` and a `<main id="main">`. Headings don't skip a level.
+- Forms can be filled in on the page itself or as a plain list. In the layout editor, the plus button adds a field,
+  arrow keys move it and Alt with an arrow key resizes it.
+- Charts give every figure as text too, and never rely on color alone.
+- Videos have no captions of their own. A scenario's transcript is for staff, because it can hold answers; add the
+  words as an exhibit for a trainee who can't hear it.
 
 ## Demo agency and public links
 

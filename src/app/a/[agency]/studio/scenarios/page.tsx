@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SirenIcon } from "lucide-react";
+import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
 import { listCheckOverview } from "@/lib/compliance/store";
 import { byCategory, listCategoryNames } from "@/lib/learn/store";
@@ -65,9 +65,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
         description="Calls your trainees work through: facts or a video, then a report, forms, procedure and law, graded against your answers."
         actions={
           <>
-            <p className="text-sm text-muted-foreground">
-              AI this month: {formatUsd(spent)} of {formatUsd(Number(agency.ai_monthly_budget_usd))}
-            </p>
+            <AiBudget agency={agency} spent={spent} />
             <NewScenarioDialog create={createScenario.bind(null, slug)} categories={categories} />
           </>
         }

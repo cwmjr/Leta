@@ -71,6 +71,10 @@ describe("buildScenario", () => {
     const key = keyOf(scenario.keys, scenario.content.tasks[0] as { id: string; type: "report" });
     expect(key.model).toEqual({ [PLAIN_REPORT.sections[0].id]: "On May 3 I found the car." });
     expect(key.lookFor).toEqual({ [PLAIN_REPORT.criteria[0].id]: "The time." });
+    // Scoring goes by these, so staff hear which ones are missing.
+    const said = notes.find((n) => n.includes("full points"));
+    expect(said).toContain(PLAIN_REPORT.criteria[1].title);
+    expect(said).not.toContain(PLAIN_REPORT.criteria[0].title);
   });
 
   it("leaves a video and a second task alone when it rewrites", () => {

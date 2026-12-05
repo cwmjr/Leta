@@ -294,7 +294,8 @@ export async function planScenariosWithAi(slug: string, input: PlanRequest): Pro
   const supabase = await createClient();
   let plan;
   try {
-    plan = await planScenarios({ supabase, agency, userId: user.id }, parsed.data);
+    const report = parsed.data.reportTypeId ? ((await listReportTypes(agency.id)).find((t) => t.id === parsed.data.reportTypeId) ?? null) : null;
+    plan = await planScenarios({ supabase, agency, userId: user.id }, { ...parsed.data, report });
   } catch (error) {
     return { ok: false, message: writerMessage(error) };
   }

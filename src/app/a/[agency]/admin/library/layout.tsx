@@ -17,6 +17,7 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
   const base = `/a/${agency}/admin/library`;
   return (
     <NavLinks
+      label="Library"
       className="flex-wrap"
       items={[
         { href: base, label: "Overview", exact: true },

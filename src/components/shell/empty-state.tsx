@@ -6,9 +6,12 @@ export function EmptyState({
   title,
   children,
   className,
+  as: Heading = "h2",
 }: {
   icon: LucideIcon;
   title: string;
+  /** h1 when it's all there is on the page. */
+  as?: "h1" | "h2" | "h3";
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -22,7 +25,7 @@ export function EmptyState({
       <span className="grid size-10 place-items-center rounded-full bg-muted">
         <Icon className="size-5 text-muted-foreground" aria-hidden />
       </span>
-      <h2 className="font-medium">{title}</h2>
+      <Heading className="font-medium">{title}</Heading>
       {children && <div className="max-w-md text-sm text-muted-foreground">{children}</div>}
     </div>
   );

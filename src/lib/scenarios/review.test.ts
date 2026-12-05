@@ -119,6 +119,8 @@ describe("handing in again", () => {
     expect(show("I saw the red car at noon.", "I saw the blue car at noon.")).toEqual(["=I saw the ", "-red", "+blue", "= car at noon."]);
     expect(show("A guy had hit another guy with a tire iron.", "He hit Quispe with the iron bar.")).toEqual(["-A guy had hit another guy with a tire iron", "+He hit Quispe with the iron bar", "=."]);
     expect(show("Same.", "Same.")).toEqual(["=Same."]);
+    // Four words in a row are worth keeping, whatever letters are in them.
+    expect(show("Red man drove the blue car home.", "Old man drove the blue car away.")).toEqual(["-Red", "+Old", "= man drove the blue car ", "-home", "+away", "=."]);
     for (const [a, b] of [["one two three four five", "one 2 three four 5 six"], ["", "new"], ["old", ""], ["a b c", "c b a"]]) {
       const changes = changesBetween(a, b);
       expect(changes.filter((c) => c.kind !== "added").map((c) => c.text).join("")).toBe(a);

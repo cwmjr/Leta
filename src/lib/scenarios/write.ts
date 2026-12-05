@@ -41,7 +41,8 @@ ${INVENTED}
 - Spread the objectives over the scenarios so that together they cover what was asked, and change what decides each one: the facts that are missing, the exception that applies, the form that isn't needed. Don't write the same call twice with new names.
 - Each has a clear right answer under the department's own law and policy, and facts that tempt a new officer toward a wrong one.
 - Basic: one decision, clear facts. Intermediate: two or three decisions, some facts that don't matter. Advanced: facts that pull both ways, or people who disagree.
-- Don't reuse the situations of the existing scenarios and lessons.`;
+- Don't reuse the situations of the existing scenarios and lessons.
+- When the report is a warrant affidavit, the situation is an investigation that has reached the point of asking a judge: what the officer has learned, from whom and when. Vary what decides it: a tip that was or wasn't checked, facts that are getting old, a place or list that's easy to describe too broadly, something that cuts the other way.`;
 
 const WRITER = `You write test scenarios for new police officers on their department's training platform. A trainee reads the facts, then does the tasks, and is graded against your answers. The department's training staff review everything first.
 
@@ -56,6 +57,7 @@ ${INVENTED}
 - Include every fact the tasks need. For every form the sources include, that means whatever its cells ask for that an officer would know. Include a few details that don't matter, and leave out things an officer wouldn't have.
 - Keep times, places, names and numbers consistent everywhere.
 - The trainee is the officer. Don't write what they decided, only what happened up to the point where they have to act, or what they were told to do.
+- When the report is a warrant affidavit, the facts are what the officer knows before any search or arrest under it: who said what and when, how each person knows, what was checked and how, what the place looks like, and at least one fact that cuts the other way or is too old to rely on. Put some of it in exhibits, such as a records check or photos described in words. Give the officer's own training and experience. Judge the affidavit by whether the facts are enough, so make them enough unless the plan says otherwise.
 
 # The answers
 - Every answer has to follow from the facts and the sources. If two answers are both right, say so (required: false) or change the facts.
@@ -94,7 +96,9 @@ const list = (tag: string, lines: string[]) => inTag(tag, lines.length ? lines.j
 // ---------------------------------------------------------------------------------------------
 // Planning
 // ---------------------------------------------------------------------------------------------
-export type ScenarioRequest = { intent: string; categoryId: string | null; count: number; tasks: TaskType[]; difficulty: ScenarioDifficulty | null };
+export type ScenarioRequest = { intent: string; categoryId: string | null; count: number; tasks: TaskType[]; difficulty: ScenarioDifficulty | null; /** What the report task asks for. */ report: { name: string; description: string } | null };
+
+const reportKind = (r: { name?: string; description?: string } | null) => (r?.name ? `The report is this one: ${r.name}.${r.description ? ` ${r.description}` : ""}` : "");
 
 export async function planScenarios(ctx: SearchContext, request: ScenarioRequest): Promise<{ scenarios: PlannedScenario[]; gaps: string[] }> {
   const { supabase: db, agency } = ctx;
@@ -143,6 +147,7 @@ export async function planScenarios(ctx: SearchContext, request: ScenarioRequest
       list("existing_scenarios", existing.map((s) => `${s.title}${briefOf(s) ? `: ${briefOf(s).slice(0, 250)}` : ""}`)),
       list("lessons", ((lessons ?? []) as Row[]).map((l) => `${l.title}${l.summary ? `: ${l.summary.slice(0, 150)}` : ""}`)),
       `Plan ${request.count === 1 ? "one scenario" : `${request.count} scenarios`}. Tasks to choose from: ${request.tasks.join(", ")}. Use them all unless one makes no sense for the situation.`,
+      request.tasks.includes("report") ? reportKind(request.report) : "",
       request.difficulty ? `Make ${request.count === 1 ? "it" : "them all"} ${DIFFICULTY_LABELS[request.difficulty].toLowerCase()}.` : "Mix the difficulty.",
     ]
       .filter(Boolean)
@@ -255,7 +260,7 @@ export async function writeScenario(ctx: SearchContext, brief: ScenarioBrief, cu
       brief.objectives.length ? `Objectives it tests:\n${brief.objectives.map((o) => `- ${o.code ? `${o.code} ` : ""}${o.title}`).join("\n")}` : "",
       `Write these tasks: ${brief.tasks.map((t) => TASK_LABELS[t].toLowerCase()).join(", ")}.`,
       brief.tasks.includes("report")
-        ? [list("report_sections", report.sections.map((s, i) => `${i + 1}. ${s.title}${s.guidance ? `: ${s.guidance}` : ""}`)), list("report_criteria", report.criteria.map((c, i) => `${i + 1}. ${c.title} (${c.points} points)${c.description ? `: ${c.description}` : ""}`))].join("\n\n")
+        ? [...[reportKind(brief.reportType)].filter(Boolean), list("report_sections", report.sections.map((s, i) => `${i + 1}. ${s.title}${s.guidance ? `: ${s.guidance}` : ""}`)), list("report_criteria", report.criteria.map((c, i) => `${i + 1}. ${c.title} (${c.points} points)${c.description ? `: ${c.description}` : ""}`)), `Write look_for for all ${report.criteria.length} criteria.`].join("\n\n")
         : "",
       brief.tasks.includes("forms") ? "The trainee also fills in forms. Their answers are written separately from your facts, so put everything their cells need in the facts. Don't name the forms." : "",
       filmed

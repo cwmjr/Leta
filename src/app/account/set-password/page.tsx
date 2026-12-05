@@ -12,20 +12,24 @@ export const metadata: Metadata = { title: "Set your password" };
 export default function SetPasswordPage() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-muted/40 px-4 py-12">
-      <Link href="/" aria-label="LETA home">
-        <Logo className="text-lg" />
-      </Link>
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Set your password</CardTitle>
-          <CardDescription>You&apos;ll use it with your email to sign in.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-            <FormWithUser />
-          </Suspense>
-        </CardContent>
-      </Card>
+      <header>
+        <Link href="/" aria-label="LETA home">
+          <Logo className="text-lg" />
+        </Link>
+      </header>
+      <main className="w-full max-w-sm">
+        <Card>
+          <CardHeader>
+            <CardTitle as="h1">Set your password</CardTitle>
+            <CardDescription>You&apos;ll use it with your email to sign in.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+              <FormWithUser />
+            </Suspense>
+          </CardContent>
+        </Card>
+      </main>
     </div>
   );
 }

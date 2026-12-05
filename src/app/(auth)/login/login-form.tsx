@@ -36,7 +36,7 @@ export function LoginForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{TITLES[mode].title}</CardTitle>
+        <CardTitle as="h1">{TITLES[mode].title}</CardTitle>
         <CardDescription>{TITLES[mode].description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

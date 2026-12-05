@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShieldCheckIcon } from "lucide-react";
+import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
 import { listCheckOverview } from "@/lib/compliance/store";
 import { ASSISTIVE_NOTE, type CheckOverview } from "@/lib/compliance/types";
@@ -61,11 +61,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/compliance
       <PageHeader
         title="Compliance"
         description="Your lessons and scenarios, checked against the law, cases and policy in your library."
-        actions={
-          <p className="text-sm text-muted-foreground">
-            AI this month: {formatUsd(spent)} of {formatUsd(Number(agency.ai_monthly_budget_usd))}
-          </p>
-        }
+        actions={<AiBudget agency={agency} spent={spent} />}
       />
       {all.length === 0 ? (
         <EmptyState icon={ShieldCheckIcon} title="Nothing to check yet">

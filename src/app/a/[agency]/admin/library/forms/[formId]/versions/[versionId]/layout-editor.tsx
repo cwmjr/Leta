@@ -67,6 +67,14 @@ type Drag =
 
 const NUDGE = 0.001;
 const NUDGE_BIG = 0.01;
+/** How big a field is when it's added with the button, as parts of the page's width. Others are like text. */
+const NEW_SIZE: Partial<Record<FormFieldType, [w: number, h: number]>> = {
+  multiline: [0.6, 0.12],
+  checkbox: [0.022, 0.022],
+  radio: [0.15, 0.022],
+  signature: [0.35, 0.04],
+  initials: [0.08, 0.03],
+};
 const FIELD_TYPES = Object.keys(FIELD_TYPE_LABELS) as FormFieldType[];
 const GRADING_METHODS = Object.keys(GRADING_METHOD_LABELS) as GradingMethod[];
 const pct = (b: Box) => ({ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` });
@@ -150,6 +158,7 @@ export function LayoutEditor({
   const redoStack = useRef<EditorField[][]>([]);
   const lastEdit = useRef<{ key: string; at: number } | null>(null);
   const drag = useRef<Drag | null>(null);
+  const pageRefs = useRef<(HTMLElement | null)[]>([]);
   const [historySize, setHistorySize] = useState({ undo: 0, redo: 0 });
   // Event handlers read the latest fields through this ref (kept in sync after each render).
   const fieldsRef = useRef(fields);
@@ -237,6 +246,20 @@ export function LayoutEditor({
     setActiveOption(null);
   };
 
+  /** Adds a field without drawing it: under the one that's selected, or in the middle of what's on screen. */
+  const addWithButton = () => {
+    const [w, size] = NEW_SIZE[newType] ?? [0.3, 0.03];
+    const last = byUid.get(selected[selected.length - 1]);
+    const middle = window.innerHeight / 2;
+    const rects = pageRefs.current.map((el) => el?.getBoundingClientRect() ?? new DOMRect());
+    const distance = (r: DOMRect) => Math.max(r.top - middle, middle - r.bottom, 0);
+    const n = last?.page ?? rects.reduce((best, r, i) => (distance(r) < distance(rects[best]) ? i : best), 0) + 1;
+    const page = pages[n - 1];
+    const h = (size * page.width) / page.height;
+    const rect = rects[n - 1];
+    addField(last ? { page: n, x: last.x, y: last.y + last.h + 0.005, w, h } : { page: n, x: 0.5 - w / 2, y: (middle - rect.top) / (rect.height || 1), w, h }, newType);
+  };
+
   const deleteSelected = () => {
     if (!selected.length) return;
     commit(fieldsRef.current.filter((f) => !selected.includes(f.uid)));
@@ -257,11 +280,27 @@ export function LayoutEditor({
     setSelected(copies.map((c) => c.uid));
   };
 
+  /** Changes the box of the choice being worked on. */
+  const withOption = (change: (b: Box) => Box) =>
+    fieldsRef.current.map((f) =>
+      f.uid !== activeOption?.uid ? f : normalise({ ...f, options: f.options.map((o, i) => (i === activeOption.index && o.box ? { ...o, box: clampBox(change(o.box)) } : o)) }),
+    );
+
   const nudgeSelected = (dx: number, dy: number) => {
     if (!selected.length) return;
+    if (activeOption) return commit(withOption((b) => ({ ...b, x: b.x + dx, y: b.y + dy })), `nudge:${activeOption.uid}:${activeOption.index}`);
     commit(
       fieldsRef.current.map((f) => (selected.includes(f.uid) ? shift(f, dx, dy) : f)),
       `nudge:${selected.join(",")}`,
+    );
+  };
+
+  const resizeSelected = (dw: number, dh: number) => {
+    if (!selected.length) return;
+    if (activeOption) return commit(withOption((b) => ({ ...b, w: b.w + dw, h: b.h + dh })), `size:${activeOption.uid}:${activeOption.index}`);
+    commit(
+      fieldsRef.current.map((f) => (selected.includes(f.uid) && f.field_type !== "radio" ? { ...f, ...clampBox({ ...f, w: f.w + dw, h: f.h + dh }) } : f)),
+      `size:${selected.join(",")}`,
     );
   };
 
@@ -399,7 +438,8 @@ export function LayoutEditor({
       const step = e.shiftKey ? NUDGE_BIG : NUDGE;
       const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
       const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
-      nudgeSelected(dx, dy);
+      if (e.altKey) resizeSelected(dx, dy);
+      else nudgeSelected(dx, dy);
     }
   };
 
@@ -602,10 +642,9 @@ export function LayoutEditor({
       {/* Toolbar */}
       <div className="sticky top-14 z-20 flex flex-wrap items-center gap-1 rounded-lg border bg-background/95 p-1.5 backdrop-blur">
         <label className="flex items-center gap-1.5 pr-1 text-xs text-muted-foreground">
-          <PlusIcon className="size-3.5" aria-hidden />
-          Draw
+          New field
           <NativeSelect
-            aria-label="Type of field to draw"
+            aria-label="Type of new fields"
             className="h-7 w-36 text-xs"
             value={newType}
             onChange={(e) => setNewType(e.target.value as FormFieldType)}
@@ -617,6 +656,9 @@ export function LayoutEditor({
             ))}
           </NativeSelect>
         </label>
+        <ToolButton label="Add a field without drawing it" onClick={addWithButton}>
+          <PlusIcon />
+        </ToolButton>
         <Divider />
         <ToolButton label="Undo (Ctrl+Z)" onClick={undo} disabled={!historySize.undo}>
           <Undo2Icon />
@@ -666,7 +708,13 @@ export function LayoutEditor({
               const n = i + 1;
               const onPage = fields.filter((f) => f.page === n);
               return (
-                <figure key={page.path} className="relative bg-white shadow-sm ring-1 ring-black/10">
+                <figure
+                  key={page.path}
+                  ref={(el) => {
+                    pageRefs.current[i] = el;
+                  }}
+                  className="relative bg-white shadow-sm ring-1 ring-black/10"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL, sized by the page */}
                   <img
                     src={page.url}
@@ -680,7 +728,7 @@ export function LayoutEditor({
                     role="application"
                     aria-label={`Page ${n}: drag on empty space to draw a field`}
                     tabIndex={0}
-                    className="absolute inset-0 cursor-crosshair touch-none outline-none"
+                    className="absolute inset-0 cursor-crosshair touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onPointerDown={(e) => onPointerDown(e, n)}
                     onPointerMove={onPointerMove}
                     onPointerUp={onPointerUp}
@@ -734,9 +782,10 @@ export function LayoutEditor({
               <div className="space-y-2 text-sm text-muted-foreground">
                 <p className="font-medium text-foreground">Place the fillable cells</p>
                 <ul className="list-disc space-y-1 pl-4">
-                  <li>Drag on an empty part of the page to draw a field of the type chosen in the toolbar.</li>
+                  <li>Drag on an empty part of the page to draw a field of the type chosen in the toolbar, or add one with the plus button.</li>
                   <li>Click a field to edit it; Shift-click to select several.</li>
-                  <li>Drag to move, drag the corner square to resize, arrow keys to nudge (Shift for bigger steps).</li>
+                  <li>Drag to move, drag the corner square to resize.</li>
+                  <li>Arrow keys move what&apos;s selected, and Alt with an arrow key resizes it. Hold Shift for bigger steps.</li>
                   <li>Ctrl+D duplicates, Delete removes, Ctrl+Z undoes, Ctrl+S saves.</li>
                 </ul>
               </div>
@@ -762,6 +811,7 @@ export function LayoutEditor({
                     <span className="w-6 text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
                     <button
                       type="button"
+                      aria-pressed={selected.includes(f.uid)}
                       onClick={(e) => (e.shiftKey ? select(f.uid, true) : reveal(f.uid))}
                       className="min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left hover:bg-muted"
                       title={`${f.key} · ${FIELD_TYPE_LABELS[f.field_type]} · page ${f.page}`}

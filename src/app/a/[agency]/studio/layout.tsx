@@ -17,6 +17,7 @@ async function StudioNav({ params }: { params: Promise<{ agency: string }> }) {
   const base = `/a/${agency}/studio`;
   return (
     <NavLinks
+      label="Studio"
       className="flex-wrap"
       items={[
         { href: base, label: "Lessons", exact: true, also: [`${base}/modules`, `${base}/lessons`] },

@@ -267,10 +267,10 @@ export function WritingBlock({ block, saved, submit }: WritingProps) {
       <LessonText text={block.instructions || (block.type === "fix_it" ? "This report has problems. Find them and write a corrected version." : "")} />
       <Facts text={block.facts} />
       {block.type === "fix_it" && (
-        <section aria-label="Report to fix" className="rounded-lg border p-4">
-          <h4 className="mb-2 text-xs font-medium text-muted-foreground uppercase">Report to fix</h4>
+        <div className="rounded-lg border p-4">
+          <h3 className="mb-2 text-xs font-medium text-muted-foreground uppercase">Report to fix</h3>
           <p className="text-sm leading-relaxed whitespace-pre-line">{block.flawed}</p>
-        </section>
+        </div>
       )}
       <form
         className="space-y-3"

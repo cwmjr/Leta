@@ -63,7 +63,7 @@ export function RichText({ text, sources, order, anchorFor, streaming = false, d
       img: () => null,
       h1: ({ children }) => <h3 className="mt-4 mb-2 font-semibold first:mt-0">{children}</h3>,
       h2: ({ children }) => <h3 className="mt-4 mb-2 font-semibold first:mt-0">{children}</h3>,
-      h3: ({ children }) => <h4 className="mt-3 mb-1 font-medium first:mt-0">{children}</h4>,
+      h3: ({ children }) => <h3 className="mt-3 mb-1 font-medium first:mt-0">{children}</h3>,
       p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
       ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>,
       ol: ({ children, start }) => (

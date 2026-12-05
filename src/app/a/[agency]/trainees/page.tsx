@@ -1,92 +1,54 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { UsersIcon } from "lucide-react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CohortFilter } from "@/components/insights/cohort-filter";
+import { tests } from "@/components/insights/figures";
 import { ProgressBar } from "@/components/lesson/progress-bar";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
-import { publishedLessonIds } from "@/lib/learn/store";
-import { fetchAll } from "@/lib/supabase/fetch-all";
-import { requireMembership } from "@/lib/tenant/guards";
-import { createClient } from "@/lib/supabase/server";
-import { Suspense } from "react";
+import { LocalDate } from "@/components/shell/local-date";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { concerns, percentText } from "@/lib/insights/mastery";
+import { cohortScope } from "@/lib/insights/scope";
+import { getTrainingStatus, listTrainees } from "@/lib/insights/store";
+import { requireMembership } from "@/lib/tenant/guards";
+import { nowIso } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Trainees" };
 
-type Row = {
-  user_id: string;
-  badge_number: string | null;
-  cohort: { name: string } | null;
-  profile: { full_name: string; email: string } | null;
-};
+type Props = PageProps<"/a/[agency]/trainees">;
 
-export default function TraineesPage({ params }: PageProps<"/a/[agency]/trainees">) {
+export default function TraineesPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <TraineesPageContent params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function TraineesPageContent({ params }: Pick<PageProps<"/a/[agency]/trainees">, "params">) {
+async function Content({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const { agency: slug } = await params;
-  const { agency, membership, user } = await requireMembership(slug, ["admin", "fto"]);
-  const supabase = await createClient();
-
-  // Admins see every trainee; FTOs see the trainees paired with them.
-  let traineeIds: string[] | null = null;
-  if (membership.role === "fto") {
-    const { data } = await supabase
-      .from("fto_trainees")
-      .select("trainee_user_id")
-      .eq("agency_id", agency.id)
-      .eq("fto_user_id", user.id);
-    traineeIds = (data ?? []).map((r) => r.trainee_user_id);
-  }
-
-  let query = supabase
-    .from("memberships")
-    .select("user_id, badge_number, cohort:cohorts(name), profile:profiles(full_name, email)")
-    .eq("agency_id", agency.id)
-    .eq("role", "trainee")
-    .neq("status", "disabled");
-  if (traineeIds) query = query.in("user_id", traineeIds.length ? traineeIds : ["00000000-0000-0000-0000-000000000000"]);
-  const [{ data }, lessonIds, done] = await Promise.all([
-    query,
-    publishedLessonIds(agency.id),
-    // Row-level security keeps this to people the viewer may follow.
-    fetchAll<{ user_id: string; lesson_id: string; completed_at: string }>((from, to) =>
-      supabase.from("lesson_progress").select("user_id, lesson_id, completed_at").eq("agency_id", agency.id).order("user_id").order("lesson_id").range(from, to),
-    ),
-  ]);
-  const finished = new Map<string, number>();
-  for (const d of done) if (lessonIds.has(d.lesson_id)) finished.set(d.user_id, (finished.get(d.user_id) ?? 0) + 1);
-  const rows = ((data ?? []) as unknown as Row[]).sort((a, b) =>
-    (a.profile?.full_name ?? "").localeCompare(b.profile?.full_name ?? ""),
-  );
+  const { agency, membership } = await requireMembership(slug, ["admin", "fto"]);
+  const isFto = membership.role === "fto";
+  const { cohorts, cohort } = await cohortScope(agency.id, searchParams);
+  const [status, trainees] = await Promise.all([getTrainingStatus(agency.id, { cohortId: cohort?.id }), listTrainees(agency.id)]);
+  const now = Date.parse(nowIso());
+  const rows = status.each
+    .flatMap((s) => {
+      const person = trainees.get(s.userId);
+      return person ? [{ ...s, person, concerns: concerns(s, now) }] : [];
+    })
+    // Whoever needs a look comes first.
+    .sort((a, b) => b.concerns.length - a.concerns.length || b.overdue - a.overdue || a.person.name.localeCompare(b.person.name));
 
   return (
     <>
-      <PageHeader
-        title={membership.role === "fto" ? "My trainees" : "Trainees"}
-        description={
-          membership.role === "fto"
-            ? "Trainees an agency admin has paired with you."
-            : "Everyone in the agency with the trainee role."
-        }
-      />
+      <PageHeader title={isFto ? "My trainees" : "Trainees"} description={isFto ? "Trainees an agency admin has paired with you. Whoever needs a look comes first." : "Whoever needs a look comes first."} actions={<CohortFilter cohorts={cohorts} current={cohort?.id ?? null} />} />
       {rows.length === 0 ? (
-        <EmptyState icon={UsersIcon} title="No trainees yet">
-          {membership.role === "fto"
-            ? "An agency admin pairs trainees with you on the FTO pairings page."
-            : "Invite trainees on the People page."}
+        <EmptyState icon={UsersIcon} title={cohort ? "Nobody in this cohort" : "No trainees yet"}>
+          {cohort ? "Choose another one, or everyone." : isFto ? "An agency admin pairs trainees with you on the FTO pairings page." : "Invite trainees on the People page."}
         </EmptyState>
       ) : (
         <div className="overflow-hidden rounded-xl border">
@@ -94,34 +56,66 @@ async function TraineesPageContent({ params }: Pick<PageProps<"/a/[agency]/train
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead>Cohort</TableHead>
-                <TableHead>Badge / cadet #</TableHead>
-                <TableHead className="hidden md:table-cell">Progress</TableHead>
+                <TableHead className="hidden md:table-cell">Lessons</TableHead>
+                <TableHead className="text-right">Tests</TableHead>
+                <TableHead>To do</TableHead>
+                <TableHead className="hidden text-right lg:table-cell">Last here</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.user_id}>
+              {rows.map(({ person, ...s }) => (
+                <TableRow key={person.id}>
                   <TableCell>
-                    <Link href={`/a/${slug}/trainees/${r.user_id}`} className="font-medium hover:underline">
-                      {r.profile?.full_name || r.profile?.email || "—"}
+                    <Link href={`/a/${slug}/trainees/${person.id}`} className="font-medium hover:underline">
+                      {person.name}
                     </Link>
-                    <div className="text-xs text-muted-foreground">{r.profile?.email}</div>
+                    <div className="text-xs text-muted-foreground">{[person.cohort, person.badge && `#${person.badge}`].filter(Boolean).join(" · ") || person.email}</div>
                   </TableCell>
-                  <TableCell>{r.cohort?.name ?? "—"}</TableCell>
-                  <TableCell>{r.badge_number ?? "—"}</TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {lessonIds.size === 0 ? (
-                      <span className="text-muted-foreground">No lessons published yet</span>
+                    {status.lessons === 0 ? (
+                      <span className="text-muted-foreground">None published</span>
                     ) : (
-                      <div className="w-44 space-y-1">
+                      <div className="w-32 space-y-1">
                         <p className="text-xs text-muted-foreground">
-                          {finished.get(r.user_id) ?? 0} of {lessonIds.size} lessons
+                          {s.lessonsDone} of {status.lessons}
                         </p>
-                        <ProgressBar value={finished.get(r.user_id) ?? 0} max={lessonIds.size} label={`Lessons finished by ${r.profile?.full_name || "this trainee"}`} />
+                        <ProgressBar value={s.lessonsDone} max={status.lessons} label={`Lessons finished by ${person.name}`} />
                       </div>
                     )}
                   </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {s.percent === null ? (
+                      <span className="text-muted-foreground">None yet</span>
+                    ) : (
+                      <>
+                        <span className="font-medium">{percentText(s.percent)}</span>
+                        <span className="block text-xs text-muted-foreground">{tests(s.tests)}</span>
+                      </>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {s.concerns.map((c) => (
+                        <Badge key={c} variant={c.endsWith("overdue") ? "destructive" : "outline"}>
+                          {c}
+                        </Badge>
+                      ))}
+                      {s.returned > 0 && <Badge variant="outline">{s.returned} to change</Badge>}
+                      {s.waiting > 0 && <Badge variant="secondary">{s.waiting} to review</Badge>}
+                      {s.open > s.overdue && (
+                        <span className="text-xs text-muted-foreground">
+                          {s.open - s.overdue} open
+                          {s.nextDue && (
+                            <>
+                              , next due <LocalDate value={s.nextDue} />
+                            </>
+                          )}
+                        </span>
+                      )}
+                      {!s.concerns.length && !s.open && !s.waiting && !s.returned && <span className="text-xs text-muted-foreground">Nothing</span>}
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden text-right text-sm text-muted-foreground lg:table-cell">{s.lastActive ? <LocalDate value={s.lastActive} /> : "Never"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

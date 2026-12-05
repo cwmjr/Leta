@@ -6,7 +6,8 @@ import { z } from "zod";
 import { aiErrorMessage } from "@/lib/ai/gateway";
 import { isUuid } from "@/lib/learn/store";
 import { LessonWriterError } from "@/lib/learn/write";
-import { PLAIN_REPORT, reportCriterion, reportSection, type ReportCriterion, type ReportSection } from "@/lib/scenarios/content";
+import { reportCriterion, reportSection, type ReportCriterion, type ReportSection } from "@/lib/scenarios/content";
+import { REPORT_TEMPLATES } from "@/lib/scenarios/report-templates";
 import { writeReportType } from "@/lib/scenarios/write";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -19,10 +20,12 @@ const name = z.string().trim().min(1, "Name the report.").max(120);
 
 export async function createReportType(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { agency, user } = await requireMembership(slug, ["admin"]);
-  const parsed = z.object({ name }).safeParse({ name: formData.get("name") });
+  const template = REPORT_TEMPLATES.find((t) => t.id === formData.get("template")) ?? REPORT_TEMPLATES[0];
+  // Without a name of its own it's called what it starts from.
+  const parsed = z.object({ name }).safeParse({ name: String(formData.get("name") ?? "").trim() || (template.id === "plain" ? "" : template.name) });
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
-  const { data, error } = await supabase.from("report_types").insert({ agency_id: agency.id, name: parsed.data.name, ...PLAIN_REPORT, created_by: user.id }).select("id").single();
+  const { data, error } = await supabase.from("report_types").insert({ agency_id: agency.id, name: parsed.data.name, description: template.description, sections: template.sections, criteria: template.criteria, created_by: user.id }).select("id").single();
   if (error || !data) return { ok: false, message: dbErrorMessage(error, "Couldn't add the report type.") };
   refresh(slug);
   redirect(`/a/${slug}/admin/library/report-types/${data.id}`);

@@ -136,6 +136,7 @@ function VideoNotes({ scenario, videos, onChange, watch }: Props) {
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-t`}>Transcript</Label>
         <Textarea id={`${id}-t`} rows={5} maxLength={60000} value={keys.transcript} className="max-h-[50dvh]" placeholder="Paste what's said, with who says it." onChange={(e) => set({ transcript: e.target.value })} />
+        <p className="text-xs text-muted-foreground">Trainees don&apos;t see this. If someone taking the test can&apos;t hear the video, add its words as an exhibit too.</p>
       </div>
     </AnswerSection>
   );
