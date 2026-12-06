@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "LETA", template: "%s · LETA" },
+  title: { default: "Elassan", template: "%s · Elassan" },
   description:
     "Law enforcement training: learn report writing, forms, procedure and the law, then prove it on realistic scenarios.",
 };

@@ -15,7 +15,11 @@ export const responseSchemas = {
   /** By section id. */
   report: z.object({ type: z.literal("report"), sections: z.record(ref, z.string().max(MAX_REPORT_CHARS, "Your report is too long.")) }),
   /** The forms the trainee filled in, in the order they added them. */
-  forms: z.object({ type: z.literal("forms"), forms: z.array(z.object({ formId: ref, versionId: ref, values })).max(20) }),
+  forms: z.object({
+    type: z.literal("forms"),
+    forms: z.array(z.object({ formId: ref, versionId: ref, values })).max(20),
+    noFormsNeeded: z.boolean().optional(),
+  }),
   /** Step ids, in the order the trainee would do them. */
   procedure: z.object({ type: z.literal("procedure"), steps: z.array(ref).max(40) }),
   legal: z.object({
@@ -75,7 +79,8 @@ export function unfinished(task: Task, work: Work, forms: { versionId: string; n
       if (r.type !== "forms") return [];
       const filled = r.forms.filter((f) => Object.values(f.values).some((v) => v !== "" && v !== false));
       if (forms) return forms.filter((f) => !filled.some((x) => x.versionId === f.versionId)).map((f) => `${f.name} is empty`);
-      return filled.length ? [] : ["No forms added"];
+      if (r.forms.length === 0) return r.noFormsNeeded ? [] : ["Choose a form or indicate that none is needed"];
+      return filled.length === r.forms.length ? [] : ["A selected form is empty"];
     }
     case "procedure":
       return r.type === "procedure" && r.steps.length === 0 ? ["No steps chosen"] : [];

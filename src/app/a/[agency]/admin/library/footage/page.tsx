@@ -60,7 +60,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/library/foo
             ))}
           </ul>
         )}
-        {videos.some((v) => v.delete_after) && <p className="text-xs text-muted-foreground">LETA marks a video once its delete date has passed. It doesn&apos;t delete anything by itself.</p>}
+        {videos.some((v) => v.delete_after) && <p className="text-xs text-muted-foreground">Elassan marks a video once its delete date has passed. It doesn&apos;t delete anything by itself.</p>}
         {views.length > 0 && (
           <details>
             <summary className="cursor-pointer text-sm font-medium">Who watched what (last {views.length})</summary>

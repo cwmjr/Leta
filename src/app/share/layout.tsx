@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, noarchive: true, nocache: true },
 };
 
-/** Pages anyone with a link can open. They lead nowhere else in LETA. */
+/** Pages anyone with a link can open. They lead nowhere else in Elassan. */
 export default function ShareLayout({ children }: LayoutProps<"/share">) {
   return (
     <div className="flex flex-1 flex-col">
@@ -19,7 +19,7 @@ export default function ShareLayout({ children }: LayoutProps<"/share">) {
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">{children}</main>
       <footer className="mx-auto w-full max-w-4xl space-y-1 px-4 py-6 text-xs text-muted-foreground sm:px-6">
-        <p>A demonstration of LETA, a training platform for law enforcement agencies. Its people, places, policy and forms are made up.</p>
+        <p>A demonstration of Elassan, a training platform for law enforcement agencies. Its people, places, policy and forms are made up.</p>
         <p>Don&apos;t enter real case information or criminal justice information. Your answers aren&apos;t kept; your progress is saved only in this browser.</p>
       </footer>
     </div>

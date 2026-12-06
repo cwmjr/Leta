@@ -2,10 +2,10 @@ import Link from "next/link";
 import { CheckCircle2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Meters, Panel, Stats, tests } from "@/components/insights/figures";
+import { Panel } from "@/components/insights/figures";
 import { PageHeader } from "@/components/shell/empty-state";
 import { LocalDate } from "@/components/shell/local-date";
-import { SKILL_LABELS, SKILLS, lessonsToReview, percentText } from "@/lib/insights/mastery";
+import { lessonsToReview } from "@/lib/insights/mastery";
 import { nextSteps } from "@/lib/insights/next-steps";
 import { getTrainingReport, lessonsAskedFor, listObjectives, listTeaching } from "@/lib/insights/store";
 import { memberModules } from "@/lib/learn/store";
@@ -20,8 +20,6 @@ export async function TraineeHome({ ctx: { agency, user }, greeting }: { ctx: Ag
   const base = `/a/${agency.slug}`;
   const [{ assigned, practice }, learn, report, asked, teaching, objectives] = await Promise.all([myWork(agency.id, user.id), memberModules(agency.id, user.id), getTrainingReport(agency.id, { userId: user.id }), lessonsAskedFor(agency.id, user.id), listTeaching(agency.id), listObjectives(agency.id)]);
   const steps = nextSteps(assigned, learn.modules, learn.completed, Date.parse(nowIso()));
-  const total = learn.modules.reduce((n, m) => n + m.lessons.length, 0);
-  const done = learn.modules.reduce((n, m) => n + m.completed, 0);
   const waiting = assigned.flatMap((a) => a.scenarios.flatMap((s) => s.attempts)).filter((a) => a.status === "submitted" && a.results === "after_review" && !a.released_at).length;
   const back = lessonsToReview(asked, report.each[0], teaching, objectives);
   return (
@@ -35,7 +33,8 @@ export async function TraineeHome({ ctx: { agency, user }, greeting }: { ctx: Ag
           {steps.length === 0 ? (
             <p className="flex items-center gap-2 rounded-xl border p-4 text-sm">
               <CheckCircle2Icon className="size-4 text-emerald-600" aria-hidden />
-              You&apos;re up to date.{practice.length > 0 && " You can still practice under Test."}
+              You&apos;re up to date.
+              {practice.length > 0 && <Link href={`${base}/test?view=practice`} className="underline underline-offset-4">Browse practice</Link>}
             </p>
           ) : (
             <ul className="divide-y rounded-xl border">
@@ -66,24 +65,16 @@ export async function TraineeHome({ ctx: { agency, user }, greeting }: { ctx: Ag
           )}
           {steps.length > MAX_STEPS && (
             <p className="text-sm text-muted-foreground">
-              And {steps.length - MAX_STEPS} more under <Link href={`${base}/test`} className="underline">Test</Link>.
+              And {steps.length - MAX_STEPS} more under <Link href={`${base}/test`} className="underline">My Training</Link>.
             </p>
           )}
         </section>
-        <Stats
-          className="sm:grid-cols-3 lg:grid-cols-3"
-          items={[
-            { label: "Lessons finished", value: total ? `${done} of ${total}` : "–", href: `${base}/learn`, note: total ? undefined : "None published yet" },
-            { label: "Average on tests", value: report.average === null ? "–" : percentText(report.average), href: `${base}/test`, note: report.tests ? tests(report.tests) : "No results yet" },
-            { label: "Waiting for a reviewer", value: String(waiting), note: waiting ? "You'll get your results once they've decided" : undefined },
-          ]}
-        />
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          {report.tests > 0 && (
-            <Panel id="skills" title="How you're doing" note="Your share of the points on tests you have results for.">
-              <Meters items={SKILLS.flatMap((id) => report.skills.filter((s) => s.id === id)).map((s) => ({ id: s.id, label: SKILL_LABELS[s.id], percent: s.percent, note: tests(s.tests) }))} empty="Nothing has been scored yet." />
-            </Panel>
-          )}
+        {waiting > 0 && (
+          <Link href={`${base}/test?view=history`} className="inline-block text-sm underline underline-offset-4">
+            {waiting} {waiting === 1 ? "submission" : "submissions"} awaiting review
+          </Link>
+        )}
+        <div className="max-w-2xl">
           {back.length > 0 && (
             <Panel id="lessons" title="Lessons to go back to" note="From your reviewers, and for what went least well.">
               <ul className="space-y-3 text-sm">

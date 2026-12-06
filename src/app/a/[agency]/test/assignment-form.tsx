@@ -65,94 +65,9 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
         });
       }}
     >
-      <section className="space-y-4" aria-labelledby={`${id}-rules`}>
-        <h2 id={`${id}-rules`} className="text-lg font-semibold">
-          Test or practice?
-        </h2>
-        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Kind of assignment">
-          {PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={preset === p.id}
-              onClick={() => set(p.rules)}
-              className={`rounded-xl border px-4 py-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 ${preset === p.id ? "border-primary bg-primary/5" : ""}`}
-            >
-              <span className="block font-medium">{p.label}</span>
-              <span className="block text-sm text-muted-foreground">{p.hint}</span>
-            </button>
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {preset ? "" : "Your own rules: "}
-          {summarizeRules(a)}.
-        </p>
-        <details open={!preset} className="rounded-xl border px-4 py-3">
-          <summary className="cursor-pointer text-sm font-medium">Change the rules</summary>
-          <div className="mt-4 space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor={`${id}-results`}>Results</Label>
-                <NativeSelect id={`${id}-results`} value={a.results} onChange={(e) => set({ results: e.target.value as ResultsMode })}>
-                  <option value="after_review">Hidden until staff show them</option>
-                  <option value="immediate">Shown right away, with AI feedback</option>
-                </NativeSelect>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={`${id}-forms`}>Forms</Label>
-                <NativeSelect id={`${id}-forms`} value={a.forms_mode} onChange={(e) => set({ forms_mode: e.target.value as FormsMode })}>
-                  <option value="identify">They work out which forms are needed</option>
-                  <option value="shown">They&apos;re shown which forms to fill in</option>
-                </NativeSelect>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={`${id}-time`}>Minutes for each scenario</Label>
-                <Input id={`${id}-time`} type="number" min={5} max={600} value={a.time_limit_minutes ?? ""} placeholder="No limit" onChange={(e) => set({ time_limit_minutes: e.target.value ? Math.round(Number(e.target.value)) : null })} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={`${id}-tries`}>Tries at each scenario</Label>
-                <Input id={`${id}-tries`} type="number" min={1} max={20} value={a.max_attempts ?? ""} placeholder="Any number" onChange={(e) => set({ max_attempts: e.target.value ? Math.round(Number(e.target.value)) : null })} />
-              </div>
-            </div>
-            <div className="space-y-2 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="size-4 accent-primary" checked={a.library_open} onChange={(e) => set({ library_open: e.target.checked, tutor_allowed: e.target.checked && a.tutor_allowed })} />
-                Open book: they can use the law, lessons and form guidance while they work
-              </label>
-              <label className={`flex items-center gap-2 ${a.library_open ? "" : "opacity-50"}`}>
-                <input type="checkbox" className="size-4 accent-primary" disabled={!a.library_open} checked={a.tutor_allowed} onChange={(e) => set({ tutor_allowed: e.target.checked })} />
-                They can ask the tutor
-              </label>
-            </div>
-          </div>
-        </details>
-      </section>
-
-      <section className="space-y-4" aria-label="About it">
-        <div className="space-y-1.5">
-          <Label htmlFor={`${id}-title`}>Name</Label>
-          <Input id={`${id}-title`} required maxLength={160} value={a.title} placeholder="Week 3: vehicle storage" onChange={(e) => set({ title: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={`${id}-about`}>Instructions (optional)</Label>
-          <Textarea id={`${id}-about`} rows={2} maxLength={4000} value={a.instructions} onChange={(e) => set({ instructions: e.target.value })} />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${id}-opens`}>Opens (optional)</Label>
-            <LocalDateTime id={`${id}-opens`} value={a.opens_at} onChange={(opens_at) => set({ opens_at })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`${id}-due`}>Due (optional)</Label>
-            <LocalDateTime id={`${id}-due`} value={a.due_at} onChange={(due_at) => set({ due_at })} />
-            <p className="text-xs text-muted-foreground">Work handed in later is marked late.</p>
-          </div>
-        </div>
-      </section>
-
       <section className="space-y-4" aria-labelledby={`${id}-what`}>
         <h2 id={`${id}-what`} className="text-lg font-semibold">
-          What to do
+          What are you assigning?
         </h2>
         {options.categories.length === 0 && options.modules.length === 0 && <p className="text-sm text-muted-foreground">Publish a scenario or a module first.</p>}
         {options.categories.map((c) => {
@@ -220,7 +135,7 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
 
       <section className="space-y-3" aria-labelledby={`${id}-who`}>
         <h2 id={`${id}-who`} className="text-lg font-semibold">
-          Who it&apos;s for
+          Who gets it?
         </h2>
         {options.trainees.length === 0 ? (
           <p className="text-sm text-muted-foreground">You have no trainees to assign work to yet.</p>
@@ -252,6 +167,93 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
           </>
         )}
       </section>
+
+      <section className="space-y-4" aria-label="Assignment details">
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-title`}>Assignment name</Label>
+          <Input id={`${id}-title`} required maxLength={160} value={a.title} placeholder="Week 3: vehicle storage" onChange={(e) => set({ title: e.target.value })} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-about`}>Instructions (optional)</Label>
+          <Textarea id={`${id}-about`} rows={2} maxLength={4000} value={a.instructions} onChange={(e) => set({ instructions: e.target.value })} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor={`${id}-opens`}>Opens (optional)</Label>
+            <LocalDateTime id={`${id}-opens`} value={a.opens_at} onChange={(opens_at) => set({ opens_at })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${id}-due`}>Due date (optional)</Label>
+            <LocalDateTime id={`${id}-due`} value={a.due_at} onChange={(due_at) => set({ due_at })} />
+            <p className="text-xs text-muted-foreground">Work handed in later is marked late.</p>
+          </div>
+        </div>
+      </section>
+
+      {(a.scenarioIds.length > 0 || a.categoryIds.length > 0) && (
+        <section className="space-y-4" aria-labelledby={`${id}-rules`}>
+          <h2 id={`${id}-rules`} className="text-lg font-semibold">
+            Test or practice?
+          </h2>
+          <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Kind of assignment">
+            {PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={preset === p.id}
+                onClick={() => set(p.rules)}
+                className={`rounded-xl border px-4 py-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 ${preset === p.id ? "border-primary bg-primary/5" : ""}`}
+              >
+                <span className="block font-medium">{p.label}</span>
+                <span className="block text-sm text-muted-foreground">{p.hint}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {preset ? "" : "Your own rules: "}
+            {summarizeRules(a)}.
+          </p>
+          <details open={!preset} className="rounded-xl border px-4 py-3">
+            <summary className="cursor-pointer text-sm font-medium">Change the rules</summary>
+            <div className="mt-4 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${id}-results`}>Results</Label>
+                  <NativeSelect id={`${id}-results`} value={a.results} onChange={(e) => set({ results: e.target.value as ResultsMode })}>
+                    <option value="after_review">Hidden until staff show them</option>
+                    <option value="immediate">Shown right away, with AI feedback</option>
+                  </NativeSelect>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${id}-forms`}>Forms</Label>
+                  <NativeSelect id={`${id}-forms`} value={a.forms_mode} onChange={(e) => set({ forms_mode: e.target.value as FormsMode })}>
+                    <option value="identify">They work out which forms are needed</option>
+                    <option value="shown">They&apos;re shown which forms to fill in</option>
+                  </NativeSelect>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${id}-time`}>Minutes for each scenario</Label>
+                  <Input id={`${id}-time`} type="number" min={5} max={600} value={a.time_limit_minutes ?? ""} placeholder="No limit" onChange={(e) => set({ time_limit_minutes: e.target.value ? Math.round(Number(e.target.value)) : null })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${id}-tries`}>Tries at each scenario</Label>
+                  <Input id={`${id}-tries`} type="number" min={1} max={20} value={a.max_attempts ?? ""} placeholder="Any number" onChange={(e) => set({ max_attempts: e.target.value ? Math.round(Number(e.target.value)) : null })} />
+                </div>
+              </div>
+              <div className="space-y-2 text-sm">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" className="size-4 accent-primary" checked={a.library_open} onChange={(e) => set({ library_open: e.target.checked, tutor_allowed: e.target.checked && a.tutor_allowed })} />
+                  Open book: they can use the law, lessons and form guidance while they work
+                </label>
+                <label className={`flex items-center gap-2 ${a.library_open ? "" : "opacity-50"}`}>
+                  <input type="checkbox" className="size-4 accent-primary" disabled={!a.library_open} checked={a.tutor_allowed} onChange={(e) => set({ tutor_allowed: e.target.checked })} />
+                  They can ask the tutor
+                </label>
+              </div>
+            </div>
+          </details>
+        </section>
+      )}
 
       <FormMessage state={state} />
       <Button type="submit" disabled={pending}>

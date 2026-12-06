@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BookMarkedIcon, MessagesSquareIcon } from "lucide-react";
+import { BookMarkedIcon } from "lucide-react";
 import { TreatmentBadge } from "@/components/law/badges";
 import { closedBook } from "@/components/scenario/closed-book";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
@@ -18,10 +18,10 @@ export const metadata: Metadata = { title: "Law" };
 
 type Props = PageProps<"/a/[agency]/law">;
 
-export default function LawPage({ params }: Props) {
+export default function LawPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -57,19 +57,24 @@ function Group({ slug, title, statutes, cases }: { slug: string; title: string; 
   );
 }
 
-async function Content({ params }: Pick<Props, "params">) {
+async function Content({ params, searchParams }: Props) {
   const { agency: slug } = await params;
   const { agency, membership, user } = await requireMembership(slug);
   const closed = await closedBook(slug, agency.id, user.id, "library");
   if (closed) return closed;
   const supabase = await createClient();
-  const [statutes, cases, { data: categories }, tutorClosed, { data: threads }] = await Promise.all([
+  const [statutes, cases, { data: categories }, tutorClosed, { lookup }] = await Promise.all([
     listTrainingStatutes(agency.id),
     listTrainingCases(agency.id),
     supabase.from("categories").select("id, name").eq("agency_id", agency.id).is("archived_at", null).order("sort_order").order("name"),
     closedBook(slug, agency.id, user.id, "tutor"),
-    supabase.from("tutor_threads").select("id, title").eq("agency_id", agency.id).eq("user_id", user.id).order("updated_at", { ascending: false }).limit(3),
+    searchParams,
   ]);
+  const query = typeof lookup === "string" ? lookup.slice(0, 160).trim() : "";
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (text: string) => words.every((word) => text.toLowerCase().includes(word));
+  const foundStatutes = query ? statutes.filter((s) => matches(`${s.section.citation} ${s.section.heading ?? ""} ${s.section.source.title}`)) : [];
+  const foundCases = query ? cases.filter((c) => matches(`${c.caseLaw.name} ${caseCitation(c.caseLaw)}`)) : [];
   const canAsk = !tutorClosed && isAiConfigured();
   const groups = (categories ?? []).map((c) => ({
     id: c.id as string,
@@ -82,40 +87,29 @@ async function Content({ params }: Pick<Props, "params">) {
 
   return (
     <>
-      <PageHeader title="Law" description={canAsk ? "Ask the tutor, or look up the statutes and cases your agency trains on." : "The statutes and cases your agency trains on."} />
+      <PageHeader title="Law" description="The statutes and cases your agency trains on." />
+      <form action={`/a/${slug}/law`} method="get" aria-label="Search statutes and cases" className="mb-4 flex max-w-3xl flex-wrap items-center gap-2">
+        <Input type="search" name="lookup" defaultValue={query} maxLength={160} aria-label="Search statutes and cases" placeholder="Enter a citation or name" className="min-w-44 flex-1" />
+        <Button type="submit">Search</Button>
+        {query && <Link href={`/a/${slug}/law`} className="px-2 text-sm underline">Clear</Link>}
+      </form>
       {canAsk && (
-        <section aria-labelledby="ask-title" className="mb-8 space-y-3 rounded-xl border bg-card p-4">
-          <h2 id="ask-title" className="flex items-center gap-2 font-semibold">
-            <MessagesSquareIcon className="size-4 text-primary" aria-hidden />
-            Ask the tutor
-          </h2>
-          <form action={`/a/${slug}/tutor`} method="get" className="flex flex-col gap-2 sm:flex-row">
-            <Input name="q" required maxLength={2000} aria-label="Your question" placeholder="What do I have to show for a theft charge?" className="flex-1" />
-            <Button type="submit">Ask</Button>
-          </form>
-          <p className="text-xs text-muted-foreground">
-            It answers from your agency&apos;s law, cases and policy, and shows the passages it used.{" "}
-            {(threads ?? []).length > 0 ? (
-              <>
-                Your recent questions:{" "}
-                {(threads ?? []).map((t, i) => (
-                  <span key={t.id}>
-                    {i > 0 && " · "}
-                    <Link href={`/a/${slug}/tutor/${t.id}`} className="underline">
-                      {t.title}
-                    </Link>
-                  </span>
-                ))}
-                {" · "}
-                <Link href={`/a/${slug}/tutor`} className="underline">
-                  all of them
-                </Link>
-              </>
-            ) : null}
-          </p>
-        </section>
+        <details className="mb-6 max-w-3xl rounded-xl border bg-card px-4 py-3">
+          <summary className="cursor-pointer text-sm font-medium">Ask the tutor</summary>
+          <div className="mt-3 space-y-3">
+            <form action={`/a/${slug}/tutor`} method="get" className="flex flex-col gap-2 sm:flex-row">
+              <Input name="q" required maxLength={2000} aria-label="Your question" placeholder="Ask about your agency's law or policy" className="flex-1" />
+              <Button type="submit">Ask</Button>
+            </form>
+            <Link href={`/a/${slug}/tutor`} className="text-sm underline">Past questions</Link>
+          </div>
+        </details>
       )}
-      {statutes.length + cases.length === 0 ? (
+      {query ? (foundStatutes.length + foundCases.length > 0 ? (
+        <Group slug={slug} title="Search results" statutes={foundStatutes} cases={foundCases} />
+      ) : (
+        <EmptyState icon={BookMarkedIcon} title="No matches">Try a shorter name or a different citation.</EmptyState>
+      )) : statutes.length + cases.length === 0 ? (
         <EmptyState icon={BookMarkedIcon} title="Nothing here yet">
           {membership.role === "admin" ? (
             <>

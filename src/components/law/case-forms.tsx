@@ -166,7 +166,7 @@ export function AddCaseForm({ slug, agencyId, jurisdiction, courtListener }: { s
           <div className="space-y-2">
             <Label htmlFor="import-citation">Citation</Label>
             <Input id="import-citation" value={importCitation} onChange={(e) => setImportCitation(e.target.value)} placeholder="392 U.S. 1" required disabled={pending} />
-            <p className="text-xs text-muted-foreground">LETA sends only the citation to CourtListener, a free public database, and copies the opinion into your library.</p>
+            <p className="text-xs text-muted-foreground">Elassan sends only the citation to CourtListener, a free public database, and copies the opinion into your library.</p>
             <FieldError state={state} name="citation" />
           </div>
           <div className="space-y-2">

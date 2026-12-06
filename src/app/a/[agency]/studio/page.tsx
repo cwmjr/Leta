@@ -56,15 +56,17 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
       <PageHeader
         title="Studio"
         description="Build the modules and lessons your trainees learn from."
-        actions={
-          <>
-            <AiBudget agency={agency} spent={spent} />
-            <NewModuleDialog create={createModule.bind(null, slug)} categories={categories} />
-          </>
-        }
+        actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-8">
-        {isAiConfigured() && <PlanModuleForm slug={slug} plan={planModuleWithAi.bind(null, slug)} categories={categories} />}
+        <details className="rounded-xl border px-4 py-3">
+          <summary className="cursor-pointer font-medium">Create a module</summary>
+          <div className="mt-4 space-y-4">
+            <NewModuleDialog create={createModule.bind(null, slug)} categories={categories} />
+            {isAiConfigured() && <PlanModuleForm slug={slug} plan={planModuleWithAi.bind(null, slug)} categories={categories} />}
+            {demos.length > 0 && <a href="#demos-title" className="inline-block text-sm underline underline-offset-4">Start from a demo module</a>}
+          </div>
+        </details>
         {active.length === 0 ? (
           <EmptyState icon={PencilRulerIcon} title="No modules yet">
             Plan one with AI, or create an empty module and write the lessons yourself.

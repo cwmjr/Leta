@@ -26,9 +26,6 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo />
-        <Link href="/login" className={buttonVariants({ variant: "outline" })}>
-          Sign in
-        </Link>
       </header>
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-12 px-4 py-12 sm:px-6">
         <section className="max-w-2xl space-y-5">
@@ -37,17 +34,15 @@ export default function Home() {
             Teach it, test it, and know your trainees are ready.
           </h1>
           <p className="text-lg text-muted-foreground text-pretty">
-            LETA gives each agency its own training site, built on its own policy, forms and the law
+            Elassan gives each agency its own training site, built on its own policy, forms and the law
             it enforces.
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link href="/login" className={buttonVariants({ size: "lg" })}>
               Sign in
             </Link>
+            <p className="text-sm text-muted-foreground">Access is by invitation from your agency.</p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Access is by invitation from your agency.
-          </p>
         </section>
         <section className="grid gap-4 sm:grid-cols-3">
           {pillars.map(({ icon: Icon, title, body }) => (

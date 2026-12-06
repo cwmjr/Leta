@@ -30,7 +30,7 @@ export function SupportAccess({ overview, contacts, grant, end }: Props) {
         <h2 id="support-title" className="text-lg font-semibold">
           Support access
         </h2>
-        <p className="text-sm text-muted-foreground">The people who run LETA can&apos;t see your agency&apos;s training. If you need their help, you can let one of them look for a while.</p>
+        <p className="text-sm text-muted-foreground">The people who run Elassan can&apos;t see your agency&apos;s training. If you need their help, you can let one of them look for a while.</p>
       </div>
       <dl className="space-y-1 rounded-xl border bg-card p-4 text-sm">
         <dt className="font-medium">They see</dt>
