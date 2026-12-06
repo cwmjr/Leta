@@ -16,7 +16,7 @@ import { addByCitation, addCase, addStatutes, draftElementsWithAi, removeCases, 
 import { PasteCitationsForm, SuggestForm } from "./add-forms";
 import { TrainingList } from "./training-list";
 
-export const metadata: Metadata = { title: "Training set" };
+export const metadata: Metadata = { title: "Training Set" };
 
 // Drafting elements for a batch of statutes can take a few minutes.
 export const maxDuration = 300;
@@ -48,8 +48,8 @@ async function Content({ params }: Pick<Props, "params">) {
   return (
     <>
       <PageHeader
-        title="Training set"
-        description="The statutes and cases your agency trains on. Lessons, scenarios, scoring and the tutor use these, and trainees see only the elements you've verified."
+        title="Training Set"
+        description="The statutes and cases your agency trains on. Lessons, scenarios, scoring and the tutor use these. Trainees see only elements you've verified."
         actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-10">
@@ -63,7 +63,7 @@ async function Content({ params }: Pick<Props, "params">) {
             Statutes
           </h2>
           {statutes.length === 0 ? (
-            <EmptyState icon={BookMarkedIcon} title="No statutes yet">
+            <EmptyState icon={BookMarkedIcon} title="No Statutes Yet">
               Browse a code on the{" "}
               <Link href={`${base}/law`} className="underline">
                 Law

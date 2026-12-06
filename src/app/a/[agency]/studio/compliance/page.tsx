@@ -47,13 +47,13 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/compliance
   };
   const live = (o: CheckOverview) => o.version_status === "published";
   const groups: CheckGroup[] = [
-    { id: "serious", title: "Serious findings", note: "Fix them in a draft, dismiss them with a reason, or set them aside for a legal advisor.", items: take((o) => o.high > 0), due: false },
-    { id: "changed", title: "A source changed", note: "Something these rely on isn't what it was. Elassan checks them again by itself, as far as your AI budget goes.", items: take((o) => live(o) && !!o.outdated_by), due: true },
-    { id: "never", title: "Published without a check", note: "", items: take((o) => live(o) && !o.check_id), due: true },
-    { id: "policy", title: "Checked before your policy changed", note: "You've added a document or changed a policy rule since. If it touches these, check them again.", items: take((o) => live(o) && !!policyAt && !!o.checked_at && o.checked_at < policyAt), due: false },
-    { id: "findings", title: "Smaller findings", note: "", items: take((o) => o.medium + o.low > 0), due: false },
-    { id: "fine", title: "Nothing found", note: "", items: take((o) => !!o.check_id), due: false, folded: true },
-    { id: "drafts", title: "Drafts that haven't been checked", note: "", items: take(() => true), due: false, folded: true },
+    { id: "serious", title: "Serious Findings", note: "Fix them in a draft, dismiss them with a reason, or set them aside for a legal advisor.", items: take((o) => o.high > 0), due: false },
+    { id: "changed", title: "A Source Changed", note: "A source these rely on changed. Elassan rechecks them automatically while your AI budget allows.", items: take((o) => live(o) && !!o.outdated_by), due: true },
+    { id: "never", title: "Published Without a Check", note: "", items: take((o) => live(o) && !o.check_id), due: true },
+    { id: "policy", title: "Checked Before a Policy Change", note: "A document or policy rule changed since. Recheck any it affects.", items: take((o) => live(o) && !!policyAt && !!o.checked_at && o.checked_at < policyAt), due: false },
+    { id: "findings", title: "Minor Findings", note: "", items: take((o) => o.medium + o.low > 0), due: false },
+    { id: "fine", title: "No Findings", note: "", items: take((o) => !!o.check_id), due: false, folded: true },
+    { id: "drafts", title: "Unchecked Drafts", note: "", items: take(() => true), due: false, folded: true },
   ];
 
   return (
@@ -64,7 +64,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/compliance
         actions={<AiBudget agency={agency} spent={spent} />}
       />
       {all.length === 0 ? (
-        <EmptyState icon={ShieldCheckIcon} title="Nothing to check yet">
+        <EmptyState icon={ShieldCheckIcon} title="Nothing to Check Yet">
           Lessons and scenarios show up here once they have content. Each is checked before it&apos;s published.
         </EmptyState>
       ) : (

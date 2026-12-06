@@ -36,7 +36,7 @@ export function ScenarioDetailsForm({ initial, categories, events, objectives, r
 
   return (
     <details open={startOpen} className="rounded-xl border bg-card">
-      <summary className="cursor-pointer px-4 py-3 font-medium">Details and plan{dirty && <span className="text-sm font-normal text-muted-foreground"> (not saved)</span>}</summary>
+      <summary className="cursor-pointer px-4 py-3 font-medium">Details and Plan{dirty && <span className="text-sm font-normal text-muted-foreground"> (not saved)</span>}</summary>
       <form
         className="space-y-4 border-t p-4"
         onSubmit={(e) => {

@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/shell/empty-state";
 import { getMyMemberships, isPlatformAdmin, requireUser } from "@/lib/auth/dal";
 import { ROLE_LABELS } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Choose an agency" };
+export const metadata: Metadata = { title: "Choose an Agency" };
 
 export default function SelectAgencyPage() {
   return (
@@ -83,7 +83,7 @@ async function AgencyList() {
       </ul>
 
       {memberships.length === 0 && !platformAdmin && (
-        <EmptyState icon={Building2Icon} title="You're not in any agency yet">
+        <EmptyState icon={Building2Icon} title="No Agency Yet">
           Ask your agency admin to invite this email address: {user.email}
         </EmptyState>
       )}

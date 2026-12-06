@@ -17,7 +17,7 @@ export async function SharePanel({ agency, target, targetId, published }: { agen
   return (
     <section className="space-y-3" aria-labelledby="share-title">
       <h2 id="share-title" className="text-lg font-semibold">
-        Share publicly
+        Share Publicly
       </h2>
       {links.length > 0 && <ShareLinkList links={links} siteUrl={siteUrl()} revoke={revokeShareLink} />}
       <div className="rounded-xl border bg-card p-4">

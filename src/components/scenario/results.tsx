@@ -9,6 +9,7 @@ import { TASK_LABELS, keyOf, type Scenario, type Task, type TaskOf } from "@/lib
 import { summarize } from "@/lib/scenarios/grade";
 import type { ScoreRow, TaskFeedback } from "@/lib/scenarios/types";
 import { responseOf, type Work } from "@/lib/scenarios/work";
+import { titleCase } from "@/lib/title-case";
 import { CommentList, CommentOn, CommentedText, useSaving } from "./comments";
 import { FormsResult } from "./form-result";
 import { useReview } from "./review-context";
@@ -44,7 +45,7 @@ function ReportResult({ task, scenario, work }: { task: TaskOf<"report">; scenar
       </section>
       {Object.values(model).some((m) => m.trim()) && (
         <details className="rounded-lg border p-4">
-          <summary className="cursor-pointer text-sm font-medium">One good report</summary>
+          <summary className="cursor-pointer text-sm font-medium">Example Report</summary>
           <div className="mt-3 space-y-4 text-sm">
             {task.sections.map((s) => (
               <div key={s.id}>
@@ -107,7 +108,7 @@ export function Results({ scenario, work, scores, feedback, forms, hideTotal = f
           <section key={task.id} aria-labelledby={`result-${task.id}`} className="space-y-3">
             <div className="flex flex-wrap items-baseline gap-3">
               <h2 id={`result-${task.id}`} className="flex-1 text-lg font-semibold">
-                {task.title || TASK_LABELS[task.type]}
+                {task.title || titleCase(TASK_LABELS[task.type])}
               </h2>
               {s.waiting > 0 && <Badge variant="outline">{s.waiting} to score</Badge>}
               <p className="text-sm text-muted-foreground tabular-nums">{rows.length === 0 ? "Nothing to score" : s.percent === null ? "Not scored yet" : `${Math.round(s.percent)}% (${points(s.earned)} of ${points(s.max)} points)`}</p>

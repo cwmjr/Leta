@@ -88,7 +88,7 @@ async function returnedWith({ agency, user }: AgencyContext, submission: Submiss
     summary: (
       <ReviewSummary summary={review?.summary ?? ""} by={by}>
         <p className="text-sm text-muted-foreground">Change what you need to and hand it in again. The book is open this time, and there&apos;s no time limit.</p>
-        <LessonsToRevisit slug={agency.slug} lessons={lessons.map((l) => ({ ...l, done: progress.completed.has(l.lesson_id) }))} title="Look at these first" />
+        <LessonsToRevisit slug={agency.slug} lessons={lessons.map((l) => ({ ...l, done: progress.completed.has(l.lesson_id) }))} title="Start Here" />
       </ReviewSummary>
     ),
     comments: returnedComments(scenario.content.tasks, last.work, await workNames(agency.id, last.work, library), comments, scores),
@@ -129,7 +129,7 @@ async function HandedIn({ ctx: { agency, user }, submission }: { ctx: AgencyCont
   const first = handIns.length > 1 ? handIns.at(-1) : undefined;
   if (!visible || !handedIn) {
     return (
-      <EmptyState icon={HourglassIcon} title="Submitted · awaiting review">
+      <EmptyState icon={HourglassIcon} title="Submitted, Awaiting Review">
         <p>
           {handedIn && (
             <>
@@ -143,7 +143,7 @@ async function HandedIn({ ctx: { agency, user }, submission }: { ctx: AgencyCont
     );
   }
   const grade = await getGrade(agency.id, handedIn.id);
-  if (!grade) return submission.results === "immediate" ? <ScoreItNow score={scoreWorkNow.bind(null, agency.slug, submission.id)} /> : <EmptyState icon={HourglassIcon} title="Not scored yet">Ask your FTO or an admin to score it.</EmptyState>;
+  if (!grade) return submission.results === "immediate" ? <ScoreItNow score={scoreWorkNow.bind(null, agency.slug, submission.id)} /> : <EmptyState icon={HourglassIcon} title="Not Scored Yet">Ask your FTO or an admin to score it.</EmptyState>;
   // The trainee may see the answers from here on.
   const scenario = await loadScenario(agency.id, submission.version_id);
   const immediate = submission.results === "immediate";
@@ -169,7 +169,7 @@ async function HandedIn({ ctx: { agency, user }, submission }: { ctx: AgencyCont
           {lessons.length > 0 && <LessonsToRevisit slug={agency.slug} lessons={lessons} />}
         </ReviewSummary>
       ) : (
-        <LessonsToRevisit slug={agency.slug} lessons={lessons} title="Worth going back to" />
+        <LessonsToRevisit slug={agency.slug} lessons={lessons} title="Worth Revisiting" />
       )}
       {/* Work that went back before all of it was scored has no score to compare with. */}
       {firstGrade?.percent != null && firstGrade.waiting === 0 && <p className="text-sm text-muted-foreground">The first time you handed this in, it came to {Math.round(firstGrade.percent)}%.</p>}
@@ -177,7 +177,7 @@ async function HandedIn({ ctx: { agency, user }, submission }: { ctx: AgencyCont
         <Results scenario={scenario} work={handedIn.work} scores={scores} feedback={immediate ? grade.feedback : {}} forms={library.forms} />
       </ReviewProvider>
       <details className="rounded-xl border">
-        <summary className="cursor-pointer px-4 py-3 font-medium">The call</summary>
+        <summary className="cursor-pointer px-4 py-3 font-medium">The Call</summary>
         <div className="border-t p-4">
           <Materials content={scenario.content} video={video} notes={handedIn.work.notes} />
         </div>

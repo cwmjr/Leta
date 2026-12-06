@@ -28,7 +28,7 @@ export function SupportAccess({ overview, contacts, grant, end }: Props) {
     <section id="support" aria-labelledby="support-title" className="max-w-2xl scroll-mt-24 space-y-4 border-t pt-8">
       <div className="space-y-1">
         <h2 id="support-title" className="text-lg font-semibold">
-          Support access
+          Support Access
         </h2>
         <p className="text-sm text-muted-foreground">The people who run Elassan can&apos;t see your agency&apos;s training. If you need their help, you can let one of them look for a while.</p>
       </div>
@@ -93,7 +93,7 @@ export function SupportAccess({ overview, contacts, grant, end }: Props) {
       </form>
       {(past.length > 0 || overview.log.length > 0) && (
         <details className="text-sm">
-          <summary className="cursor-pointer font-medium">What support looked at</summary>
+          <summary className="cursor-pointer font-medium">What Support Viewed</summary>
           <div className="mt-3 space-y-4">
             {overview.log.length === 0 ? (
               <p className="text-muted-foreground">Nothing so far.</p>
@@ -113,7 +113,7 @@ export function SupportAccess({ overview, contacts, grant, end }: Props) {
             )}
             {past.length > 0 && (
               <div className="space-y-2">
-                <h3 className="font-medium">Earlier access</h3>
+                <h3 className="font-medium">Earlier Access</h3>
                 <ul className="divide-y rounded-xl border">
                   {past.map((g) => (
                     <li key={g.id} className="px-4 py-2">

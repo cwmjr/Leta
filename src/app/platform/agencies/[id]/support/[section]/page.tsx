@@ -19,7 +19,7 @@ import { SUPPORT_SECTIONS, isSupportSection, type SupportData, type SupportSecti
 import { ROLE_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Support view" };
+export const metadata: Metadata = { title: "Support View" };
 
 type Props = PageProps<"/platform/agencies/[id]/support/[section]">;
 
@@ -153,7 +153,7 @@ function Overview({ data: { agency, counts, problems } }: { data: SupportData["o
         ))}
       </dl>
       <List
-        title="Things that went wrong"
+        title="Errors"
         rows={problems}
         columns={[
           ["What", (p) => p.what],
@@ -226,7 +226,7 @@ const Work = ({ data }: { data: SupportData["work"] }) => (
   <div className="space-y-8">
     <List title="Assignments" rows={data.assignments} columns={[["Title", (a) => a.title], ["Trainees", (a) => a.people], ["Due", (a) => when(a.dueAt)], ["State", (a) => (a.archived ? "Archived" : "Open")]]} />
     <List
-      title="Latest tries"
+      title="Latest Tries"
       rows={data.attempts}
       columns={[
         ["Trainee", (a) => a.name],
@@ -241,5 +241,5 @@ const Work = ({ data }: { data: SupportData["work"] }) => (
 );
 
 const Activity = ({ data }: { data: SupportData["activity"] }) => (
-  <List title="Latest changes" rows={data} columns={[["What", (e) => `${describeAction(e.action)}${e.about ? `: ${e.about}` : ""}`], ["Who", (e) => e.name ?? "–"], ["When", (e) => when(e.at)]]} />
+  <List title="Latest Changes" rows={data} columns={[["What", (e) => `${describeAction(e.action)}${e.about ? `: ${e.about}` : ""}`], ["Who", (e) => e.name ?? "–"], ["When", (e) => when(e.at)]]} />
 );

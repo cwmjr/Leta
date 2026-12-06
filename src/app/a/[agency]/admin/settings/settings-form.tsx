@@ -25,7 +25,7 @@ export function SettingsForm({
   return (
     <form action={formAction} className="max-w-xl space-y-6">
       <section className="space-y-4">
-        <h2 className="font-medium">Agency profile</h2>
+        <h2 className="font-medium">Agency Profile</h2>
         <div className="space-y-2">
           <Label htmlFor="name">Agency name</Label>
           <Input id="name" name="name" defaultValue={agency.name} required />

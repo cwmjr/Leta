@@ -43,7 +43,7 @@ async function Content({ params }: Pick<Props, "params">) {
 
   if (!staff && entry.waitingFor.length) {
     return (
-      <EmptyState icon={LockIcon} title="This lesson isn't open yet">
+      <EmptyState icon={LockIcon} title="Lesson Locked">
         Finish {entry.waitingFor.map((m) => m.title).join(" and ")} first.{" "}
         <Link href={back} className="underline">
           Go to the module
@@ -85,7 +85,7 @@ async function Content({ params }: Pick<Props, "params">) {
       />
       {teaches.length > 0 && (
         <details className="mb-8 max-w-4xl rounded-lg border px-4 py-3 text-sm">
-          <summary className="cursor-pointer font-medium">What you&apos;ll learn</summary>
+          <summary className="cursor-pointer font-medium">What You&apos;ll Learn</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
             {teaches.map((o) => (
               <li key={o.id}>{o.title}</li>

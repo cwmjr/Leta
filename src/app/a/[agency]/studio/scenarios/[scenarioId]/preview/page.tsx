@@ -12,7 +12,7 @@ import { requireBuilder } from "@/lib/tenant/guards";
 import { loadPreviewForm, scorePreview } from "../../actions";
 import { ScenarioPreview } from "./scenario-preview";
 
-export const metadata: Metadata = { title: "Try the scenario" };
+export const metadata: Metadata = { title: "Try the Scenario" };
 export const maxDuration = 120;
 
 type Props = PageProps<"/a/[agency]/studio/scenarios/[scenarioId]/preview">;

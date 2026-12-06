@@ -63,7 +63,7 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
   return (
     <>
       <PageHeader
-        title="Browse lessons"
+        title="Browse Lessons"
         description="Lessons on report writing, forms, procedure, statutes and case law."
         actions={
           builds && (
@@ -75,7 +75,7 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
       />
       {membership.role === "trainee" && <TrainingNav slug={slug} current="lessons" />}
       {modules.length === 0 ? (
-        <EmptyState icon={BookOpenCheckIcon} title="No modules published yet">
+        <EmptyState icon={BookOpenCheckIcon} title="No Modules Published Yet">
           {builds ? (
             <>
               Build and publish modules in the{" "}

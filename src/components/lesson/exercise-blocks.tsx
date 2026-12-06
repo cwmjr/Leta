@@ -280,7 +280,7 @@ export function WritingBlock({ block, saved, submit }: WritingProps) {
       <Facts text={block.facts} />
       {block.type === "fix_it" && (
         <div className="rounded-lg border p-4">
-          <h3 className="mb-2 text-xs font-medium text-muted-foreground uppercase">Report to fix</h3>
+          <h3 className="mb-2 text-xs font-medium text-muted-foreground uppercase">Report to Fix</h3>
           <p className="text-sm leading-relaxed whitespace-pre-line">{block.flawed}</p>
         </div>
       )}
@@ -325,7 +325,7 @@ export function WritingBlock({ block, saved, submit }: WritingProps) {
           <Feedback feedback={result.feedback} notice={result.notice} labels={labels} />
           {key.type === "fix_it" && (
             <details open={!result.feedback} className="rounded-lg border p-4">
-              <summary className="cursor-pointer text-sm font-medium">The problems, and a corrected version</summary>
+              <summary className="cursor-pointer text-sm font-medium">Problems and Corrected Version</summary>
               <ul className="mt-3 space-y-3 text-sm">
                 {key.issues.map((i) => (
                   <li key={i.id}>
@@ -340,7 +340,7 @@ export function WritingBlock({ block, saved, submit }: WritingProps) {
           )}
           {key.type === "practice" && (
             <details open={!result.feedback} className="rounded-lg border p-4">
-              <summary className="cursor-pointer text-sm font-medium">One good answer</summary>
+              <summary className="cursor-pointer text-sm font-medium">Example Answer</summary>
               {!result.feedback && (
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
                   {key.criteria.map((c) => (

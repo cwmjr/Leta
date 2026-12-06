@@ -10,7 +10,7 @@ import { LayoutEditor } from "./layout-editor";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 
-export const metadata: Metadata = { title: "Edit form layout" };
+export const metadata: Metadata = { title: "Edit Form Layout" };
 
 // AI field detection reads every page with a vision model; give its Server Action time to finish.
 export const maxDuration = 300;
@@ -46,7 +46,7 @@ async function EditVersionPageContent({ params }: Pick<PageProps<"/a/[agency]/ad
       initialFields={data.fields}
       formHref={base}
       previewHref={`${base}/versions/${versionId}/preview`}
-      title={`${form.name} · draft v${data.version.version_no}`}
+      title={`${form.name} · Draft v${data.version.version_no}`}
       save={saveLayout.bind(null, slug, form.id, versionId)}
       publish={publishVersion.bind(null, slug, form.id, versionId)}
       detect={

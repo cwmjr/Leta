@@ -100,7 +100,7 @@ export function LessonPlayer({ slug, blocks, library, sources, attempts, passed:
             <ProgressBar value={done} max={exercises.length} label="Exercises done" />
             {exercises.length > 1 && (
               <details className="text-sm">
-                <summary className="cursor-pointer text-muted-foreground">Jump to an exercise</summary>
+                <summary className="cursor-pointer text-muted-foreground">Jump to an Exercise</summary>
                 <ul className="mt-2 space-y-1">
                   {exercises.map((exercise) => (
                     <li key={exercise.id}>

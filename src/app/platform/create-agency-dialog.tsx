@@ -40,7 +40,7 @@ export function CreateAgencyDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create an agency</DialogTitle>
+          <DialogTitle>Create an Agency</DialogTitle>
           <DialogDescription>
             The agency gets its own private training site. Its first admin invites everyone else.
           </DialogDescription>

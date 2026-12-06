@@ -31,7 +31,7 @@ export async function SharedLessonPage({ token, lessonId }: { token: string; les
       <PageHeader title={lesson.title} description={lesson.summary} />
       {lesson.objectives.length > 0 && (
         <details className="mb-8 rounded-lg border px-4 py-3 text-sm">
-          <summary className="cursor-pointer font-medium">What you&apos;ll learn</summary>
+          <summary className="cursor-pointer font-medium">What You&apos;ll Learn</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
             {lesson.objectives.map((o) => (
               <li key={o}>{o}</li>

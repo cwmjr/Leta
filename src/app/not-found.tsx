@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { NotFoundMessage } from "@/components/shell/problem";
 
-export const metadata: Metadata = { title: "Not found" };
+export const metadata: Metadata = { title: "Page Not Found" };
 
 export default function NotFound() {
   return (

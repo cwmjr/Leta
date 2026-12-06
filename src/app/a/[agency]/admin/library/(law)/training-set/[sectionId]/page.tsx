@@ -63,7 +63,7 @@ async function Content({ params }: Pick<Props, "params">) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section aria-labelledby="text-title" className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
           <h2 id="text-title" className="mb-3 font-medium">
-            Text of the section
+            Section Text
           </h2>
           <LawText body={section.body} />
         </section>

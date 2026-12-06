@@ -174,7 +174,7 @@ async function Content({ params }: Pick<Props, "params">) {
         {a.instructions && <p className="max-w-3xl text-sm whitespace-pre-line">{a.instructions}</p>}
         {needsAttention.length > 0 && (
           <section aria-labelledby="assignment-attention" className="space-y-3">
-            <h2 id="assignment-attention" className="text-lg font-semibold">Needs attention</h2>
+            <h2 id="assignment-attention" className="text-lg font-semibold">Needs Attention</h2>
             <ul className="divide-y rounded-xl border">
               {needsAttention.map(({ id, name, overdue, waiting }) => (
                 <li key={id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
@@ -189,7 +189,7 @@ async function Content({ params }: Pick<Props, "params">) {
           </section>
         )}
         {rows.length === 0 ? (
-          <EmptyState icon={UsersIcon} title="None of your trainees has this">
+          <EmptyState icon={UsersIcon} title="No Trainees Assigned">
             {membership.role === "fto" ? "You only see the trainees paired with you." : "Change the assignment to choose who it's for."}
           </EmptyState>
         ) : (
@@ -236,11 +236,11 @@ async function Content({ params }: Pick<Props, "params">) {
                 Restore
               </ConfirmActionButton>
             ) : (
-              <ConfirmActionButton label="Archive" action={setAssignmentArchived.bind(null, slug, a.id, true)} confirm="Archive this assignment? Trainees won't see it any more, and nobody can start it. Their work is kept.">
+              <ConfirmActionButton label="Archive" action={setAssignmentArchived.bind(null, slug, a.id, true)} confirm="Archive Assignment? Trainees won't see it, and no one can start it. Their work is kept.">
                 Archive
               </ConfirmActionButton>
             )}
-            <ConfirmActionButton label="Delete" variant="ghost" action={deleteAssignment.bind(null, slug, a.id)} confirm="Delete this assignment? This can't be undone.">
+            <ConfirmActionButton label="Delete" variant="ghost" action={deleteAssignment.bind(null, slug, a.id)} confirm="Delete Assignment? This can't be undone.">
               Delete
             </ConfirmActionButton>
           </section>

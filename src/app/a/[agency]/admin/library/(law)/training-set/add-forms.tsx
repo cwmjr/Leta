@@ -61,7 +61,7 @@ export function SuggestForm({ suggest, addStatutes, addCase }: Props & { suggest
     <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="suggest-title">
       <div className="space-y-1">
         <h2 id="suggest-title" className="font-medium">
-          Ask AI for suggestions
+          Ask AI for Suggestions
         </h2>
         <p className="text-sm text-muted-foreground">Say what you want to train on. AI picks from the law in your library and says why. You decide what to add.</p>
       </div>
@@ -113,7 +113,7 @@ export function PasteCitationsForm({ addByCitation, addStatutes }: Pick<Props, "
     <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="paste-title">
       <div className="space-y-1">
         <h2 id="paste-title" className="font-medium">
-          Paste a list of citations
+          Paste a List of Citations
         </h2>
         <p className="text-sm text-muted-foreground">One per line or separated by commas. Elassan finds each section in your library.</p>
       </div>

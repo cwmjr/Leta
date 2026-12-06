@@ -51,7 +51,7 @@ export function ElementsEditor(props: Props) {
     });
   };
   const replace = async (which: "ai" | "copy", action: () => Promise<ActionState>) => {
-    if (hasContent && !(await confirmIt({ title: "Replace these elements with a new draft?", body: "It will need verifying again.", confirm: "Replace them" }))) return;
+    if (hasContent && !(await confirmIt({ title: "Replace Elements with a New Draft?", body: "It will need verifying again.", confirm: "Replace them" }))) return;
     run(which, action);
   };
   const save = (verified: boolean) =>

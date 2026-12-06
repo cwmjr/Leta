@@ -44,7 +44,7 @@ async function ProceduresPageContent({ params }: Pick<PageProps<"/a/[agency]/adm
         <AiProposals slug={slug} agencyId={agency.id} kinds={["procedure"]} />
       </div>
       {!procedures?.length ? (
-        <EmptyState icon={ListChecksIcon} title="No procedures yet">
+        <EmptyState icon={ListChecksIcon} title="No Procedures Yet">
           For example: a domestic violence arrest, a vehicle impound and inventory, or evidence intake.
         </EmptyState>
       ) : (

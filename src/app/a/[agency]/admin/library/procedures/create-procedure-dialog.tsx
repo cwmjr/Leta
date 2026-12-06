@@ -37,7 +37,7 @@ export function CreateProcedureDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New procedure</DialogTitle>
+          <DialogTitle>New Procedure</DialogTitle>
         </DialogHeader>
         <form action={formAction} className="space-y-4">
           <div className="space-y-2">

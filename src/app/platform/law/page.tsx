@@ -5,7 +5,7 @@ import { LawSourcesView } from "@/components/law/library-views";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { requirePlatformAdmin } from "@/lib/auth/dal";
 
-export const metadata: Metadata = { title: "Shared law" };
+export const metadata: Metadata = { title: "Shared Law" };
 
 // Reading a long code can take a minute or two; this also applies to the page's Server Actions.
 export const maxDuration = 300;

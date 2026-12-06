@@ -8,7 +8,7 @@ import { getMyMemberships, requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { NoticesForm, type NoticeChoice } from "./notices-form";
 
-export const metadata: Metadata = { title: "Email notices" };
+export const metadata: Metadata = { title: "Email Notices" };
 
 export default function NotificationsPage() {
   return (
@@ -21,7 +21,7 @@ export default function NotificationsPage() {
       <main className="w-full max-w-md">
         <Card>
           <CardHeader>
-            <CardTitle as="h1">Email notices</CardTitle>
+            <CardTitle as="h1">Email Notices</CardTitle>
             <CardDescription>What Elassan emails you about. Invitations and sign-in links always come.</CardDescription>
           </CardHeader>
           <CardContent>

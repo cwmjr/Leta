@@ -67,7 +67,7 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
     >
       <section className="space-y-4" aria-labelledby={`${id}-what`}>
         <h2 id={`${id}-what`} className="text-lg font-semibold">
-          What are you assigning?
+          What to Assign
         </h2>
         {options.categories.length === 0 && options.modules.length === 0 && <p className="text-sm text-muted-foreground">Publish a scenario or a module first.</p>}
         {options.categories.map((c) => {
@@ -135,7 +135,7 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
 
       <section className="space-y-3" aria-labelledby={`${id}-who`}>
         <h2 id={`${id}-who`} className="text-lg font-semibold">
-          Who gets it?
+          Who Gets It
         </h2>
         {options.trainees.length === 0 ? (
           <p className="text-sm text-muted-foreground">You have no trainees to assign work to yet.</p>
@@ -193,7 +193,7 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
       {(a.scenarioIds.length > 0 || a.categoryIds.length > 0) && (
         <section className="space-y-4" aria-labelledby={`${id}-rules`}>
           <h2 id={`${id}-rules`} className="text-lg font-semibold">
-            Test or practice?
+            Test or Practice
           </h2>
           <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Kind of assignment">
             {PRESETS.map((p) => (
@@ -214,7 +214,7 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
             {summarizeRules(a)}.
           </p>
           <details open={!preset} className="rounded-xl border px-4 py-3">
-            <summary className="cursor-pointer text-sm font-medium">Change the rules</summary>
+            <summary className="cursor-pointer text-sm font-medium">Change the Rules</summary>
             <div className="mt-4 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">

@@ -27,7 +27,7 @@ import { collectWork, scoreWorkNow } from "../../test/actions";
 import { reopenReview } from "../actions";
 import { ReviewDesk } from "./review-desk";
 
-export const metadata: Metadata = { title: "Review work" };
+export const metadata: Metadata = { title: "Review Work" };
 // Scoring with AI can take a minute.
 export const maxDuration = 120;
 
@@ -125,7 +125,7 @@ async function Content({ params, searchParams }: Props) {
           <p className="min-w-60 flex-1">
             Sent back <LocalDate value={submission.returned_at!} />. {name} can change it and hand it in again. This is what they handed in before.
           </p>
-          <ConfirmActionButton label="Hand in for them" action={collectWork.bind(null, slug, submission.id)} confirm={`Hand in what ${name} has changed so far? They can't go on with it afterwards.`}>
+          <ConfirmActionButton label="Hand in for them" action={collectWork.bind(null, slug, submission.id)} confirm={`Submit ${name}'s Changes So Far? They can't keep working on it afterward.`}>
             Hand in for them
           </ConfirmActionButton>
         </div>
@@ -167,19 +167,19 @@ async function Content({ params, searchParams }: Props) {
     <div className="space-y-3">
       {keys.guide.trim() && (
         <details className="rounded-xl border">
-          <summary className="cursor-pointer px-4 py-3 font-medium">What the law and policy call for</summary>
+          <summary className="cursor-pointer px-4 py-3 font-medium">What Law and Policy Require</summary>
           <div className="border-t p-4">
             <ReviewersGuide slug={slug} guide={keys.guide} sources={sources} />
           </div>
         </details>
       )}
       <details className="rounded-xl border">
-        <summary className="cursor-pointer px-4 py-3 font-medium">The call</summary>
+        <summary className="cursor-pointer px-4 py-3 font-medium">The Call</summary>
         <div className="space-y-4 border-t p-4">
           <Materials content={version.content} video={video} notes={shown.work.notes} />
           {version.content.media && keys.timeline.length > 0 && (
             <section aria-label="Timeline" className="space-y-1 text-sm">
-              <h3 className="font-medium">What happens when</h3>
+              <h3 className="font-medium">Timeline</h3>
               <ul className="space-y-1">
                 {keys.timeline.map((t) => (
                   <li key={t.id}>
@@ -246,7 +246,7 @@ async function Content({ params, searchParams }: Props) {
       <div className="max-w-4xl space-y-8">
         {review?.decision && (
           <ReviewSummary summary={review.summary} by={people.get(review.decided_by ?? "") ?? null}>
-            {lessons.length > 0 && <LessonsToRevisit slug={slug} lessons={lessons} title="Lessons to go back to" />}
+            {lessons.length > 0 && <LessonsToRevisit slug={slug} lessons={lessons} title="Lessons to Revisit" />}
           </ReviewSummary>
         )}
         {background}

@@ -10,7 +10,7 @@ import { FormPreview } from "./form-preview";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 
-export const metadata: Metadata = { title: "Preview form" };
+export const metadata: Metadata = { title: "Preview Form" };
 
 export default function PreviewVersionPage({ params }: PageProps<"/a/[agency]/admin/library/forms/[formId]/versions/[versionId]/preview">) {
   return (

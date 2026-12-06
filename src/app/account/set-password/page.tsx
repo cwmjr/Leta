@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
 import { SetPasswordForm } from "./set-password-form";
 
-export const metadata: Metadata = { title: "Set your password" };
+export const metadata: Metadata = { title: "Set Your Password" };
 
 export default function SetPasswordPage() {
   return (
@@ -20,7 +20,7 @@ export default function SetPasswordPage() {
       <main className="w-full max-w-sm">
         <Card>
           <CardHeader>
-            <CardTitle as="h1">Set your password</CardTitle>
+            <CardTitle as="h1">Set Your Password</CardTitle>
             <CardDescription>You&apos;ll use it with your email to sign in.</CardDescription>
           </CardHeader>
           <CardContent>

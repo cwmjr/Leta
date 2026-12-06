@@ -39,7 +39,7 @@ import { PublishedCheck } from "../../compliance/published";
 import { LessonDetailsForm } from "./lesson-details";
 import { LessonEditor } from "./lesson-editor";
 
-export const metadata: Metadata = { title: "Edit lesson" };
+export const metadata: Metadata = { title: "Edit Lesson" };
 // Writing a whole lesson with AI takes a few minutes.
 export const maxDuration = 300;
 
@@ -150,11 +150,11 @@ async function Content({ params }: Pick<Props, "params">) {
                 Restore lesson
               </ConfirmActionButton>
             ) : (
-              <ConfirmActionButton label="Archive lesson" action={setLessonArchived.bind(null, slug, lesson.id, true)} confirm="Archive this lesson? Trainees won't see it, and it no longer counts toward finishing the module. You can restore it later.">
+              <ConfirmActionButton label="Archive lesson" action={setLessonArchived.bind(null, slug, lesson.id, true)} confirm="Archive Lesson? Trainees won't see it, and it won't count toward finishing the module. You can restore it later.">
                 Archive lesson
               </ConfirmActionButton>
             )}
-            <ConfirmActionButton label="Delete lesson" variant="ghost" action={deleteLesson.bind(null, slug, lesson.id)} confirm="Delete this lesson? This can't be undone.">
+            <ConfirmActionButton label="Delete lesson" variant="ghost" action={deleteLesson.bind(null, slug, lesson.id)} confirm="Delete Lesson? This can't be undone.">
               Delete lesson
             </ConfirmActionButton>
           </section>

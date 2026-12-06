@@ -101,7 +101,7 @@ async function PlatformAgency({ params, searchParams }: PageProps<"/platform/age
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Agency details</CardTitle>
+            <CardTitle>Agency Details</CardTitle>
             <CardDescription>Suspending an agency blocks all of its members immediately.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -111,7 +111,7 @@ async function PlatformAgency({ params, searchParams }: PageProps<"/platform/age
 
         <Card>
           <CardHeader>
-            <CardTitle>Agency admins</CardTitle>
+            <CardTitle>Agency Admins</CardTitle>
             <CardDescription>Admins invite and manage everyone else in their agency.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -140,7 +140,7 @@ async function PlatformAgency({ params, searchParams }: PageProps<"/platform/age
       <section aria-labelledby="support-title" className="mt-8 flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4">
         <div className="min-w-60 flex-1 space-y-0.5">
           <h2 id="support-title" className="font-semibold">
-            Support access
+            Support Access
           </h2>
           <p className="text-sm text-muted-foreground">
             {grant ? (
@@ -161,7 +161,7 @@ async function PlatformAgency({ params, searchParams }: PageProps<"/platform/age
 
       <section aria-labelledby="ai-title" className="mt-8 space-y-3">
         <h2 id="ai-title" className="text-lg font-semibold">
-          AI use
+          AI Use
         </h2>
         <AiUsage report={usage} now={nowIso()} />
       </section>

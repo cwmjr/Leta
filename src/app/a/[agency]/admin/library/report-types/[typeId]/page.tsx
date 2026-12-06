@@ -11,7 +11,7 @@ import { requireMembership } from "@/lib/tenant/guards";
 import { deleteReportType, draftReportType, saveReportType, setReportTypeArchived } from "../actions";
 import { ReportTypeEditor } from "../report-type-forms";
 
-export const metadata: Metadata = { title: "Report type" };
+export const metadata: Metadata = { title: "Report Type" };
 export const maxDuration = 300;
 
 type Props = PageProps<"/a/[agency]/admin/library/report-types/[typeId]">;
@@ -47,7 +47,7 @@ async function Content({ params }: Pick<Props, "params">) {
           <ConfirmActionButton label={type.archived_at ? "Restore" : "Archive"} action={setReportTypeArchived.bind(null, slug, type.id, !type.archived_at)}>
             {type.archived_at ? "Restore" : "Archive"}
           </ConfirmActionButton>
-          <ConfirmActionButton label="Delete" variant="ghost" action={deleteReportType.bind(null, slug, type.id)} confirm="Delete this report type? Scenarios that use it keep their own copy.">
+          <ConfirmActionButton label="Delete" variant="ghost" action={deleteReportType.bind(null, slug, type.id)} confirm="Delete Report Type? Scenarios that use it keep their own copy.">
             Delete
           </ConfirmActionButton>
         </section>

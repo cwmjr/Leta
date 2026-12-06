@@ -42,7 +42,7 @@ export function NewModuleDialog({ create, categories }: { create: (prev: ActionS
       <DialogContent className="sm:max-w-lg">
         <form action={action} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>New module</DialogTitle>
+            <DialogTitle>New Module</DialogTitle>
             <DialogDescription>A module is a short course on one subject. Trainees see it once it&apos;s published.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -89,7 +89,7 @@ export function PlanModuleForm({ slug, plan, categories }: { slug: string; plan:
       }}
     >
       <div className="space-y-1">
-        <h2 className="font-medium">Plan a module with AI</h2>
+        <h2 className="font-medium">Plan a Module with AI</h2>
         <p className="text-sm text-muted-foreground">
           Say what trainees should be able to do. AI plans the lessons from your training set, policy, forms and procedures, and you decide what happens next.
         </p>

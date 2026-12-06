@@ -29,7 +29,7 @@ function CiteDialog({ onPick }: { onPick: (source: TutorSource) => void }) {
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Cite a source</DialogTitle>
+          <DialogTitle>Cite a Source</DialogTitle>
           <DialogDescription>Search your training set or your documents. The citation goes in where your cursor was.</DialogDescription>
         </DialogHeader>
         <form

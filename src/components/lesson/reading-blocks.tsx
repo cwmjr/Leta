@@ -59,7 +59,7 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
           </div>
           {law.elements.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-sm font-medium">What you must be able to show</h4>
+              <h4 className="text-sm font-medium">Elements to Prove</h4>
               <QuotedList items={law.elements} />
             </div>
           )}
@@ -76,7 +76,7 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
           )}
           {law.note && <p className="text-sm whitespace-pre-line">{law.note}</p>}
           <details open={law.elements.length === 0}>
-            <summary className="cursor-pointer text-sm font-medium">Text of the section</summary>
+            <summary className="cursor-pointer text-sm font-medium">Section Text</summary>
             <LawText body={law.body} className="pt-3" />
           </details>
         </div>
@@ -102,7 +102,7 @@ export function AuthorityBlock({ block }: { block: BlockOf<"authority"> }) {
             <p className="text-sm">{c.holding}</p>
             {c.rules.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-sm font-medium">What you must do or show</h4>
+                <h4 className="text-sm font-medium">What the Case Requires</h4>
                 <QuotedList items={c.rules} />
               </div>
             )}
@@ -179,7 +179,7 @@ export function ProcedureBlock({ block }: { block: BlockOf<"procedure"> }) {
         </ol>
         {procedure.flowchart.trim() && (
           <details>
-            <summary className="cursor-pointer text-sm font-medium">Show as a flowchart</summary>
+            <summary className="cursor-pointer text-sm font-medium">Show as a Flowchart</summary>
             <MermaidDiagram code={procedure.flowchart} label={`Flowchart: ${procedure.title}`} className="mt-3 rounded-lg border bg-white p-4" fallback={null} />
           </details>
         )}
@@ -236,7 +236,7 @@ export function FormWalkthroughBlock({ block }: { block: BlockOf<"form_walkthrou
     <div className="space-y-4">
       {block.facts.trim() && (
         <details className="rounded-lg border px-4 py-3">
-          <summary className="cursor-pointer text-sm font-medium">Read the example facts</summary>
+          <summary className="cursor-pointer text-sm font-medium">Read the Example Facts</summary>
           <div className="mt-3"><Facts text={block.facts} /></div>
         </details>
       )}

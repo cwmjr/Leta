@@ -38,11 +38,11 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/library/foo
 
   return (
     <>
-      <PageHeader title="Footage" description="Your own training videos, for scenarios. They're private to your agency, play through links that last a few hours, and everyone who gets one is logged." />
+      <PageHeader title="Footage" description="Your own training videos for scenarios. They're private, play through links that expire after a few hours, and every view is logged." />
       <div className="space-y-8">
         <UploadFootageForm agencyId={agency.id} record={recordFootage.bind(null, slug)} />
         {videos.length === 0 ? (
-          <EmptyState icon={VideoIcon} title="No footage yet">
+          <EmptyState icon={VideoIcon} title="No Footage Yet">
             Scenarios can also use YouTube videos, which need nothing uploaded.
           </EmptyState>
         ) : (
@@ -63,7 +63,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/library/foo
         {videos.some((v) => v.delete_after) && <p className="text-xs text-muted-foreground">Elassan marks a video once its delete date has passed. It doesn&apos;t delete anything by itself.</p>}
         {views.length > 0 && (
           <details>
-            <summary className="cursor-pointer text-sm font-medium">Who watched what (last {views.length})</summary>
+            <summary className="cursor-pointer text-sm font-medium">Who Watched What (Last {views.length})</summary>
             <ul className="mt-3 divide-y rounded-xl border text-sm">
               {views.map((w) => (
                 <li key={w.id} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2">

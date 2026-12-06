@@ -371,7 +371,7 @@ export function LayoutEditor({
     });
 
   const doPublish = async () => {
-    if (!(await confirmIt({ title: "Publish this layout?", body: "Trainees will see it, and it can't be edited afterwards. You can start a new draft.", confirm: "Publish" }))) return;
+    if (!(await confirmIt({ title: "Publish Layout?", body: "Trainees will see it, and it can't be edited afterwards. You can start a new draft.", confirm: "Publish" }))) return;
     doSave(() =>
       startSaving(async () => {
         const result = await publish();
@@ -593,7 +593,7 @@ export function LayoutEditor({
           onClick={async (e) => {
             if (!dirty) return;
             e.preventDefault();
-            if (await confirmIt({ title: "Leave without saving your changes?", confirm: "Leave without saving", cancel: "Keep editing", destructive: true })) router.push(formHref);
+            if (await confirmIt({ title: "Leave Without Saving?", confirm: "Leave without saving", cancel: "Keep editing", destructive: true })) router.push(formHref);
           }}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >

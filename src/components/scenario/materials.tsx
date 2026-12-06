@@ -42,7 +42,7 @@ export function Materials({ content, video, notes, onNotes }: Props) {
       {(onNotes || notes.length > 0) && (
         <section aria-labelledby="notes-heading" className="space-y-2">
           <h2 id="notes-heading" className="text-sm font-medium">
-            Your notes <span className="font-normal text-muted-foreground">(not graded)</span>
+            Your Notes <span className="font-normal text-muted-foreground">(not graded)</span>
           </h2>
           <ul className="space-y-2">
             {notes.map((n, i) => (

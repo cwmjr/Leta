@@ -4,7 +4,7 @@ import { CaseView } from "@/components/law/library-views";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { requirePlatformAdmin } from "@/lib/auth/dal";
 
-export const metadata: Metadata = { title: "Shared case" };
+export const metadata: Metadata = { title: "Shared Case" };
 export const maxDuration = 300;
 
 type Props = PageProps<"/platform/cases/[caseId]">;

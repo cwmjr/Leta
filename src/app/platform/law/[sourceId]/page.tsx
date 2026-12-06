@@ -4,7 +4,7 @@ import { LawSourceView } from "@/components/law/library-views";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { requirePlatformAdmin } from "@/lib/auth/dal";
 
-export const metadata: Metadata = { title: "Shared law" };
+export const metadata: Metadata = { title: "Shared Law" };
 export const maxDuration = 300;
 
 type Props = PageProps<"/platform/law/[sourceId]">;

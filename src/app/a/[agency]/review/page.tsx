@@ -74,21 +74,21 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/review">, "params
       )} />
       <div className="space-y-8">
         {queue.mine.length === 0 ? (
-          <EmptyState icon={InboxIcon} title="Nothing is waiting for you">
+          <EmptyState icon={InboxIcon} title="Nothing to Review">
             {isAdmin
-              ? `Tests from trainees without an FTO show up here, and ones that have waited more than ${ADMIN_STEPS_IN_AFTER_DAYS} days.`
-              : "Tests your trainees hand in show up here, already scored where the answers decide it."}
+              ? `Tests from trainees without an FTO appear here, along with any waiting more than ${ADMIN_STEPS_IN_AFTER_DAYS} days.`
+              : "Tests your trainees submit appear here, scored automatically where possible."}
           </EmptyState>
         ) : (
-          section("mine-title", "Needs your review", isAdmin ? `From trainees without an FTO, or waiting more than ${ADMIN_STEPS_IN_AFTER_DAYS} days.` : "", queue.mine)
+          section("mine-title", "Needs Your Review", isAdmin ? `From trainees without an FTO, or waiting more than ${ADMIN_STEPS_IN_AFTER_DAYS} days.` : "", queue.mine)
         )}
-        {section("fto-title", "With their FTO", "You can review these too.", queue.withFto)}
+        {section("fto-title", "With Their FTO", "You can review these too.", queue.withFto)}
         {queue.returned.length + queue.done.length > 0 && (
           <details className="rounded-xl border px-4 py-3">
-            <summary className="cursor-pointer text-sm font-medium">Review history ({queue.returned.length + queue.done.length})</summary>
+            <summary className="cursor-pointer text-sm font-medium">Review History ({queue.returned.length + queue.done.length})</summary>
             <div className="mt-4 space-y-5">
-              {section("returned-title", "Returned for changes", "", queue.returned)}
-              {section("done-title", "Results released", "", queue.done)}
+              {section("returned-title", "Returned for Changes", "", queue.returned)}
+              {section("done-title", "Results Released", "", queue.done)}
             </div>
           </details>
         )}

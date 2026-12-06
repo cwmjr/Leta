@@ -156,7 +156,7 @@ export function ProcedureEditor({
             size="sm"
             disabled={!p.steps.some((s) => s.text.trim())}
             onClick={async () => {
-              if (p.flowchart.trim() && !(await confirmIt({ title: "Replace the current flowchart with one built from the steps?", confirm: "Replace the flowchart" }))) return;
+              if (p.flowchart.trim() && !(await confirmIt({ title: "Rebuild the Flowchart from the Steps?", confirm: "Replace the flowchart" }))) return;
               set("flowchart", flowchartFromSteps(p.steps));
             }}
           >

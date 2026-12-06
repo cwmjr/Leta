@@ -114,7 +114,7 @@ export function ShareLinkList({ links, siteUrl, revoke, demoSlug }: ListProps) {
               </>
             )}
             {state !== "off" && (
-              <ConfirmActionButton label="Turn off this link" action={revoke.bind(null, l.id)} confirm="Turn this link off? It stops working right away for everyone who has it, and can't be turned back on.">
+              <ConfirmActionButton label="Turn off this link" action={revoke.bind(null, l.id)} confirm="Turn Off This Link? It stops working right away for everyone who has it, and can't be turned back on.">
                 Turn off
               </ConfirmActionButton>
             )}

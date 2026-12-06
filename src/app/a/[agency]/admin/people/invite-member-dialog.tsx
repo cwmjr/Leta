@@ -44,7 +44,7 @@ export function InviteMemberDialog({ action, cohorts, ftos = [] }: { action: Act
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Invite someone</DialogTitle>
+          <DialogTitle>Invite Someone</DialogTitle>
           <DialogDescription>
             They&apos;ll get an email to set a password. Anyone who already has an Elassan login is
             added right away.

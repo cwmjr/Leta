@@ -12,7 +12,7 @@ import { SituationCheck } from "./situation-check";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 
-export const metadata: Metadata = { title: "Policy rules" };
+export const metadata: Metadata = { title: "Policy Rules" };
 
 type RuleRow = {
   id: string;
@@ -73,8 +73,8 @@ async function PolicyRulesPageContent({ params }: Pick<PageProps<"/a/[agency]/ad
   return (
     <>
       <PageHeader
-        title="Policy rules"
-        description="Spell out when your policy requires a form or procedure. Scenarios use these rules to decide which forms a trainee must complete, and scoring flags any that are missing."
+        title="Policy Rules"
+        description="When your policy requires a form or procedure. Scenarios use these rules to decide which forms are required, and scoring flags any that are missing."
         actions={<RuleDialog save={saveRule.bind(null, slug, null)} options={options} />}
       />
       <div className="mb-6 empty:hidden">
@@ -83,7 +83,7 @@ async function PolicyRulesPageContent({ params }: Pick<PageProps<"/a/[agency]/ad
       <div className="space-y-6">
         {rows.length > 0 && <SituationCheck rules={rows} options={options} />}
         {rows.length === 0 ? (
-          <EmptyState icon={ScaleIcon} title="No policy rules yet">
+          <EmptyState icon={ScaleIcon} title="No Policy Rules Yet">
             For example: category Domestic Violence + event Arrest requires the lethality assessment form and the DV
             arrest procedure; event Vehicle impound (any category) requires the storage form.
           </EmptyState>
@@ -132,7 +132,7 @@ async function PolicyRulesPageContent({ params }: Pick<PageProps<"/a/[agency]/ad
                     procedureIds: r.procedureIds,
                   }}
                 />
-                <ConfirmActionButton label={`Delete ${r.name}`} confirm={`Delete the rule "${r.name}"?`} action={deleteRule.bind(null, slug, r.id)} />
+                <ConfirmActionButton label={`Delete ${r.name}`} confirm={`Delete Rule "${r.name}"?`} action={deleteRule.bind(null, slug, r.id)} />
               </li>
             ))}
           </ul>

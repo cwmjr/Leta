@@ -72,7 +72,7 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
 
   return (
     <>
-      <PageHeader title="Library" description="The documents, forms, and law your agency uses for training." />
+      <PageHeader title="Library" description="The documents, forms and law your agency trains on." />
       <div className="space-y-8">
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/documents`} className={buttonVariants({ size: "sm" })}>Upload a document</Link>
@@ -84,7 +84,7 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
             <div className="space-y-1">
               <h2 id="ai-setup-title" className="flex items-center gap-2 text-lg font-semibold">
                 <SparklesIcon className="size-4 text-primary" aria-hidden />
-                Let AI set things up
+                Let AI Set Things Up
               </h2>
               <p className="max-w-2xl text-sm text-muted-foreground">
                 AI reads your documents and suggests categories, events, objectives, procedures, policy rules and guidance for form cells. Each suggestion waits on the page it belongs to, with the passage it&apos;s based on, until you accept or dismiss it.
@@ -97,7 +97,7 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
             <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="flex-1 font-medium">{pendingTotal === 1 ? "1 suggestion is waiting" : `${pendingTotal} suggestions are waiting`}</p>
-                <ConfirmActionButton label="Dismiss all suggestions" confirm={`Dismiss all ${pendingTotal} suggestions? You can have AI suggest again later.`} action={dismissAllPending.bind(null, slug)} variant="ghost">
+                <ConfirmActionButton label="Dismiss all suggestions" confirm={`Dismiss All ${pendingTotal} Suggestions? You can ask AI for new ones later.`} action={dismissAllPending.bind(null, slug)} variant="ghost">
                   Dismiss all
                 </ConfirmActionButton>
               </div>
@@ -135,7 +135,7 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
 
           {(jobs ?? []).length > 0 && (
             <details className="text-sm">
-              <summary className="cursor-pointer text-muted-foreground">Recent runs</summary>
+              <summary className="cursor-pointer text-muted-foreground">Recent Runs</summary>
               <ul className="mt-2 divide-y rounded-xl border">
                 {((jobs ?? []) as JobRow[]).map((j) => (
                   <li key={j.id} className="flex flex-wrap items-center gap-3 px-4 py-2">

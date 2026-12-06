@@ -122,7 +122,7 @@ export function RuleDialog({
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{initial ? "Edit policy rule" : "Add a policy rule"}</DialogTitle>
+          <DialogTitle>{initial ? "Edit Policy Rule" : "Add a Policy Rule"}</DialogTitle>
           <DialogDescription>
             The rule applies when a scenario is in one of the chosen categories (or any category, if you pick none)
             and involves every chosen event.

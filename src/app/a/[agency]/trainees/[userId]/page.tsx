@@ -125,18 +125,18 @@ async function Content({ params }: Pick<Props, "params">) {
       <div className="mb-8 max-w-4xl space-y-6">
         <Stats
           items={[
-            { label: "Average on tests", value: report.average === null ? "–" : percentText(report.average), note: report.tests ? testCount(report.tests) : "No results yet" },
+            { label: "Average on Tests", value: report.average === null ? "–" : percentText(report.average), note: report.tests ? testCount(report.tests) : "No results yet" },
             { label: "Overdue", value: String(stands?.overdue ?? 0), note: stands?.open ? `of ${stands.open} assigned and unfinished` : "Nothing is open" },
-            { label: "Waiting for review", value: String(stands?.waiting ?? 0), note: stands?.returned ? `${stands.returned} sent back for changes` : undefined },
-            { label: "Last here", value: stands?.lastActive ? <LocalDate value={stands.lastActive} /> : "Never" },
+            { label: "Waiting for Review", value: String(stands?.waiting ?? 0), note: stands?.returned ? `${stands.returned} sent back for changes` : undefined },
+            { label: "Last Active", value: stands?.lastActive ? <LocalDate value={stands.lastActive} /> : "Never" },
           ]}
         />
         {report.tests > 0 && (
           <div className="grid items-start gap-6 md:grid-cols-2">
-            <Panel id="skills" title="By skill">
+            <Panel id="skills" title="By Skill">
               <Meters items={SKILLS.flatMap((id) => report.skills.filter((s) => s.id === id)).map((s) => ({ id: s.id, label: SKILL_LABELS[s.id], percent: s.percent, note: testCount(s.tests) }))} empty="Nothing has been scored yet." />
             </Panel>
-            <Panel id="weak" title="Objectives to work on" note={weak.length > 6 ? "The six weakest." : undefined}>
+            <Panel id="weak" title="Objectives to Work On" note={weak.length > 6 ? "The six weakest." : undefined}>
               <Meters items={weak.slice(0, 6)} empty={report.objectives.length ? `Every objective tested so far is at ${GOOD}% or better.` : "The tests so far aren't linked to objectives."} />
             </Panel>
           </div>
@@ -175,7 +175,7 @@ async function Content({ params }: Pick<Props, "params">) {
         </section>
       )}
       {modules.length === 0 ? (
-        <EmptyState icon={CircleIcon} title="No lessons published yet">
+        <EmptyState icon={CircleIcon} title="No Lessons Published Yet">
           Their progress will show here once your agency publishes a module.
         </EmptyState>
       ) : (
@@ -232,7 +232,7 @@ async function Content({ params }: Pick<Props, "params">) {
           {writing.length > 0 && (
             <section aria-labelledby="writing-title" className="space-y-2">
               <h2 id="writing-title" className="font-semibold">
-                Latest writing
+                Latest Writing
               </h2>
               <ul className="space-y-2">
                 {writing.map((w) => {
@@ -241,7 +241,7 @@ async function Content({ params }: Pick<Props, "params">) {
                     <li key={w.id} className="rounded-lg border text-sm">
                       <details>
                         <summary className="flex cursor-pointer flex-wrap items-baseline gap-2 px-4 py-2.5">
-                          <span className="flex-1 font-medium">{titles.get(w.lesson_id) ?? "A lesson that's no longer published"}</span>
+                          <span className="flex-1 font-medium">{titles.get(w.lesson_id) ?? "Unpublished Lesson"}</span>
                           <span className="text-xs text-muted-foreground">
                             <LocalDate value={w.created_at} />
                           </span>

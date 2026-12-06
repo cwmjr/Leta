@@ -6,6 +6,7 @@ import { acceptProposal, dismissProposal } from "@/app/a/[agency]/admin/library/
 import { createClient } from "@/lib/supabase/server";
 import { PROPOSAL_KIND_LABELS, type ProposalKind } from "@/lib/library/proposals";
 import { OBJECTIVE_KIND_LABELS, type ObjectiveKind } from "@/lib/library/types";
+import { titleCase } from "@/lib/title-case";
 
 type ProposalRow = {
   id: string;
@@ -129,7 +130,7 @@ export async function AiProposals({ slug, agencyId, kinds }: { slug: string; age
         if (!items.length) return null;
         return (
           <div key={kind} className="space-y-2">
-            {kinds.length > 1 && <h3 className="text-sm font-medium text-muted-foreground">{PROPOSAL_KIND_LABELS[kind]}</h3>}
+            {kinds.length > 1 && <h3 className="text-sm font-medium text-muted-foreground">{titleCase(PROPOSAL_KIND_LABELS[kind])}</h3>}
             <ul className="space-y-2">
               {items.map((p) => (
                 <li key={p.id} className="space-y-2 rounded-xl border bg-card p-4 text-sm">

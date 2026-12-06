@@ -153,7 +153,7 @@ export function AddLawSourceForm({ slug, agencyId, defaults }: { slug: string | 
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-4 rounded-xl border bg-card p-4">
-      <h2 className="font-medium">Add a code or ordinance</h2>
+      <h2 className="font-medium">Add a Code or Ordinance</h2>
       <FileOrText id="law" fileLabel="File" textLabel="Text of the sections" placeholder={"76-5-102. Assault -- Penalties.\n(1) …"} disabled={pending} />
       <DetailFields idPrefix="law" defaults={defaults} state={state} disabled={pending} withVersion />
       <FormMessage state={state} />
@@ -222,7 +222,7 @@ export function NewVersionDialog({ slug, agencyId, source }: { slug: string | nu
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Upload a new version of {source.title}</DialogTitle>
+          <DialogTitle>Upload a New Version of {source.title}</DialogTitle>
           <DialogDescription>
             Sections are matched by number, so training sets and verified elements carry over. When a section&apos;s text has changed, its elements are flagged
             for another look.

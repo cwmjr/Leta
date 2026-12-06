@@ -18,9 +18,9 @@ const LINK_ERRORS: Record<string, string> = {
 };
 
 const TITLES: Record<Mode, { title: string; description: string }> = {
-  password: { title: "Sign in", description: "Use the email your agency invited." },
-  link: { title: "Email me a sign-in link", description: "We'll send a one-time link to your inbox." },
-  reset: { title: "Reset your password", description: "We'll email you a link to choose a new one." },
+  password: { title: "Sign In", description: "Use the email your agency invited." },
+  link: { title: "Email Me a Sign-In Link", description: "We'll send a one-time link to your inbox." },
+  reset: { title: "Reset Your Password", description: "We'll email you a link to choose a new one." },
 };
 
 export function LoginForm() {

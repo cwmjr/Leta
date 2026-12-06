@@ -18,7 +18,7 @@ export function DocumentSearch({ search }: { search: (query: string) => Promise<
     <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="doc-search-title">
       <div className="space-y-1">
         <h2 id="doc-search-title" className="font-medium">
-          Search your documents
+          Search Your Documents
         </h2>
         <p className="text-sm text-muted-foreground">
           Ask the way a trainee would, for example &ldquo;when do I have to inventory a towed car?&rdquo; These are the

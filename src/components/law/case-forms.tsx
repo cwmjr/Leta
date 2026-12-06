@@ -133,7 +133,7 @@ export function AddCaseForm({ slug, agencyId, jurisdiction, courtListener }: { s
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-medium">Add a case</h2>
+        <h2 className="font-medium">Add a Case</h2>
         {courtListener && (
           <div className="flex flex-wrap gap-4 text-sm" role="radiogroup" aria-label="Where the opinion comes from">
             {(
@@ -217,7 +217,7 @@ export function EditCaseDialog({ slug, caseLaw }: { slug: string | null; caseLaw
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Edit case details</DialogTitle>
+          <DialogTitle>Edit Case Details</DialogTitle>
         </DialogHeader>
         <form
           className="space-y-4"
@@ -271,7 +271,7 @@ export function TreatmentForm({ slug, caseLaw }: { slug: string | null; caseLaw:
       }}
     >
       <div className="space-y-1">
-        <h2 className="font-medium">Is it still good law?</h2>
+        <h2 className="font-medium">Is It Still Good Law?</h2>
         <p className="text-sm text-muted-foreground">Check a citator such as Shepard&apos;s or KeyCite, or ask your prosecutor. AI can&apos;t tell from the opinion, so it never sets this.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -351,7 +351,7 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
             size="sm"
             disabled={pending}
             onClick={async () => {
-              if (hasContent && !(await confirmIt({ title: "Replace this brief with a new AI draft?", body: "It will need verifying again.", confirm: "Replace the brief" }))) return;
+              if (hasContent && !(await confirmIt({ title: "Replace the Brief with a New AI Draft?", body: "It will need verifying again.", confirm: "Replace the brief" }))) return;
               setDoing("ai");
               startTransition(async () => {
                 const result = await briefCase(slug, caseLaw.id);

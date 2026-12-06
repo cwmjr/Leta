@@ -263,7 +263,7 @@ export function CompliancePanel({ dirty = false, ...props }: ListProps & { /** U
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 id="compliance-title" className="flex items-center gap-2 font-medium">
           {blocking > 0 ? <TriangleAlertIcon className="size-4 text-red-600" aria-hidden /> : <ShieldCheckIcon className="size-4" aria-hidden />}
-          Compliance check
+          Compliance Check
         </h3>
         <p className="min-w-52 flex-1 text-sm text-muted-foreground" role="status">
           {busy ? (

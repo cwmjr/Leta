@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = {
-  title: "Training demo",
+  title: "Training Demo",
   // The link is the only way in: search engines shouldn't list it, or follow it anywhere.
   robots: { index: false, follow: false, noarchive: true, nocache: true },
 };

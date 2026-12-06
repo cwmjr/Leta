@@ -9,7 +9,7 @@ import { saveAssignment, type AssignmentInput } from "../../actions";
 import { AssignmentForm } from "../../assignment-form";
 import { assignmentOptions } from "../../assignment-options";
 
-export const metadata: Metadata = { title: "New assignment" };
+export const metadata: Metadata = { title: "New Assignment" };
 
 const BLANK: AssignmentInput = {
   title: "",
@@ -60,7 +60,7 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
         </Link>
       </p>
       <PageHeader
-        title={trainee ? `New assignment for ${trainee.name}` : "New assignment"}
+        title={trainee ? `New Assignment for ${trainee.name}` : "New Assignment"}
         description={ctx.membership.role === "fto" ? "You can assign work to the trainees paired with you." : undefined}
       />
       <AssignmentForm initial={initial} options={options} save={saveAssignment.bind(null, slug, null)} isNew />

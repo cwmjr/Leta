@@ -21,7 +21,7 @@ export function SituationCheck({ rules, options }: { rules: (RuleForMatching & {
     <section className="space-y-3 rounded-xl border bg-card p-4">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
         <FlaskConicalIcon className="size-4 text-primary" aria-hidden />
-        Check a situation
+        Check a Situation
       </h2>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <NativeSelect aria-label="Category" className="w-48" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>

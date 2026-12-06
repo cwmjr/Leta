@@ -71,7 +71,7 @@ async function PlatformHomeContent() {
         actions={<CreateAgencyDialog action={createAgency} demoExists={hasDemo} />}
       />
       {rows.length === 0 ? (
-        <EmptyState icon={Building2Icon} title="No agencies yet">
+        <EmptyState icon={Building2Icon} title="No Agencies Yet">
           Create the first agency and invite its admin. You can also create the demo agency used for
           public share links.
         </EmptyState>
@@ -80,8 +80,8 @@ async function PlatformHomeContent() {
         <Stats
           items={[
             { label: "Agencies", value: String(customers.length), note: customers.some((r) => r.status !== "active") ? `${customers.filter((r) => r.status !== "active").length} suspended` : hasDemo ? "and the demo agency" : undefined },
-            { label: "Active people", value: sum(rows, (r) => r.active_people).toLocaleString("en-US"), note: `of ${sum(rows, (r) => r.admins + r.ftos + r.trainees).toLocaleString("en-US")}, in the past 30 days` },
-            { label: "AI this month", value: formatUsd(sum(rows, (r) => r.ai_spend_this_month) + shared), note: `${formatUsd(sum(rows, (r) => r.ai_spend_last_month))} last month${shared ? ` · includes ${formatUsd(shared)} for the shared library` : ""}` },
+            { label: "Active People", value: sum(rows, (r) => r.active_people).toLocaleString("en-US"), note: `of ${sum(rows, (r) => r.admins + r.ftos + r.trainees).toLocaleString("en-US")}, in the past 30 days` },
+            { label: "AI This Month", value: formatUsd(sum(rows, (r) => r.ai_spend_this_month) + shared), note: `${formatUsd(sum(rows, (r) => r.ai_spend_last_month))} last month${shared ? ` · includes ${formatUsd(shared)} for the shared library` : ""}` },
             { label: "Files", value: formatBytes(sum(rows, (r) => r.storage_bytes)), note: "Documents, forms and footage" },
           ]}
         />

@@ -22,7 +22,7 @@ export function NewReportTypeForm({ create }: { create: (prev: ActionState, form
   const [state, action] = useActionState(create, initialActionState);
   return (
     <form action={action} className="max-w-3xl space-y-3 rounded-xl border bg-card p-4">
-      <h2 className="font-medium">Add a report type</h2>
+      <h2 className="font-medium">Add a Report Type</h2>
       <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <div className="space-y-1.5">
           <Label htmlFor="type-template">Start from</Label>
@@ -101,7 +101,7 @@ export function ReportTypeEditor({ initial, save, draft }: Props) {
             variant="outline"
             disabled={pending || !value.name.trim()}
             onClick={async () => {
-              if (!(await confirmIt({ title: "Replace the sections and criteria below with ones from your documents?", body: "Nothing is saved until you save it.", confirm: "Fill it in" }))) return;
+              if (!(await confirmIt({ title: "Replace Sections and Criteria?", body: "Nothing is saved until you save it.", confirm: "Fill it in" }))) return;
               setDoing("draft");
               startTransition(async () => {
                 const result = await draft({ name: value.name, description: value.description });

@@ -31,7 +31,7 @@ export default function Home() {
         <section className="max-w-2xl space-y-5">
           <p className="text-sm font-medium text-primary">Law Enforcement Training</p>
           <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Teach it, test it, and know your trainees are ready.
+            Teach It, Test It, and Know Your Trainees Are Ready
           </h1>
           <p className="text-lg text-muted-foreground text-pretty">
             Elassan gives each agency its own training site, built on its own policy, forms and the law

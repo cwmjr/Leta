@@ -18,12 +18,12 @@ export async function setupSteps(agencyId: string): Promise<SetupStep[]> {
     count(supabase.from("assignments").select("id", head).eq("agency_id", agencyId)),
   ]);
   return [
-    { title: "Add your policy and report manual", note: "Everything AI writes is based on them.", path: "/admin/library/documents", done: documents },
-    { title: "Choose the statutes and cases you train on", note: "Lessons, scenarios and the tutor use only these.", path: "/admin/library/training-set", done: law },
-    { title: "Publish a module", note: "Let AI plan one, or copy a demo module.", path: "/studio", done: modules },
-    { title: "Publish a scenario", note: "A call to work through, with its answers.", path: "/studio/scenarios", done: scenarios },
-    { title: "Invite your trainees and FTOs", note: "They get an email to set a password.", path: "/admin/people", done: people },
-    { title: "Pair trainees with FTOs", note: "An FTO reviews and assigns work for the trainees paired with them.", path: "/admin/people?show=unpaired", done: pairs },
-    { title: "Assign the first work", note: "Lessons, scenarios or both.", path: "/test/assignments/new", done: assignments },
+    { title: "Upload Your Policy and Report Manual", note: "AI bases everything it writes on these.", path: "/admin/library/documents", done: documents },
+    { title: "Choose Statutes and Cases", note: "Lessons, scenarios and the tutor use only these.", path: "/admin/library/training-set", done: law },
+    { title: "Publish a Module", note: "Plan one with AI or copy a demo module.", path: "/studio", done: modules },
+    { title: "Publish a Scenario", note: "A call for trainees to work through, with its answers.", path: "/studio/scenarios", done: scenarios },
+    { title: "Invite Trainees and FTOs", note: "They get an email to set a password.", path: "/admin/people", done: people },
+    { title: "Assign FTOs to Trainees", note: "FTOs review and assign work for their trainees.", path: "/admin/people?show=unpaired", done: pairs },
+    { title: "Make the First Assignment", note: "Lessons, scenarios or both.", path: "/test/assignments/new", done: assignments },
   ];
 }

@@ -10,7 +10,7 @@ import { requireMembership } from "@/lib/tenant/guards";
 import { createReportType } from "./actions";
 import { NewReportTypeForm } from "./report-type-forms";
 
-export const metadata: Metadata = { title: "Report types" };
+export const metadata: Metadata = { title: "Report Types" };
 
 export default function ReportTypesPage({ params }: PageProps<"/a/[agency]/admin/library/report-types">) {
   return (
@@ -26,11 +26,11 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/library/rep
   const types = await listReportTypes(agency.id);
   return (
     <>
-      <PageHeader title="Report types" description="The reports your officers write, with their sections and what each is scored on. Scenarios start from these." />
+      <PageHeader title="Report Types" description="The reports your officers write, with their sections and what each is scored on. Scenarios start from these." />
       <div className="space-y-6">
         <NewReportTypeForm create={createReportType.bind(null, slug)} />
         {types.length === 0 ? (
-          <EmptyState icon={NotebookPenIcon} title="No report types yet">
+          <EmptyState icon={NotebookPenIcon} title="No Report Types Yet">
             For example: incident report, arrest report, supplemental report, or search warrant affidavit. Without one, scenarios ask for a plain narrative.
           </EmptyState>
         ) : (

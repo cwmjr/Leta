@@ -41,7 +41,7 @@ export function NewScenarioDialog({ create, categories }: { create: (prev: Actio
       <DialogContent className="sm:max-w-lg">
         <form action={action} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>New scenario</DialogTitle>
+            <DialogTitle>New Scenario</DialogTitle>
             <DialogDescription>It starts as an empty draft. Only staff can see it until it&apos;s published.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -102,7 +102,7 @@ export function PlanScenariosForm({ plan, categories, reportTypes }: { plan: (in
       }}
     >
       <div className="space-y-1">
-        <h2 className="font-medium">Plan scenarios with AI</h2>
+        <h2 className="font-medium">Plan Scenarios with AI</h2>
         <p className="text-sm text-muted-foreground">Say what to test. AI plans calls that cover it from your training set, policy, forms and procedures. You read the plans before anything is written.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">

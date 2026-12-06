@@ -11,7 +11,7 @@ import type { Category, EventTag } from "@/lib/library/types";
 import { createCategory, createEventTag, deleteCategory, deleteEventTag, updateCategory } from "./actions";
 import { CreateCategoryForm, CreateEventTagForm, EditCategoryDialog } from "./category-forms";
 
-export const metadata: Metadata = { title: "Categories & events" };
+export const metadata: Metadata = { title: "Categories and Events" };
 
 export default function CategoriesPage({ params }: PageProps<"/a/[agency]/admin/library/categories">) {
   return (
@@ -45,8 +45,8 @@ async function Categories({ params }: { params: Promise<{ agency: string }> }) {
   return (
     <>
       <PageHeader
-        title="Categories & events"
-        description="Categories organize lessons and scenarios, and let you assign a whole category at once. Events are things that happen in a scenario, like an arrest or an impound, that your policy rules react to."
+        title="Categories and Events"
+        description="Categories organize lessons and scenarios so you can assign a whole category at once. Events, like an arrest or impound, are what your policy rules react to."
       />
       <div className="mb-6 empty:hidden">
         <AiProposals slug={slug} agencyId={agency.id} kinds={["category", "event_tag"]} />
@@ -56,7 +56,7 @@ async function Categories({ params }: { params: Promise<{ agency: string }> }) {
         <h2 className="text-lg font-semibold">Categories</h2>
         <CreateCategoryForm action={createCategory.bind(null, slug)} />
         {categories.length === 0 ? (
-          <EmptyState icon={FolderTreeIcon} title="No categories yet">
+          <EmptyState icon={FolderTreeIcon} title="No Categories Yet">
             Start with the call types your trainees handle most, such as Domestic Violence, Theft or DUI.
           </EmptyState>
         ) : (
@@ -74,7 +74,7 @@ async function Categories({ params }: { params: Promise<{ agency: string }> }) {
                 />
                 <ConfirmActionButton
                   label={`Delete ${c.name}`}
-                  confirm={`Delete the category "${c.name}"? Objectives and procedures in it become uncategorised, and policy rules stop matching it.`}
+                  confirm={`Delete Category "${c.name}"? Objectives and procedures in it become uncategorized, and policy rules stop matching it.`}
                   action={deleteCategory.bind(null, slug, c.id)}
                 />
               </li>
@@ -87,7 +87,7 @@ async function Categories({ params }: { params: Promise<{ agency: string }> }) {
         <h2 className="text-lg font-semibold">Events</h2>
         <CreateEventTagForm action={createEventTag.bind(null, slug)} />
         {tags.length === 0 ? (
-          <EmptyState icon={ZapIcon} title="No events yet">
+          <EmptyState icon={ZapIcon} title="No Events Yet">
             Add the events your policy reacts to, for example Arrest, Warrant, Vehicle impound or Use of force.
           </EmptyState>
         ) : (
@@ -102,7 +102,7 @@ async function Categories({ params }: { params: Promise<{ agency: string }> }) {
                 </div>
                 <ConfirmActionButton
                   label={`Delete ${t.label}`}
-                  confirm={`Delete the event "${t.label}"? Policy rules stop reacting to it.`}
+                  confirm={`Delete Event "${t.label}"? Policy rules stop using it.`}
                   action={deleteEventTag.bind(null, slug, t.id)}
                 />
               </li>
