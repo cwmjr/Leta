@@ -60,15 +60,15 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
       />
       <div className="space-y-8">
         <details open={active.length === 0} className="rounded-xl border px-4 py-3">
-          <summary className="cursor-pointer font-medium">Create a module</summary>
+          <summary className="cursor-pointer font-medium">Create a Module</summary>
           <div className="mt-4 space-y-4">
             <NewModuleDialog create={createModule.bind(null, slug)} categories={categories} />
             {isAiConfigured() && <PlanModuleForm slug={slug} plan={planModuleWithAi.bind(null, slug)} categories={categories} />}
-            {demos.length > 0 && <a href="#demos-title" className="inline-block text-sm underline underline-offset-4">Start from a demo module</a>}
+            {demos.length > 0 && <a href="#demos-title" className="inline-block text-sm underline underline-offset-4">Start from a Demo Module</a>}
           </div>
         </details>
         {active.length === 0 ? (
-          <EmptyState icon={PencilRulerIcon} title="No modules yet">
+          <EmptyState icon={PencilRulerIcon} title="No Modules Yet">
             Plan one with AI, or create an empty module and write the lessons yourself.
           </EmptyState>
         ) : (
@@ -83,7 +83,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
           <section className="space-y-3" aria-labelledby="demos-title">
             <div className="space-y-1">
               <h2 id="demos-title" className="text-lg font-semibold">
-                Start from a demo module
+                Start from a Demo Module
               </h2>
               <p className="text-sm text-muted-foreground">Copies its lessons here as drafts. You swap in your own policy, forms and procedures before publishing.</p>
             </div>

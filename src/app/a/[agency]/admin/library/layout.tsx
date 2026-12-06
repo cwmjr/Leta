@@ -23,7 +23,7 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
       groups={[
         { items: [{ href: base, label: "Overview", exact: true, also: [`${base}/ai-setup`] }] },
         {
-          title: "Policy and forms",
+          title: "Policy and Forms",
           items: [
             { href: `${base}/documents`, label: "Documents" },
             { href: `${base}/forms`, label: "Forms" },
@@ -34,7 +34,7 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
         },
         { title: "Law", items: [{ href: `${base}/training-set`, label: "Statutes and cases", also: [`${base}/law`, `${base}/cases`] }] },
         {
-          title: "Training setup",
+          title: "Training Setup",
           items: [
             { href: `${base}/categories`, label: "Categories and events" },
             { href: `${base}/objectives`, label: "Objectives" },

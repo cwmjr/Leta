@@ -171,7 +171,7 @@ async function MyWork({ ctx: { agency, user }, view }: { ctx: AgencyContext; vie
       <ScrollToHash />
       <div className="max-w-4xl space-y-8">
         {view === "todo" && (active.length ? active.map((w) => <AssignmentCard key={w.assignment.id} slug={agency.slug} work={w} />) : (
-          <EmptyState icon={ClipboardCheckIcon} title="No assignments to do">
+          <EmptyState icon={ClipboardCheckIcon} title="No Assignments">
             Browse lessons or practice while you wait for new work.
           </EmptyState>
         ))}
@@ -194,7 +194,7 @@ async function MyWork({ ctx: { agency, user }, view }: { ctx: AgencyContext; vie
               </div>
             ))}
           </section>
-        ) : <EmptyState icon={ClipboardCheckIcon} title="No practice scenarios yet" />)}
+        ) : <EmptyState icon={ClipboardCheckIcon} title="No Practice Scenarios Yet" />)}
         {view === "history" && (
           <>
             {history.length > 0 && (
@@ -220,15 +220,15 @@ async function MyWork({ ctx: { agency, user }, view }: { ctx: AgencyContext; vie
             )}
             {complete.length > 0 && (
               <details>
-                <summary className="cursor-pointer text-sm font-medium">Completed assignments ({complete.length})</summary>
+                <summary className="cursor-pointer text-sm font-medium">Completed Assignments ({complete.length})</summary>
                 <div className="mt-3 space-y-4">{complete.map((w) => <AssignmentCard key={w.assignment.id} slug={agency.slug} work={w} />)}</div>
               </details>
             )}
-            {history.length === 0 && complete.length === 0 && <EmptyState icon={ClipboardCheckIcon} title="No submissions or completed assignments yet" />}
+            {history.length === 0 && complete.length === 0 && <EmptyState icon={ClipboardCheckIcon} title="No History Yet" />}
             {report && report.tests > 0 && (
               <>
-                <Stats items={[{ label: "Average on tests", value: report.average === null ? "–" : percentText(report.average), note: tests(report.tests) }]} />
-                <Panel id="skills" title="Results by skill">
+                <Stats items={[{ label: "Average on Tests", value: report.average === null ? "–" : percentText(report.average), note: tests(report.tests) }]} />
+                <Panel id="skills" title="Results by Skill">
                   <Meters items={SKILLS.flatMap((id) => report.skills.filter((s) => s.id === id)).map((s) => ({ id: s.id, label: SKILL_LABELS[s.id], percent: s.percent, note: tests(s.tests) }))} empty="Nothing has been scored yet." />
                 </Panel>
               </>
@@ -286,7 +286,7 @@ async function Manage({ ctx: { agency, membership } }: { ctx: AgencyContext }) {
     <>
       <PageHeader
         title="Assignments"
-        description="Scenarios and lessons you've given trainees, and how they're doing."
+        description="Work you've assigned and how trainees are doing."
         actions={
           <Link href={`/a/${agency.slug}/test/assignments/new`} className={buttonVariants({ size: "sm" })}>
             <PlusIcon aria-hidden />
@@ -296,7 +296,7 @@ async function Manage({ ctx: { agency, membership } }: { ctx: AgencyContext }) {
       />
       <div className="space-y-8">
         {active.length === 0 ? (
-          <EmptyState icon={ClipboardCheckIcon} title="Nothing assigned yet">
+          <EmptyState icon={ClipboardCheckIcon} title="Nothing Assigned Yet">
             Publish a scenario in the Studio, then assign it to your trainees.
           </EmptyState>
         ) : (

@@ -67,7 +67,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
     <>
       <PageHeader
         title="Documents"
-        description="Your report-writing manual, policies and procedures. They stay private to your agency. Each upload is read and indexed, so AI suggestions, lessons, scenarios and compliance checks can quote it."
+        description="Your report manual, policies and procedures, private to your agency. AI quotes them in suggestions, lessons, scenarios and compliance checks."
       />
       <div className="space-y-6">
         <UploadDocumentForm
@@ -76,7 +76,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
           index={indexDocumentNow.bind(null, slug)}
         />
         {docs.length === 0 ? (
-          <EmptyState icon={FileTextIcon} title="No documents yet">
+          <EmptyState icon={FileTextIcon} title="No Documents Yet">
             Start with your report-writing manual and the policies behind your forms, for example your
             domestic violence arrest policy.
           </EmptyState>

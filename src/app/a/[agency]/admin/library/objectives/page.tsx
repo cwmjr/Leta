@@ -53,14 +53,14 @@ async function ObjectivesPageContent({ params }: Pick<PageProps<"/a/[agency]/adm
     <>
       <PageHeader
         title="Objectives"
-        description="What a trainee must be able to do. Lessons teach objectives and scenarios test them, so results show exactly which skills need work."
+        description="What trainees must be able to do. Lessons teach them, scenarios test them, and results show which need work."
         actions={<ObjectiveDialog action={createObjective.bind(null, slug)} categories={categories} />}
       />
       <div className="mb-6 empty:hidden">
         <AiProposals slug={slug} agencyId={agency.id} kinds={["objective"]} />
       </div>
       {objectives.length === 0 ? (
-        <EmptyState icon={TargetIcon} title="No objectives yet">
+        <EmptyState icon={TargetIcon} title="No Objectives Yet">
           For example: <span className="font-mono">DV-01</span> &ldquo;Identify the elements of domestic
           assault&rdquo;, or <span className="font-mono">DV-04</span> &ldquo;Complete the LAVNS form after a DV
           arrest&rdquo;.
@@ -70,7 +70,7 @@ async function ObjectivesPageContent({ params }: Pick<PageProps<"/a/[agency]/adm
           {ordered.map(([categoryId, items]) => (
             <section key={categoryId || "none"} className="space-y-2">
               <h2 className="text-sm font-semibold text-muted-foreground">
-                {categoryId ? categoryName.get(categoryId) : "No category"}
+                {categoryId ? categoryName.get(categoryId) : "No Category"}
               </h2>
               <ul className="divide-y rounded-xl border">
                 {items.map((o) => (
@@ -88,7 +88,7 @@ async function ObjectivesPageContent({ params }: Pick<PageProps<"/a/[agency]/adm
                     />
                     <ConfirmActionButton
                       label={`Delete ${o.code}`}
-                      confirm={`Delete objective ${o.code}?`}
+                      confirm={`Delete Objective ${o.code}?`}
                       action={deleteObjective.bind(null, slug, o.id)}
                     />
                   </li>

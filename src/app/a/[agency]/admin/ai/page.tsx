@@ -14,7 +14,7 @@ import { peopleNames } from "@/lib/scenarios/store";
 import { requireMembership } from "@/lib/tenant/guards";
 import { nowIso } from "@/lib/time";
 
-export const metadata: Metadata = { title: "AI use" };
+export const metadata: Metadata = { title: "AI Use" };
 
 export default function AiPage({ params }: PageProps<"/a/[agency]/admin/ai">) {
   return (
@@ -36,7 +36,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/ai">, "para
   const before = report.months.find((m) => m.month === lastMonths(now, 2)[0]);
   return (
     <>
-      <PageHeader title="AI use" description="What AI features were used for and what they cost. Your platform administrator sets the budget." />
+      <PageHeader title="AI Use" description="What AI was used for and what it cost. Your platform admin sets the budget." />
       <div className="space-y-6">
         <div className="space-y-2 rounded-xl border bg-card p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -57,14 +57,14 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/ai">, "para
         <Stats
           className="grid-cols-1 sm:grid-cols-3 lg:grid-cols-3"
           items={[
-            { label: "Left this month", value: formatUsd(Math.max(0, budget - spent)) },
-            { label: "Last month", value: formatUsd(Number(before?.cost ?? 0)) },
-            { label: "People using it this month", value: String(people.filter((p) => p.id).length) },
+            { label: "Left This Month", value: formatUsd(Math.max(0, budget - spent)) },
+            { label: "Last Month", value: formatUsd(Number(before?.cost ?? 0)) },
+            { label: "People Using It This Month", value: String(people.filter((p) => p.id).length) },
           ]}
         />
         <AiUsage report={report} now={now} />
         {people.length > 0 && (
-          <Panel id="ai-people" title="This month, by person" note="Up to 25, the highest first.">
+          <Panel id="ai-people" title="This Month, by Person" note="Up to 25, the highest first.">
             <Table>
               <TableHeader>
                 <TableRow>

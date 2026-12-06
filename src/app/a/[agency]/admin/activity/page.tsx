@@ -45,9 +45,9 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
   const more = (data ?? []).length > PAGE;
   return (
     <>
-      <PageHeader title="Activity" description="Publishing, people, settings and other changes, with who made them and why." />
+      <PageHeader title="Activity" description="Changes across the agency, with who made them and why." />
       {events.length === 0 ? (
-        <EmptyState icon={HistoryIcon} title="Nothing yet">
+        <EmptyState icon={HistoryIcon} title="No Activity Yet">
           Changes to your agency show up here.
         </EmptyState>
       ) : (

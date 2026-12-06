@@ -57,7 +57,7 @@ export function ObjectiveDialog({
       )}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{objective ? `Edit ${objective.code}` : "Add an objective"}</DialogTitle>
+          <DialogTitle>{objective ? `Edit ${objective.code}` : "Add an Objective"}</DialogTitle>
         </DialogHeader>
         <form action={formAction} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">

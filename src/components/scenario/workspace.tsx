@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { CheckIcon, CloudOffIcon, Loader2Icon, TimerIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { titleCase } from "@/lib/title-case";
 import { FormMessage } from "@/components/forms/form-message";
 import type { LessonForm } from "@/lib/learn/types";
 import { TASK_LABELS, type ScenarioContent } from "@/lib/scenarios/content";
@@ -273,7 +274,7 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
           )}
           {reviewing ? (
             <section className="space-y-4 rounded-xl border bg-card p-4">
-              <h2 ref={heading} tabIndex={-1} className="scroll-mt-40 text-lg font-semibold">Review your work</h2>
+              <h2 ref={heading} tabIndex={-1} className="scroll-mt-40 text-lg font-semibold">Review Your Work</h2>
               <ul className="divide-y rounded-lg border">
                 {checklist.map(({ task: item, label, missing }) => (
                   <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -290,7 +291,7 @@ export function Workspace({ content, library, video, initial, rev: initialRev, c
             </section>
           ) : task && (
             <section aria-label={task.title || TASK_LABELS[task.type]} className="rounded-xl border bg-card p-4">
-              <h2 ref={heading} tabIndex={-1} className="mb-3 scroll-mt-40 text-lg font-semibold">{task.title || TASK_LABELS[task.type]}</h2>
+              <h2 ref={heading} tabIndex={-1} className="mb-3 scroll-mt-40 text-lg font-semibold">{task.title || titleCase(TASK_LABELS[task.type])}</h2>
               {remarks(task.id).length > 0 && (
                 <ul aria-label="What your reviewer said" className="mb-5 space-y-2 text-sm">
                   {remarks(task.id).map((c) => (

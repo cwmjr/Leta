@@ -115,7 +115,7 @@ async function FormPageContent({ params }: Pick<PageProps<"/a/[agency]/admin/lib
             </ConfirmActionButton>
             <ConfirmActionButton
               label="Discard draft"
-              confirm={`Discard draft v${draft.version_no} and its layout? This can't be undone.`}
+              confirm={`Discard Draft v${draft.version_no}? Its layout is deleted too. This can't be undone.`}
               action={discardDraft.bind(null, slug, form.id, draft.id)}
               variant="ghost"
             >

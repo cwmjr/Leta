@@ -11,7 +11,7 @@ import { listShareLinks } from "@/lib/share/links";
 import { createClient } from "@/lib/supabase/server";
 import { revokeShareLink } from "./actions";
 
-export const metadata: Metadata = { title: "Public links" };
+export const metadata: Metadata = { title: "Public Links" };
 
 export default function ShareLinksPage() {
   return (
@@ -28,11 +28,11 @@ async function Content() {
   const belongs = memberships.some((m) => m.agency.id === demo?.id);
   return (
     <>
-      <PageHeader title="Public links" description="Demo lessons anyone can open without signing in. Only the demo agency's content can be shared, and only by platform admins." />
+      <PageHeader title="Public Links" description="Demo lessons anyone can open without signing in. Only the demo agency's content can be shared, and only by platform admins." />
       {links.length > 0 ? (
         <ShareLinkList links={links} siteUrl={siteUrl()} revoke={revokeShareLink} demoSlug={demo?.slug} />
       ) : (
-        <EmptyState icon={Share2Icon} title="No public links yet">
+        <EmptyState icon={Share2Icon} title="No Public Links Yet">
           {!demo ? (
             <>
               Create the demo agency on the{" "}

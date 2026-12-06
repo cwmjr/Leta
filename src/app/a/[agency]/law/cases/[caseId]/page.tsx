@@ -79,7 +79,7 @@ async function Content({ params }: Pick<Props, "params">) {
             </div>
             {c.rules.length > 0 && (
               <div className="space-y-2">
-                <h2 className="font-medium">What you must do or show</h2>
+                <h2 className="font-medium">What the Case Requires</h2>
                 <QuotedList items={c.rules} />
               </div>
             )}
@@ -95,7 +95,7 @@ async function Content({ params }: Pick<Props, "params">) {
         )}
         {opinion && (
           <details className="rounded-xl border p-4" open={!verified}>
-            <summary className="cursor-pointer font-medium">Full opinion</summary>
+            <summary className="cursor-pointer font-medium">Full Opinion</summary>
             <div className="pt-4">
               <OpinionText text={opinion} />
             </div>

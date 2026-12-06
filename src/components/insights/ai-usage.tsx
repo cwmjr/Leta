@@ -10,14 +10,14 @@ export function AiUsage({ report, now }: { report: AiUsageReport; now: string })
   const features = spendingByFeature(report.features);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <Panel id="ai-months" title="By month">
+      <Panel id="ai-months" title="By Month">
         <MonthColumns
           label="AI spending by month"
           max={Math.max(...months.map((m) => Number(m.entry?.cost ?? 0)))}
           items={months.map(({ month, entry }) => ({ month, value: entry ? Number(entry.cost) : null, text: entry ? formatUsd(Number(entry.cost)) : "", note: entry ? count(entry.calls, "call") : undefined }))}
         />
       </Panel>
-      <Panel id="ai-features" title="This month, by what it was for">
+      <Panel id="ai-features" title="This Month, by Feature">
         {features.length === 0 ? (
           <p className="text-sm text-muted-foreground">AI hasn&apos;t been used this month.</p>
         ) : (

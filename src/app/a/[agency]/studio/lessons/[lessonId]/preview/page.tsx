@@ -10,7 +10,7 @@ import { getDraft, getLesson, getVersion, listSources } from "@/lib/learn/store"
 import { requireBuilder } from "@/lib/tenant/guards";
 import { previewBlock } from "../../../actions";
 
-export const metadata: Metadata = { title: "Try the lesson" };
+export const metadata: Metadata = { title: "Try the Lesson" };
 export const maxDuration = 120;
 
 type Props = PageProps<"/a/[agency]/studio/lessons/[lessonId]/preview">;

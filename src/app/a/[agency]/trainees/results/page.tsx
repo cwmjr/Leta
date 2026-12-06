@@ -14,6 +14,7 @@ import { listCategoryNames } from "@/lib/learn/store";
 import { listScenarios } from "@/lib/scenarios/store";
 import { requireMembership } from "@/lib/tenant/guards";
 import { nowIso } from "@/lib/time";
+import { titleCase } from "@/lib/title-case";
 
 export const metadata: Metadata = { title: "Progress" };
 
@@ -48,8 +49,8 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
     return (
       <>
         {header}
-        <EmptyState icon={ChartNoAxesColumnIcon} title="No finished tests yet">
-          Figures show up here once trainees have handed in assigned scenarios and have their results. Practice doesn&apos;t count.
+        <EmptyState icon={ChartNoAxesColumnIcon} title="No Finished Tests Yet">
+          Results appear once trainees finish assigned tests. Practice doesn&apos;t count.
         </EmptyState>
       </>
     );
@@ -70,23 +71,23 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
       <div className="space-y-6">
         <Stats
           items={[
-            { label: "Average score", value: report.average === null ? "–" : percentText(report.average), note: tests(report.tests) },
-            { label: "Trainees tested", value: `${report.tested} of ${report.people}` },
-            { label: "Required forms completed", value: report.formsNeeded ? percentText((report.formsDone / report.formsNeeded) * 100) : "–", note: report.formsNeeded ? `${report.formsDone} of ${report.formsNeeded}` : "No test needed a form" },
-            { label: "Objectives that need work", value: String(named.filter((o) => o.percent < WEAK).length), note: `of ${named.length} tested` },
+            { label: "Average Score", value: report.average === null ? "–" : percentText(report.average), note: tests(report.tests) },
+            { label: "Trainees Tested", value: `${report.tested} of ${report.people}` },
+            { label: "Required Forms Completed", value: report.formsNeeded ? percentText((report.formsDone / report.formsNeeded) * 100) : "–", note: report.formsNeeded ? `${report.formsDone} of ${report.formsNeeded}` : "No test needed a form" },
+            { label: "Objectives Needing Work", value: String(named.filter((o) => o.percent < WEAK).length), note: `of ${named.length} tested` },
           ]}
         />
         <p className="text-xs text-muted-foreground">
           If someone did a scenario more than once, the last time counts. The line on each bar is at {GOOD}%. Below {WEAK}% is marked as needing work.
         </p>
         <div className="grid gap-6 lg:grid-cols-2">
-          <Panel id="skills" title="By skill">
+          <Panel id="skills" title="By Skill">
             <Meters items={SKILLS.flatMap((id) => report.skills.filter((s) => s.id === id)).map((s) => ({ id: s.id, label: SKILL_LABELS[s.id], percent: s.percent, note: tests(s.tests) }))} empty="Nothing has been scored yet." />
           </Panel>
-          <Panel id="months" title="Average by month" note="The past six months, by when the test was handed in.">
+          <Panel id="months" title="Average by Month" note="The past six months, by when the test was handed in.">
             <MonthColumns label="Average score by month" max={100} items={byMonth(report.months, nowIso()).map(({ month, entry }) => ({ month, value: entry?.percent ?? null, text: entry ? percentText(entry.percent) : "", note: entry ? tests(entry.tests) : undefined }))} />
           </Panel>
-          <Panel id="objectives" title="Objectives, weakest first" note={weakest.length > MAX_OBJECTIVES ? `The ${MAX_OBJECTIVES} weakest of ${weakest.length}. The Mastery page has them all.` : undefined}>
+          <Panel id="objectives" title="Objectives, Weakest First" note={weakest.length > MAX_OBJECTIVES ? `The ${MAX_OBJECTIVES} weakest of ${weakest.length}. The Mastery page has them all.` : undefined}>
             <Meters
               items={weakest.slice(0, MAX_OBJECTIVES).map((f) => {
                 const low = struggling.get(f.id) ?? 0;
@@ -96,10 +97,10 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
             />
           </Panel>
           <div className="space-y-6">
-            <Panel id="categories" title="By category">
+            <Panel id="categories" title="By Category">
               <Meters items={weakestFirst(report.categories).map((c) => ({ id: c.id ?? "", label: categoryName.get(c.id ?? "") ?? "Other", percent: c.percent, note: tests(c.tests) }))} empty="Nothing has been scored yet." />
             </Panel>
-            <Panel id="criteria" title="What reports are scored on" note="From every report type, weakest first.">
+            <Panel id="criteria" title="What Reports Are Scored On" note="From every report type, weakest first.">
               <Meters items={weakestFirst(report.criteria).map((c) => ({ id: c.id, label: c.id, percent: c.percent, note: tests(c.tests) }))} empty="No report has been scored yet." />
             </Panel>
           </div>
@@ -107,7 +108,7 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
         <section aria-labelledby="missed-title" className="space-y-3">
           <div>
             <h2 id="missed-title" className="text-lg font-semibold">
-              What goes wrong most
+              Most Common Mistakes
             </h2>
             <p className="text-sm text-muted-foreground">Out of everyone who did a test where it came up.</p>
           </div>
@@ -117,7 +118,7 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
             <div className="grid items-start gap-6 lg:grid-cols-2">
               {missedByKind(report.missed).map((g) => (
                 <div key={g.kind} className="rounded-xl border">
-                  <h3 className="border-b px-4 py-2.5 text-sm font-medium">{MISSED_LABELS[g.kind]}</h3>
+                  <h3 className="border-b px-4 py-2.5 text-sm font-medium">{titleCase(MISSED_LABELS[g.kind])}</h3>
                   <ul className="divide-y text-sm">
                     {g.items.map((m) => (
                       <li key={`${m.label} ${m.extra} ${m.scenarioId}`} className="flex items-baseline gap-4 px-4 py-2">

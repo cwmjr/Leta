@@ -192,7 +192,7 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
                 const used = content.length
                   ? `\n\nPublished lessons or scenarios rely on ${selected.length === 1 ? "it" : "some of them"}: ${listTitles(content)}. They'll stay up and be marked as outside your training set${verified ? ", without the elements you verified" : ""}. Review them afterwards.`
                   : "";
-                if (await confirmIt({ title: `Remove ${selected.length} ${kind === "statute" ? "statute" : "case"}${selected.length === 1 ? "" : "s"} from your training set?`, body: `${lost}${used}`.trim() || undefined, confirm: "Remove", destructive: true })) {
+                if (await confirmIt({ title: `Remove ${selected.length} ${kind === "statute" ? "Statute" : "Case"}${selected.length === 1 ? "" : "s"} from Your Training Set?`, body: `${lost}${used}`.trim() || undefined, confirm: "Remove", destructive: true })) {
                   run("remove", () => remove(selected.map((i) => i.id)));
                 }
               }}

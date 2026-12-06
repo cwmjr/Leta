@@ -76,7 +76,7 @@ async function PeoplePageContent({ params }: Pick<PageProps<"/a/[agency]/admin/p
         }
       />
       {rows.length === 0 ? (
-        <EmptyState icon={UsersIcon} title="No one here yet">
+        <EmptyState icon={UsersIcon} title="No People Yet">
           Invite your FTOs and trainees. They&apos;ll get an email to set a password.
         </EmptyState>
       ) : (

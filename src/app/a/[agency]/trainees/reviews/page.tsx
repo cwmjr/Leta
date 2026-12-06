@@ -14,7 +14,7 @@ import { listPairings, listSubmissions, peopleNames } from "@/lib/scenarios/stor
 import { requireMembership } from "@/lib/tenant/guards";
 import { nowIso } from "@/lib/time";
 
-export const metadata: Metadata = { title: "Review times" };
+export const metadata: Metadata = { title: "Review Times" };
 
 export default function ReviewsPage({ params }: PageProps<"/a/[agency]/trainees/reviews">) {
   return (
@@ -37,19 +37,19 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/trainees/reviews"
 
   return (
     <>
-      <PageHeader title="Review times" description="How long tests wait to be reviewed, and who reviews them." />
+      <PageHeader title="Review Times" description="How long tests wait to be reviewed, and who reviews them." />
       <div className="space-y-6">
         <Stats
           className="sm:grid-cols-3 lg:grid-cols-3"
           items={[
-            { label: "Waiting now", value: String(waiting.total), href: `/a/${slug}/review` },
-            { label: "Longest wait", value: waiting.total ? waitText(waiting.longest) : "–", note: `After ${ADMIN_STEPS_IN_AFTER_DAYS} days a test goes to admins too` },
+            { label: "Waiting Now", value: String(waiting.total), href: `/a/${slug}/review` },
+            { label: "Longest Wait", value: waiting.total ? waitText(waiting.longest) : "–", note: `After ${ADMIN_STEPS_IN_AFTER_DAYS} days a test goes to admins too` },
             { label: "Without an FTO", value: String(waiting.unpaired), note: "These go to admins" },
           ]}
         />
         {rows.length === 0 ? (
-          <EmptyState icon={HourglassIcon} title="No reviews yet">
-            Once tests with results after review are handed in, this shows who they&apos;re waiting for and how long each reviewer takes.
+          <EmptyState icon={HourglassIcon} title="No Reviews Yet">
+            Once tests are submitted for review, this shows who they&apos;re waiting on and how long reviews take.
           </EmptyState>
         ) : (
           <div className="overflow-hidden rounded-xl border">

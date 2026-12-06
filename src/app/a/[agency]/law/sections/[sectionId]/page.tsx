@@ -87,7 +87,7 @@ async function Content({ params }: Pick<Props, "params">) {
             {verified.elements.length > 0 && (
               <div className="space-y-2">
                 <h2 id="elements-title" className="font-medium">
-                  What you must be able to show
+                  Elements to Prove
                 </h2>
                 <QuotedList items={verified.elements} />
               </div>
@@ -108,7 +108,7 @@ async function Content({ params }: Pick<Props, "params">) {
             )}
             {verified.note && (
               <div className="space-y-1">
-                <h2 className="font-medium">From your agency</h2>
+                <h2 className="font-medium">From Your Agency</h2>
                 <p className="text-sm whitespace-pre-line">{verified.note}</p>
               </div>
             )}
@@ -116,7 +116,7 @@ async function Content({ params }: Pick<Props, "params">) {
         )}
         <section aria-labelledby="text-title">
           <h2 id="text-title" className="mb-3 font-medium">
-            Text of the section
+            Section Text
           </h2>
           <LawText body={section.body} />
           {(section.source.version_label || section.source.effective_on) && (

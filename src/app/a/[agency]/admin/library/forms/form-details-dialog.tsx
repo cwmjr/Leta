@@ -59,7 +59,7 @@ export function FormDetailsDialog({
       )}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{form ? "Form details" : "New form"}</DialogTitle>
+          <DialogTitle>{form ? "Form Details" : "New Form"}</DialogTitle>
           {!form && (
             <DialogDescription>Next you&apos;ll upload the blank form and place its fillable cells.</DialogDescription>
           )}

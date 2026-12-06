@@ -62,19 +62,19 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
     <>
       <PageHeader
         title="Scenarios"
-        description="Calls your trainees work through: facts or a video, then a report, forms, procedure and law, scored against your answers."
+        description="Calls your trainees work through, from written facts or video, scored against your answers."
         actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-8">
         <details open={active.length === 0} className="rounded-xl border px-4 py-3">
-          <summary className="cursor-pointer font-medium">Create a scenario</summary>
+          <summary className="cursor-pointer font-medium">Create a Scenario</summary>
           <div className="mt-4 space-y-4">
             <NewScenarioDialog create={createScenario.bind(null, slug)} categories={categories} />
             {aiReady && <PlanScenariosForm plan={planScenariosWithAi.bind(null, slug)} categories={categories} reportTypes={reportTypes.filter((t) => !t.archived_at).map((t) => ({ id: t.id, name: t.name }))} />}
           </div>
         </details>
         {active.length === 0 ? (
-          <EmptyState icon={SirenIcon} title="No scenarios yet">
+          <EmptyState icon={SirenIcon} title="No Scenarios Yet">
             Plan some with AI, or create one and write it yourself.
           </EmptyState>
         ) : (

@@ -77,7 +77,7 @@ export async function LawSourcesView({ agency, slug }: Scope) {
         {agency && (
           <section className="space-y-2" aria-labelledby="shared-law">
             <h2 id="shared-law" className="text-sm font-medium text-muted-foreground">
-              Shared library{agency.state ? ` · ${jurisdictionName(agency.state)} and federal` : " · federal"}
+              Shared Library{agency.state ? ` · ${jurisdictionName(agency.state)} and Federal` : " · Federal"}
             </h2>
             {!agency.state && <p className="text-sm text-muted-foreground">Your agency&apos;s state isn&apos;t set, so only federal law shows. Ask a platform admin to set it.</p>}
             {shared.length === 0 ? (
@@ -96,7 +96,7 @@ export async function LawSourcesView({ agency, slug }: Scope) {
         <section className="space-y-4" aria-labelledby="own-law">
           {agency && (
             <h2 id="own-law" className="text-sm font-medium text-muted-foreground">
-              Your agency&apos;s own law · private to your agency
+              Your Agency&apos;s Own Law · Private
             </h2>
           )}
           {own.length > 0 ? (
@@ -107,7 +107,7 @@ export async function LawSourcesView({ agency, slug }: Scope) {
             </ul>
           ) : (
             !agency && (
-              <EmptyState icon={BookMarkedIcon} title="No shared law yet">
+              <EmptyState icon={BookMarkedIcon} title="No Shared Law Yet">
                 Start with the criminal code and traffic code of a state your agencies are in.
               </EmptyState>
             )
@@ -160,7 +160,7 @@ export async function LawSourceView({ agency, slug, id, training, addToTraining 
                 {source.archived_at ? <ArchiveRestoreIcon aria-hidden /> : <ArchiveIcon aria-hidden />}
                 {source.archived_at ? "Restore" : "Archive"}
               </ConfirmActionButton>
-              <ConfirmActionButton label={`Delete ${source.title}`} confirm={`Delete "${source.title}" and all its sections?`} action={deleteLawSource.bind(null, slug, source.id)} />
+              <ConfirmActionButton label={`Delete ${source.title}`} confirm={`Delete "${source.title}" and All Its Sections?`} action={deleteLawSource.bind(null, slug, source.id)} />
             </div>
           )
         }
@@ -179,7 +179,7 @@ export async function LawSourceView({ agency, slug, id, training, addToTraining 
             training={training && addToTraining && !source.archived_at ? { selectedIds: training.sectionIds, add: addToTraining } : undefined}
           />
         ) : (
-          <EmptyState icon={BookMarkedIcon} title="No sections yet">
+          <EmptyState icon={BookMarkedIcon} title="No Sections Yet">
             {editable ? "Read the file to split it into sections." : "The platform admin hasn't finished adding this code."}
           </EmptyState>
         )}
@@ -231,7 +231,7 @@ export async function CasesView({ agency, slug, training }: Scope & { training?:
         {agency && (
           <section className="space-y-2" aria-labelledby="shared-cases">
             <h2 id="shared-cases" className="text-sm font-medium text-muted-foreground">
-              Shared library{agency.state ? ` · ${jurisdictionName(agency.state)} and federal` : " · federal"}
+              Shared Library{agency.state ? ` · ${jurisdictionName(agency.state)} and Federal` : " · Federal"}
             </h2>
             {shared.length === 0 ? (
               <p className="rounded-xl border border-dashed px-4 py-6 text-sm text-muted-foreground">No shared cases for your jurisdiction yet. You can add your own below.</p>
@@ -247,7 +247,7 @@ export async function CasesView({ agency, slug, training }: Scope & { training?:
         <section className="space-y-4" aria-labelledby="own-cases">
           {agency && (
             <h2 id="own-cases" className="text-sm font-medium text-muted-foreground">
-              Added by your agency · private to your agency
+              Added by Your Agency · Private
             </h2>
           )}
           {own.length > 0 ? (
@@ -258,7 +258,7 @@ export async function CasesView({ agency, slug, training }: Scope & { training?:
             </ul>
           ) : (
             !agency && (
-              <EmptyState icon={GavelIcon} title="No shared cases yet">
+              <EmptyState icon={GavelIcon} title="No Shared Cases Yet">
                 Start with the cases every officer is taught, such as the ones on stops, frisks, searches and use of force.
               </EmptyState>
             )
@@ -298,7 +298,7 @@ export async function CaseView({ agency, slug, id, trainingPanel }: Scope & { id
                 {c.archived_at ? <ArchiveRestoreIcon aria-hidden /> : <ArchiveIcon aria-hidden />}
                 {c.archived_at ? "Restore" : "Archive"}
               </ConfirmActionButton>
-              <ConfirmActionButton label={`Delete ${c.name}`} confirm={`Delete ${c.name} from this library?`} action={deleteCase.bind(null, slug, c.id)} />
+              <ConfirmActionButton label={`Delete ${c.name}`} confirm={`Delete ${c.name} from This Library?`} action={deleteCase.bind(null, slug, c.id)} />
             </div>
           )
         }
@@ -331,7 +331,7 @@ export async function CaseView({ agency, slug, id, trainingPanel }: Scope & { id
         )}
         {opinion && (
           <details className="rounded-xl border p-4">
-            <summary className="cursor-pointer font-medium">Full opinion</summary>
+            <summary className="cursor-pointer font-medium">Full Opinion</summary>
             <div className="pt-4">
               <OpinionText text={opinion} />
             </div>

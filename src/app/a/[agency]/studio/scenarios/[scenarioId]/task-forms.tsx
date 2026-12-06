@@ -66,7 +66,7 @@ function ReportTaskForm({ task, answers, options, onChange }: Props<"report">) {
             onChange={async (e) => {
               const type = options.reportTypes.find((t) => t.id === e.target.value);
               if (!type) return onChange({ ...task, reportTypeId: "" });
-              if ((Object.values(answers.model).some(Boolean) || Object.values(answers.lookFor).some(Boolean)) && !(await confirmIt({ title: "Replace the sections and criteria?", body: "What's written for the ones that go is lost.", confirm: "Replace them" }))) return;
+              if ((Object.values(answers.model).some(Boolean) || Object.values(answers.lookFor).some(Boolean)) && !(await confirmIt({ title: "Replace Sections and Criteria?", body: "What's written for the ones that go is lost.", confirm: "Replace them" }))) return;
               onChange({ ...task, reportTypeId: type.id, sections: structuredClone(type.sections), criteria: structuredClone(type.criteria) });
             }}
           >
@@ -180,7 +180,7 @@ function FormsTaskForm({ task, answers, options, onChange, facts, draftAnswers, 
                       disabled={pending}
                       title={`About ${formatUsd(FORM_ANSWERS_COST)}`}
                       onClick={async () => {
-                        if (f.fields.length && !(await confirmIt({ title: "Replace this form's answers with new ones from the facts?", confirm: "Replace the answers" }))) return;
+                        if (f.fields.length && !(await confirmIt({ title: "Redraft This Form's Answers from the Facts?", confirm: "Replace the answers" }))) return;
                         setBusy(f.id);
                         startTransition(async () => {
                           const result = await draftAnswers(form, f);
@@ -259,7 +259,7 @@ function ProcedureTaskForm({ task, answers, options, onChange }: Props<"procedur
               const chosen = e.target.value;
               const procedure = options.procedures[chosen];
               if (!procedure) return onChange(task, { ...answers, procedureId: "" });
-              if (right.length && !(await confirmIt({ title: `Replace the right steps with the ones in "${procedure.title}"?`, confirm: "Replace the steps", cancel: "Keep my steps" }))) return onChange(task, { ...answers, procedureId: chosen });
+              if (right.length && !(await confirmIt({ title: `Use the Steps from "${procedure.title}"?`, confirm: "Replace the steps", cancel: "Keep my steps" }))) return onChange(task, { ...answers, procedureId: chosen });
               const steps = procedure.steps.map((text) => ({ id: newBlockId(), text: text.slice(0, 600) }));
               onChange({ ...task, steps: [...steps, ...task.steps.filter((s) => wrong.includes(s.id))].slice(0, 40) }, { ...answers, procedureId: chosen, correct: steps.map((s) => s.id).slice(0, 40) });
             }}

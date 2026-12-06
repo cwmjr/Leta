@@ -37,20 +37,20 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
     <>
       <PageHeader title="Mastery" description="Each trainee's share of the points on finished tests." actions={<CohortFilter cohorts={cohorts} current={cohort?.id ?? null} />} />
       {people.length === 0 ? (
-        <EmptyState icon={Grid3x3Icon} title="No finished tests yet">
+        <EmptyState icon={Grid3x3Icon} title="No Finished Tests Yet">
           Each trainee shows up here once they have the results of an assigned scenario.
         </EmptyState>
       ) : (
         <div className="space-y-10">
           <section aria-labelledby="skills-title" className="space-y-3">
             <h2 id="skills-title" className="text-lg font-semibold">
-              By skill
+              By Skill
             </h2>
             <MasteryGrid caption="Trainees by skill, in percent" columns={skills} rows={rows((e) => e.skills)} />
           </section>
           <section aria-labelledby="objectives-title" className="space-y-3">
             <h2 id="objectives-title" className="text-lg font-semibold">
-              By objective
+              By Objective
             </h2>
             {columns.length === 0 ? (
               <p className="text-sm text-muted-foreground">The tests so far aren&apos;t linked to objectives. Choose them in each scenario&apos;s details.</p>
@@ -58,7 +58,7 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
               <>
                 <MasteryGrid caption="Trainees by objective, in percent" columns={columns} rows={rows((e) => e.objectives)} />
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium">What the codes stand for</summary>
+                  <summary className="cursor-pointer font-medium">Objective Codes</summary>
                   <ul className="mt-2 space-y-1 text-muted-foreground">
                     {columns.map((c) => (
                       <li key={c.id}>{c.title}</li>

@@ -57,7 +57,7 @@ export function DeleteCohortButton({ name, action }: { name: string; action: () 
       aria-label={`Delete ${name}`}
       disabled={pending}
       onClick={async () => {
-        if (!(await confirmIt({ title: `Delete the cohort "${name}"?`, body: "Its trainees stay in the agency.", confirm: "Delete cohort", destructive: true }))) return;
+        if (!(await confirmIt({ title: `Delete Cohort "${name}"?`, body: "Its trainees stay in the agency.", confirm: "Delete cohort", destructive: true }))) return;
         startTransition(async () => {
           const result = await action();
           if (result.ok) toast.success(result.message ?? "Deleted.");

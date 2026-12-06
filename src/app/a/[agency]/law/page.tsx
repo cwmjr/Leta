@@ -95,7 +95,7 @@ async function Content({ params, searchParams }: Props) {
       </form>
       {canAsk && (
         <details className="mb-6 max-w-3xl rounded-xl border bg-card px-4 py-3">
-          <summary className="cursor-pointer text-sm font-medium">Ask the tutor</summary>
+          <summary className="cursor-pointer text-sm font-medium">Ask the Tutor</summary>
           <div className="mt-3 space-y-3">
             <form action={`/a/${slug}/tutor`} method="get" className="flex flex-col gap-2 sm:flex-row">
               <Input name="q" required maxLength={2000} aria-label="Your question" placeholder="Ask about your agency's law or policy" className="flex-1" />
@@ -106,11 +106,11 @@ async function Content({ params, searchParams }: Props) {
         </details>
       )}
       {query ? (foundStatutes.length + foundCases.length > 0 ? (
-        <Group slug={slug} title="Search results" statutes={foundStatutes} cases={foundCases} />
+        <Group slug={slug} title="Search Results" statutes={foundStatutes} cases={foundCases} />
       ) : (
-        <EmptyState icon={BookMarkedIcon} title="No matches">Try a shorter name or a different citation.</EmptyState>
+        <EmptyState icon={BookMarkedIcon} title="No Matches">Try a shorter name or a different citation.</EmptyState>
       )) : statutes.length + cases.length === 0 ? (
-        <EmptyState icon={BookMarkedIcon} title="Nothing here yet">
+        <EmptyState icon={BookMarkedIcon} title="Nothing Here Yet">
           {membership.role === "admin" ? (
             <>
               Choose statutes and cases for your{" "}
@@ -128,7 +128,7 @@ async function Content({ params, searchParams }: Props) {
           {groups.map((g) => (
             <Group key={g.id} slug={slug} title={g.name} statutes={g.statutes} cases={g.cases} />
           ))}
-          <Group slug={slug} title={groups.some((g) => g.statutes.length + g.cases.length > 0) ? "Other" : "Statutes and cases"} statutes={uncategorized(statutes)} cases={uncategorized(cases)} />
+          <Group slug={slug} title={groups.some((g) => g.statutes.length + g.cases.length > 0) ? "Other" : "Statutes and Cases"} statutes={uncategorized(statutes)} cases={uncategorized(cases)} />
         </div>
       )}
     </>

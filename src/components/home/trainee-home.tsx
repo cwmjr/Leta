@@ -28,7 +28,7 @@ export async function TraineeHome({ ctx: { agency, user }, greeting }: { ctx: Ag
       <div className="space-y-6">
         <section aria-labelledby="next-title" className="space-y-3">
           <h2 id="next-title" className="text-lg font-semibold">
-            What to do next
+            What to Do Next
           </h2>
           {steps.length === 0 ? (
             <p className="flex items-center gap-2 rounded-xl border p-4 text-sm">
@@ -76,7 +76,7 @@ export async function TraineeHome({ ctx: { agency, user }, greeting }: { ctx: Ag
         )}
         <div className="max-w-2xl">
           {back.length > 0 && (
-            <Panel id="lessons" title="Lessons to go back to" note="From your reviewers, and for what went least well.">
+            <Panel id="lessons" title="Lessons to Revisit" note="Suggested by your reviewers and your weakest areas.">
               <ul className="space-y-3 text-sm">
                 {back.map((l) => (
                   <li key={l.id}>

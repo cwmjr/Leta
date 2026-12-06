@@ -47,8 +47,8 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
     <>
       <PageHeader title={isFto ? "My trainees" : "Trainees"} description={isFto ? "Trainees an agency admin has paired with you. Whoever needs a look comes first." : "Whoever needs a look comes first."} actions={<CohortFilter cohorts={cohorts} current={cohort?.id ?? null} />} />
       {rows.length === 0 ? (
-        <EmptyState icon={UsersIcon} title={cohort ? "Nobody in this cohort" : "No trainees yet"}>
-          {cohort ? "Choose another one, or everyone." : isFto ? "An agency admin pairs trainees with you on the FTO pairings page." : "Invite trainees on the People page."}
+        <EmptyState icon={UsersIcon} title={cohort ? "No One in This Cohort" : "No Trainees Yet"}>
+          {cohort ? "Choose another one, or everyone." : isFto ? "An agency admin assigns trainees to you." : "Invite trainees on the People page."}
         </EmptyState>
       ) : (
         <div className="overflow-hidden rounded-xl border">

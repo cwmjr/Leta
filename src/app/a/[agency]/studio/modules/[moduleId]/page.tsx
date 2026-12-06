@@ -76,7 +76,7 @@ async function Content({ params }: Pick<Props, "params">) {
               </Link>
             )}
             {canPublish && published && (
-              <ConfirmActionButton label="Unpublish" action={status.bind(null, "draft")} confirm="Unpublish this module? Trainees won't see it until it's published again. Their progress is kept.">
+              <ConfirmActionButton label="Unpublish" action={status.bind(null, "draft")} confirm="Unpublish Module? Trainees won't see it until it's published again. Their progress is kept.">
                 Unpublish
               </ConfirmActionButton>
             )}
@@ -134,11 +134,11 @@ async function Content({ params }: Pick<Props, "params">) {
                 Restore as a draft
               </ConfirmActionButton>
             ) : (
-              <ConfirmActionButton label="Archive module" action={status.bind(null, "archived")} confirm="Archive this module? Trainees won't see it. You can restore it later.">
+              <ConfirmActionButton label="Archive module" action={status.bind(null, "archived")} confirm="Archive Module? Trainees won't see it. You can restore it later.">
                 Archive module
               </ConfirmActionButton>
             )}
-            <ConfirmActionButton label="Delete module" variant="ghost" action={deleteModule.bind(null, slug, learnModule.id)} confirm="Delete this module and all its lessons? This can't be undone.">
+            <ConfirmActionButton label="Delete module" variant="ghost" action={deleteModule.bind(null, slug, learnModule.id)} confirm="Delete Module and Its Lessons? This can't be undone.">
               Delete module
             </ConfirmActionButton>
           </section>

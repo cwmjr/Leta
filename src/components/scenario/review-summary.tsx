@@ -4,7 +4,7 @@ import { CheckCircle2Icon, GraduationCapIcon } from "lucide-react";
 type Lesson = { lesson_id: string; title: string; module: string; reason: string; done?: boolean };
 
 /** Lessons to go back to, with why. */
-export function LessonsToRevisit({ slug, lessons, title = "Go back to these lessons" }: { slug: string; lessons: Lesson[]; title?: string }) {
+export function LessonsToRevisit({ slug, lessons, title = "Lessons to Revisit" }: { slug: string; lessons: Lesson[]; title?: string }) {
   if (!lessons.length) return null;
   return (
     <section aria-label={title} className="space-y-2">

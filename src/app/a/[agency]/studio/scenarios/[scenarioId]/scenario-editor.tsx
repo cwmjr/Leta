@@ -271,7 +271,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
         {(notes.length > 0 || content.tasks.length > 0) && (
           <section aria-labelledby="before-title" className="space-y-3">
             <h3 id="before-title" className="font-semibold">
-              Before you publish
+              Before You Publish
             </h3>
             {notes.length > 0 && (
               <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
@@ -447,7 +447,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
                   Rewrite
                 </Button>
               }
-              title="Rewrite the scenario with AI"
+              title="Rewrite the Scenario with AI"
               description="Replaces the facts, the tasks and their answers. Your current draft is saved first but then overwritten, so this can't be undone."
               cost={SCENARIO_COST}
               run={writeWithAi}
@@ -460,7 +460,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
               size="sm"
               disabled={pending}
               onClick={async () => {
-                if (!(await confirmIt({ title: "Discard this draft?", body: "The published version stays as it is.", confirm: "Discard draft", cancel: "Keep editing", destructive: true }))) return;
+                if (!(await confirmIt({ title: "Discard Draft?", body: "The published version stays as it is.", confirm: "Discard draft", cancel: "Keep editing", destructive: true }))) return;
                 run("save", async () => {
                   const result = await actions.discard();
                   if (!result.ok) return void toast.error(result.message ?? "That didn't work.");
@@ -497,7 +497,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
               size="sm"
               disabled={pending || compliance.checking || total > 0}
               onClick={async () => {
-                if (notes.length && !(await confirmIt({ title: "Publish without reading AI's notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before you publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
+                if (notes.length && !(await confirmIt({ title: "Publish Without Reading AI's Notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before You Publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
                 run("publish", async () => void ((await save()) && (await publishing.go())));
               }}
             >

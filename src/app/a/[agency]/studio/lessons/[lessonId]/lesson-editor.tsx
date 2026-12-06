@@ -228,7 +228,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
         {(notes.length > 0 || content.blocks.length > 0) && (
           <section aria-labelledby="before-title" className="space-y-3">
             <h3 id="before-title" className="font-semibold">
-              Before you publish
+              Before You Publish
             </h3>
             {notes.length > 0 && (
               <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
@@ -352,7 +352,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
 
         <section aria-labelledby="add-title" className="space-y-2">
           <h3 id="add-title" className="text-sm font-medium">
-            Add a block
+            Add a Block
           </h3>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {BLOCK_ORDER.map((type) => (
@@ -377,7 +377,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
           <section aria-labelledby="sources-title" className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 id="sources-title" className="flex-1 text-sm font-medium">
-                Sources it cites
+                Sources It Cites
               </h3>
               {outOfDate && (
                 <Button
@@ -420,7 +420,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
                   Rewrite
                 </Button>
               }
-              title="Rewrite the lesson with AI"
+              title="Rewrite the Lesson with AI"
               description="Replaces the whole draft. Your current draft is saved first but then overwritten, so this can't be undone. To change one part, rewrite just that block."
               cost={LESSON_COST}
               run={writeLesson}
@@ -433,7 +433,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               size="sm"
               disabled={pending}
               onClick={async () => {
-                if (!(await confirmIt({ title: "Discard this draft?", body: "The published version stays as it is.", confirm: "Discard draft", cancel: "Keep editing", destructive: true }))) return;
+                if (!(await confirmIt({ title: "Discard Draft?", body: "The published version stays as it is.", confirm: "Discard draft", cancel: "Keep editing", destructive: true }))) return;
                 run("save", async () => {
                   const result = await actions.discard();
                   if (!result.ok) return void toast.error(result.message ?? "That didn't work.");
@@ -470,7 +470,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               size="sm"
               disabled={pending || compliance.checking || total > 0 || content.blocks.length === 0}
               onClick={async () => {
-                if (notes.length && !(await confirmIt({ title: "Publish without reading AI's notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before you publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
+                if (notes.length && !(await confirmIt({ title: "Publish Without Reading AI's Notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before You Publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
                 run("publish", async () => void ((await save()) && (await publishing.go())));
               }}
             >

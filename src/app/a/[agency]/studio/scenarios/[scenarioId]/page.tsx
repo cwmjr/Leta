@@ -44,7 +44,7 @@ import { ScenarioDetailsForm } from "./scenario-details";
 import { ScenarioEditor } from "./scenario-editor";
 import type { ScenarioOptions } from "./task-forms";
 
-export const metadata: Metadata = { title: "Edit scenario" };
+export const metadata: Metadata = { title: "Edit Scenario" };
 // Writing a whole scenario with AI takes a few minutes.
 export const maxDuration = 300;
 
@@ -155,11 +155,11 @@ async function Content({ params }: Pick<Props, "params">) {
                 Restore scenario
               </ConfirmActionButton>
             ) : (
-              <ConfirmActionButton label="Archive scenario" action={setScenarioArchived.bind(null, slug, scenario.id, true)} confirm="Archive this scenario? Nobody can start it any more. Finished work is kept, and you can restore it later.">
+              <ConfirmActionButton label="Archive scenario" action={setScenarioArchived.bind(null, slug, scenario.id, true)} confirm="Archive Scenario? No one can start it anymore. Finished work is kept, and you can restore it later.">
                 Archive scenario
               </ConfirmActionButton>
             )}
-            <ConfirmActionButton label="Delete scenario" variant="ghost" action={deleteScenario.bind(null, slug, scenario.id)} confirm="Delete this scenario? This can't be undone.">
+            <ConfirmActionButton label="Delete scenario" variant="ghost" action={deleteScenario.bind(null, slug, scenario.id)} confirm="Delete Scenario? This can't be undone.">
               Delete scenario
             </ConfirmActionButton>
           </section>

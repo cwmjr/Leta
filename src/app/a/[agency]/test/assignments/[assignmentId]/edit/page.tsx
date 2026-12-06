@@ -11,7 +11,7 @@ import { saveAssignment } from "../../../actions";
 import { AssignmentForm } from "../../../assignment-form";
 import { assignmentOptions } from "../../../assignment-options";
 
-export const metadata: Metadata = { title: "Change assignment" };
+export const metadata: Metadata = { title: "Edit Assignment" };
 
 type Props = PageProps<"/a/[agency]/test/assignments/[assignmentId]/edit">;
 
@@ -46,7 +46,7 @@ async function Content({ params }: Pick<Props, "params">) {
           ← {a.title}
         </Link>
       </p>
-      <PageHeader title="Change assignment" />
+      <PageHeader title="Edit Assignment" />
       <AssignmentForm
         initial={{
           title: a.title,

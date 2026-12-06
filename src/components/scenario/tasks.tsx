@@ -48,7 +48,7 @@ function ReportTask({ task, response, onChange }: Props<"report">) {
   return (
     <div className="space-y-5">
       <details className="rounded-lg border p-3 text-sm">
-        <summary className="cursor-pointer font-medium">What it&apos;s graded on</summary>
+        <summary className="cursor-pointer font-medium">What It&apos;s Graded On</summary>
         <ul className="mt-2 space-y-2">
           {task.criteria.map((c) => (
             <li key={c.id}>
@@ -162,7 +162,7 @@ function FormsTask({ response, onChange, library, loadForm }: FormsProps) {
                 variant="ghost"
                 size="sm"
                 onClick={async () => {
-                  if (Object.values(values).some((v) => v !== "" && v !== false) && !(await confirmIt({ title: `Take out ${active.name}?`, body: "What you filled in on it is lost.", confirm: "Take it out", destructive: true }))) return;
+                  if (Object.values(values).some((v) => v !== "" && v !== false) && !(await confirmIt({ title: `Remove ${active.name}?`, body: "What you filled in on it is lost.", confirm: "Take it out", destructive: true }))) return;
                   onChange({ ...response, forms: response.forms.filter((f) => f.versionId !== active.versionId) });
                 }}
               >
@@ -189,7 +189,7 @@ function ProcedureTask({ task, response, onChange }: Props<"procedure">) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <section aria-label="Steps to choose from" className="space-y-2">
-        <h3 className="text-sm font-medium">Choose the steps that belong</h3>
+        <h3 className="text-sm font-medium">Choose the Steps That Belong</h3>
         {left.length === 0 && <p className="text-sm text-muted-foreground">You&apos;ve chosen them all.</p>}
         <ul className="space-y-1.5">
           {left.map((s) => (
@@ -203,7 +203,7 @@ function ProcedureTask({ task, response, onChange }: Props<"procedure">) {
         </ul>
       </section>
       <section aria-label="Your steps" className="space-y-2">
-        <h3 className="text-sm font-medium">Your steps, in the order you&apos;d do them</h3>
+        <h3 className="text-sm font-medium">Your Steps, in Order</h3>
         {chosen.length === 0 ? (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Nothing chosen yet.</p>
         ) : (
@@ -317,7 +317,7 @@ function LegalTask({ task, response, onChange, library }: Props<"legal"> & { lib
       </section>
       {task.askCases && (
         <section aria-label="Cases" className="space-y-3">
-          <h3 className="font-medium">Controlling cases</h3>
+          <h3 className="font-medium">Controlling Cases</h3>
           {response.cases.map((c) => {
             const name = library.cases.find((x) => x.id === c.caseId)?.label ?? "A case that's no longer listed";
             return (

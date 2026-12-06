@@ -11,7 +11,7 @@ import { deleteThread } from "./actions";
 import { TutorChat, type TutorThread } from "./tutor-chat";
 
 const header = (
-  <PageHeader title="Tutor" description="Answers from your agency's law, cases and policy, with the passages they come from." />
+  <PageHeader title="Tutor" description="Answers from your agency's law, cases and policy, with sources." />
 );
 const backTo = (slug: string) => (
   <Link href={`/a/${slug}/law`} className="mb-2 inline-block text-sm text-muted-foreground hover:underline">
@@ -66,7 +66,7 @@ export async function TutorPage({ slug, threadId, question }: { slug: string; th
     return (
       <>
         {header}
-        <EmptyState icon={MessagesSquareIcon} title="The tutor isn't connected yet">
+        <EmptyState icon={MessagesSquareIcon} title="Tutor Not Connected">
           Your platform administrator needs to connect AI Gateway first.
         </EmptyState>
       </>
@@ -76,7 +76,7 @@ export async function TutorPage({ slug, threadId, question }: { slug: string; th
     return (
       <>
         {header}
-        <EmptyState icon={MessagesSquareIcon} title="The tutor has nothing to look up yet">
+        <EmptyState icon={MessagesSquareIcon} title="Nothing to Search Yet">
           {membership.role === "admin" ? (
             <>
               Choose statutes and cases for your{" "}

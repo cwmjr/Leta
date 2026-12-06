@@ -147,7 +147,7 @@ function Lessons({ slug, ids, lessons, onChange, suggested, all }: { slug: strin
   return (
     <section aria-labelledby="lessons-title" className="space-y-2">
       <h2 id="lessons-title" className="font-medium">
-        Lessons to go back to
+        Lessons to Revisit
       </h2>
       {lessons.length > 0 && (
         <ul className="divide-y rounded-lg border text-sm">
@@ -251,7 +251,7 @@ function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { 
       </div>
       {impressions.length > 0 && (
         <details className="rounded-lg border px-3 py-2 text-sm">
-          <summary className="cursor-pointer">AI&apos;s impression</summary>
+          <summary className="cursor-pointer">AI&apos;s Impression</summary>
           <div className="mt-2 space-y-2">
             {impressions.map((f, i) => (
               <p key={i} className="text-muted-foreground">

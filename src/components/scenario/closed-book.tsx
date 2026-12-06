@@ -10,7 +10,7 @@ export async function closedBook(slug: string, agencyId: string, userId: string,
   const test = await openTest(agencyId, userId);
   if (!test || (what === "library" && !test.libraryClosed)) return null;
   return (
-    <EmptyState icon={BookLockIcon} title={test.libraryClosed ? "You have a closed-book test open" : "The tutor is off during your test"}>
+    <EmptyState icon={BookLockIcon} title={test.libraryClosed ? "Closed-Book Test in Progress" : "Tutor Off During Your Test"}>
       <p className="mb-4">This opens again when you&apos;ve handed in &ldquo;{test.title}&rdquo;.</p>
       <Link href={`/a/${slug}/test/work/${test.id}`} className={buttonVariants({ size: "sm" })}>
         Back to the test
