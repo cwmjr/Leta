@@ -72,7 +72,7 @@ export async function extractText(data: Uint8Array, mimeType: string): Promise<E
   if (mimeType === "application/pdf") result = await extractPdf(data);
   else if (mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") result = await extractDocx(data);
   else if (mimeType === "text/plain") result = { pages: [{ page: null, text: new TextDecoder("utf-8").decode(data) }], pageCount: null };
-  else throw new ExtractionError("LETA can read PDF, Word (.docx) and plain-text documents.");
+  else throw new ExtractionError("Elassan can read PDF, Word (.docx) and plain-text documents.");
 
   if (!result.pages.some((p) => p.text.trim())) throw new ExtractionError("This document has no text to read.");
   return result;

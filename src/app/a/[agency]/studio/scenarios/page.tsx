@@ -66,7 +66,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
         actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-8">
-        <details className="rounded-xl border px-4 py-3">
+        <details open={active.length === 0} className="rounded-xl border px-4 py-3">
           <summary className="cursor-pointer font-medium">Create a scenario</summary>
           <div className="mt-4 space-y-4">
             <NewScenarioDialog create={createScenario.bind(null, slug)} categories={categories} />

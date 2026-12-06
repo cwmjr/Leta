@@ -1,4 +1,4 @@
-// Turns the form widgets of a fillable PDF (as read by pdf.js) into LETA form fields. The browser
+// Turns the form widgets of a fillable PDF (as read by pdf.js) into Elassan form fields. The browser
 // code reads each page's widget annotations and converts their rectangles to page fractions; this
 // module is pure so it can be unit-tested without a PDF.
 

@@ -124,7 +124,7 @@ export function parseStatutes(pages: PageText[], opts: { sectionExample?: string
     source = detectPattern(lines);
   }
   if (!source) {
-    throw new StatuteParseError("LETA couldn't find numbered sections in this file. Enter an example section number exactly as the file prints it, such as 76-5-102.");
+    throw new StatuteParseError("Elassan couldn't find numbered sections in this file. Enter an example section number exactly as the file prints it, such as 76-5-102.");
   }
   const pattern =
     source === "MARKED"
@@ -239,8 +239,8 @@ export function parseStatutes(pages: PageText[], opts: { sectionExample?: string
   if (sections.length === 0) {
     throw new StatuteParseError(
       example
-        ? `LETA found no sections numbered like "${example}" with text under them. Check the example against the file.`
-        : "LETA found section numbers but no text under them. This may be only a table of contents.",
+        ? `Elassan found no sections numbered like "${example}" with text under them. Check the example against the file.`
+        : "Elassan found section numbers but no text under them. This may be only a table of contents.",
     );
   }
   return { sections, empty };

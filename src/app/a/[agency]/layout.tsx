@@ -10,7 +10,7 @@ import type { NavItem } from "@/components/shell/nav-links";
 import { UserMenu } from "@/components/shell/user-menu";
 import { getMyMemberships, isPlatformAdmin } from "@/lib/auth/dal";
 import { getAgencyContext } from "@/lib/tenant/guards";
-import { ROLE_LABELS, isStaffRole } from "@/lib/types";
+import { ROLE_LABELS, canBuildTraining, isStaffRole } from "@/lib/types";
 
 export default function AgencyLayout({ children, params }: LayoutProps<"/a/[agency]">) {
   return (
@@ -56,6 +56,10 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
         { href: `${base}/review`, label: "Review" },
         { href: `${base}/trainees`, label: "Trainees" },
         { href: `${base}/test`, label: "Assignments" },
+        // Admins reach the Studio from Manage; FTOs who may build training get a tab of their own.
+        ...(membership.role === "fto" && canBuildTraining(agency, membership.role) ? [{ href: `${base}/studio`, label: "Studio" }] : []),
+        { href: `${base}/learn`, label: "Learn" },
+        law,
         ...(membership.role === "admin" ? [{ href: `${base}/admin`, label: "Manage", also: [`${base}/studio`] }] : []),
       ]
     : [

@@ -23,7 +23,7 @@ export class ProposalInputError extends Error {
   readonly name = "ProposalInputError";
 }
 
-const SYSTEM = `You help a police department's training administrator set up LETA, the department's training platform, from the department's own documents (policy manual, report-writing manual, procedures).
+const SYSTEM = `You help a police department's training administrator set up Elassan, the department's training platform, from the department's own documents (policy manual, report-writing manual, procedures).
 
 Propose library items the administrator can accept or dismiss one by one:
 - categories: the kinds of calls or incidents the documents cover (for example Domestic Violence, Vehicle Impound). Broad enough to group lessons and scenarios.

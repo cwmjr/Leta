@@ -59,7 +59,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
         actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-8">
-        <details className="rounded-xl border px-4 py-3">
+        <details open={active.length === 0} className="rounded-xl border px-4 py-3">
           <summary className="cursor-pointer font-medium">Create a module</summary>
           <div className="mt-4 space-y-4">
             <NewModuleDialog create={createModule.bind(null, slug)} categories={categories} />

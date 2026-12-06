@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { LocalDate } from "@/components/shell/local-date";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { ScrollToHash } from "@/components/shell/scroll-to-hash";
 import { byCategory, listCategoryNames } from "@/lib/learn/store";
 import { percentText, SKILLS, SKILL_LABELS } from "@/lib/insights/mastery";
 import { getTrainingReport } from "@/lib/insights/store";
@@ -166,6 +167,8 @@ async function MyWork({ ctx: { agency, user }, view }: { ctx: AgencyContext; vie
     <>
       <PageHeader title="My Training" />
       <TrainingNav slug={agency.slug} current={view} />
+      {/* Home links to one assignment here (#a-…); the cards only exist once this has streamed in. */}
+      <ScrollToHash />
       <div className="max-w-4xl space-y-8">
         {view === "todo" && (active.length ? active.map((w) => <AssignmentCard key={w.assignment.id} slug={agency.slug} work={w} />) : (
           <EmptyState icon={ClipboardCheckIcon} title="No assignments to do">
