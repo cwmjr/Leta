@@ -1,5 +1,5 @@
 // What the vision model returns when it reads a page image of a blank form, and how that becomes
-// LETA form fields. Pure, so it can be unit-tested without calling a model.
+// Elassan form fields. Pure, so it can be unit-tested without calling a model.
 
 import { z } from "zod";
 import { DEFAULT_GRADING, type Box, type FieldOption, type FormField, type FormFieldType } from "@/lib/library/types";

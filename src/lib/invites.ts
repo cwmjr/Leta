@@ -19,7 +19,7 @@ export type InviteResult = { ok: true; existingUser: boolean; userId: string } |
 
 /**
  * Adds someone to an agency. New people get a Supabase invite email to set a password; people
- * who already have a LETA login (for example, from another agency) are added straight away.
+ * who already have an Elassan login (for example, from another agency) are added straight away.
  *
  * The caller must already have checked that the acting user may invite into this agency. The
  * membership row itself is written with the acting user's own client, so row-level security

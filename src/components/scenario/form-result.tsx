@@ -92,11 +92,13 @@ function FormResult({ form, scenario, task, rows, values }: { form: LessonForm; 
 }
 
 export function FormsResult({ task, scenario, rows, work, forms }: { task: TaskOf<"forms">; scenario: Scenario; rows: ScoreRow[]; work: Work; forms: Record<string, LessonForm> }) {
-  const filled = responseOf(work, task).forms;
+  const response = responseOf(work, task);
+  const filled = response.forms;
   // Rows for single cells go with their form. The rest say which forms were right, missing or not needed.
   const overall = rows.filter((r) => r.item.split(":").length < 3);
   return (
     <div className="space-y-4">
+      {filled.length === 0 && <p className="text-sm">{response.noFormsNeeded ? "Answered that no form is needed." : "No form filled in."}</p>}
       <ScoreRows task={task} rows={overall} work={work} />
       {filled.map((f) => {
         const form = forms[f.versionId];

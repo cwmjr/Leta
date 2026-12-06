@@ -128,7 +128,12 @@ async function Content({ params }: Pick<Props, "params">) {
     if (!currentRecipients.has(row.id)) return [];
     const attempts = submissions.filter((attempt) => attempt.user_id === row.id);
     const waiting = attempts.find((attempt) => attempt.status === "submitted" && attempt.results === "after_review" && !attempt.released_at);
-    const unfinishedTest = columns.some((scenario) => !attempts.some((attempt) => attempt.scenario_id === scenario.id && attempt.status === "submitted"));
+    // As the trainee's own list counts it: a scenario taken away before they started it doesn't count.
+    const unfinishedTest = columns.some((scenario) => {
+      const tries = attempts.filter((attempt) => attempt.scenario_id === scenario.id);
+      if (tries.length === 0) return !!scenario.current_version_id && !scenario.archived_at;
+      return !tries.some((attempt) => attempt.status === "submitted") || tries.some((attempt) => attempt.status === "in_progress");
+    });
     const unfinishedLesson = progress.filter((lesson) => lesson.user_id === row.id).length < lessons.length;
     const overdue = !a.archived_at && hasPassed(a.due_at) && (unfinishedLesson || unfinishedTest);
     return waiting || overdue ? [{ ...row, waiting, overdue }] : [];

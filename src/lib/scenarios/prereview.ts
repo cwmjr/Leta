@@ -35,13 +35,16 @@ export function passages(tasks: Task[], work: Work, names: Names): Passage[] {
       switch (task.type) {
         case "report":
           return task.sections.map((s) => written(`section:${s.id}`, `Report, ${s.title}`));
-        case "forms":
-          return responseOf(work, task).forms.flatMap((f) =>
+        case "forms": {
+          const r = responseOf(work, task);
+          if (r.forms.length === 0 && r.noFormsNeeded) return [{ taskId: task.id, target: "", label: "Forms", text: "No form is needed", quotable: false }];
+          return r.forms.flatMap((f) =>
             Object.entries(f.values).map(([cell, value]) => {
               const target = `form:${f.formId}:${cell}`;
               return { taskId: task.id, target, label: answerLabel(task, target, work, names) ?? cell, text: value === true ? "Ticked" : value === false ? "" : value, quotable: false };
             }),
           );
+        }
         case "procedure": {
           const steps = responseOf(work, task).steps.flatMap((id) => task.steps.find((s) => s.id === id)?.text ?? []);
           return [{ taskId: task.id, target: "", label: "Steps they would take, in order", text: steps.map((s, i) => `${i + 1}. ${s}`).join("\n"), quotable: false }];

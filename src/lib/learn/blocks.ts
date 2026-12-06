@@ -47,7 +47,7 @@ export const blockSchemas = {
       )
       .max(20),
   }),
-  /** The agency's own form filled in step by step from example facts. */
+  /** The agency's own form, filled in from example facts, with why each cell gets its answer. */
   form_walkthrough: z.object({
     id,
     type: z.literal("form_walkthrough"),
@@ -165,7 +165,7 @@ export const BLOCK_HINTS: Record<BlockType, string> = {
   fix_it: "A flawed report the trainee corrects",
   practice: "A short writing task with feedback",
   knowledge_check: "Questions scored right away",
-  form_walkthrough: "Your form, filled in step by step",
+  form_walkthrough: "Your form filled in, with why each answer goes there",
   form_practice: "The trainee fills in your form",
   procedure: "Steps and flowchart from your library",
   clip: "Part of a YouTube video",

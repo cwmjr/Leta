@@ -62,7 +62,7 @@ export async function inviteMember(
     ok: true,
     message:
       (result.existingUser
-        ? `${parsed.data.fullName} already has a Elassan login, so they've been added and can sign in now.`
+        ? `${parsed.data.fullName} already has an Elassan login, so they've been added and can sign in now.`
         : `Invitation sent to ${parsed.data.email}.`) + paired,
   };
 }

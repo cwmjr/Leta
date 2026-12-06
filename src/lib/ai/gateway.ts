@@ -10,7 +10,7 @@ export function isAiConfigured(): boolean {
 }
 
 /**
- * Gateway options for every LETA request. Spend is attributed to the user and tagged with the
+ * Gateway options for every Elassan request. Spend is attributed to the user and tagged with the
  * feature and agency for AI Gateway's reports; a null agency is work on the shared law library, and a
  * null user is a visitor on a public link, or the server checking content again after a source changed.
  * Prompts are only routed to providers that don't train on them. Set AI_ZERO_DATA_RETENTION=true

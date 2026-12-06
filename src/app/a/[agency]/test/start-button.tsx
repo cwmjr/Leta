@@ -29,9 +29,11 @@ export function StartButton({ title, rules, timed, again, start }: { title: stri
       </div>
     );
   }
+  // The name starts with the words on the button, so people who use voice control can say them.
+  const open = again ? "See rules and try again" : "See rules and start";
   return (
     <Dialog>
-      <DialogTrigger render={<Button type="button" size="sm" variant={again ? "outline" : "default"} aria-label={`See rules for ${title}`} />}>See rules and start</DialogTrigger>
+      <DialogTrigger render={<Button type="button" size="sm" variant={again ? "outline" : "default"} aria-label={`${open}: ${title}`} />}>{open}</DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

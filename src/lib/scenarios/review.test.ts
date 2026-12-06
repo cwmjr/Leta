@@ -165,6 +165,11 @@ describe("AI's comments", () => {
     expect(given[2]).toMatchObject({ label: "Storage form: Hold", text: "Ticked" });
   });
 
+  it("passes on an answer that no form is needed", () => {
+    expect(passages([forms], change("for1", { type: "forms", forms: [], noFormsNeeded: true }), names)).toEqual([{ taskId: "for1", target: "", label: "Forms", text: "No form is needed", quotable: false }]);
+    expect(passages([forms], change("for1", { type: "forms", forms: [] }), names)).toEqual([]);
+  });
+
   it("finds quotes in the trainee's own words and drops made-up ones", () => {
     const say = (passage: number, quote: string, text = "Look") => ({ passage, quote, category: "facts" as const, comment: text });
     const placed = placeComments(given, { comments: [say(1, 'saw the "tow truck" at'), say(1, "I saw a tow truck"), say(1, ""), say(2, "1HG"), say(99, "x"), say(1, "saw the “tow truck” at"), say(6, "He took it.", "  ")] });
