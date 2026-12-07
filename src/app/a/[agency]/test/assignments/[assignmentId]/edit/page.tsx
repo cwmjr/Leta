@@ -35,10 +35,11 @@ async function Content({ params }: Pick<Props, "params">) {
     listRecipients(agency.id, a.id),
     supabase.from("assignment_categories").select("category_id").eq("agency_id", agency.id).eq("assignment_id", a.id),
   ]);
-  const ids = (key: "module_id" | "lesson_id" | "scenario_id") => items.flatMap((i) => i[key] ?? []);
+  const ids = (key: "course_id" | "module_id" | "lesson_id" | "scenario_id") => items.flatMap((i) => i[key] ?? []);
   const scenarioIds = ids("scenario_id");
   const moduleIds = ids("module_id");
-  const options = await assignmentOptions(ctx, { scenarioIds, moduleIds });
+  const courseIds = ids("course_id");
+  const options = await assignmentOptions(ctx, { scenarioIds, moduleIds, courseIds });
   return (
     <>
       <p className="mb-2 text-sm">
@@ -60,6 +61,7 @@ async function Content({ params }: Pick<Props, "params">) {
           lessons_first: a.lessons_first,
           opens_at: a.opens_at,
           due_at: a.due_at,
+          courseIds,
           moduleIds,
           lessonIds: ids("lesson_id"),
           scenarioIds,

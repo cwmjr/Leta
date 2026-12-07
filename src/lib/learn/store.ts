@@ -4,13 +4,14 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { Agency, MemberRole } from "@/lib/types";
 import { requiredBlocks, type Block, type LessonKeys } from "./blocks";
-import type { AttemptResult, LearnModule, Lesson, LessonSource, LessonVersion, SavedAttempt } from "./types";
+import type { AttemptResult, Course, CourseItem, LearnModule, Lesson, LessonSource, LessonVersion, SavedAttempt } from "./types";
 
 // Reads for the Learn half. They run as the signed-in user: trainees only get what's published, and
 // staff get drafts too.
 
 const MODULE_COLUMNS = "id, agency_id, category_id, title, description, sort_order, status, ai_generated, published_at";
 const LESSON_COLUMNS = "id, agency_id, module_id, title, summary, brief, sort_order, current_version_id, archived_at";
+const COURSE_COLUMNS = "id, agency_id, title, description, archived_at, created_at";
 const VERSION_COLUMNS = "id, lesson_id, version_no, status, blocks, ai_generated, published_at, updated_at";
 const SOURCE_COLUMNS = "kind, ref, label, excerpt, law_section_id, case_id, document_id, form_id, procedure_id, body_hash";
 
@@ -34,6 +35,31 @@ export async function getModule(agencyId: string, id: string): Promise<LearnModu
   const { data } = await supabase.from("modules").select(MODULE_COLUMNS).eq("agency_id", agencyId).eq("id", id).maybeSingle();
   if (!data) notFound();
   return data as LearnModule;
+}
+
+export async function listCourses(agencyId: string): Promise<Course[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("courses").select(COURSE_COLUMNS).eq("agency_id", agencyId).limit(1000);
+  if (error) throw new Error(`Couldn't load courses: ${error.message}`);
+  return ((data ?? []) as Course[]).sort((a, b) => a.title.localeCompare(b.title));
+}
+
+export async function getCourse(agencyId: string, id: string): Promise<Course> {
+  if (!isUuid(id)) notFound();
+  const supabase = await createClient();
+  const { data } = await supabase.from("courses").select(COURSE_COLUMNS).eq("agency_id", agencyId).eq("id", id).maybeSingle();
+  if (!data) notFound();
+  return data as Course;
+}
+
+/** The modules and lessons in every course, or in one, in order. */
+export async function listCourseItems(agencyId: string, courseId?: string): Promise<CourseItem[]> {
+  const supabase = await createClient();
+  const rows = await fetchAll<CourseItem>((from, to) => {
+    const query = supabase.from("course_items").select("id, course_id, module_id, lesson_id, sort_order").eq("agency_id", agencyId);
+    return (courseId ? query.eq("course_id", courseId) : query).order("id").range(from, to);
+  });
+  return rows.sort((a, b) => a.sort_order - b.sort_order);
 }
 
 export async function listLessons(agencyId: string, moduleId?: string): Promise<Lesson[]> {

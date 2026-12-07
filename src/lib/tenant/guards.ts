@@ -3,6 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser, type SessionUser } from "@/lib/auth/dal";
+import { mayPublish } from "@/lib/learn/store";
 import { canBuildTraining } from "@/lib/types";
 import type { Agency, MemberRole, Membership } from "@/lib/types";
 
@@ -58,5 +59,12 @@ export async function requireMembership(
 export async function requireBuilder(slug: string): Promise<AgencyContext> {
   const ctx = await requireMembership(slug, ["admin", "fto"]);
   if (!canBuildTraining(ctx.agency, ctx.membership.role)) notFound();
+  return ctx;
+}
+
+/** Admins, and FTOs where the agency lets them publish. They build courses, which trainees get as soon as they're assigned. */
+export async function requirePublisher(slug: string): Promise<AgencyContext> {
+  const ctx = await requireBuilder(slug);
+  if (!mayPublish(ctx.agency, ctx.membership.role)) notFound();
   return ctx;
 }

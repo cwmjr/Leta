@@ -13,7 +13,7 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { lessonsIn } from "@/lib/scenarios/assignments";
 import { summarizeRules } from "@/lib/scenarios/rules";
 import { getAssignment, listAssignmentItems, listRecipients, listScenarios, listSubmissions, type SubmissionSummary } from "@/lib/scenarios/store";
-import { listLessons, listModules } from "@/lib/learn/store";
+import { listCourseItems, listCourses, listLessons, listModules } from "@/lib/learn/store";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -102,17 +102,20 @@ async function Content({ params }: Pick<Props, "params">) {
   if (!isStaffRole(membership.role)) redirect(`/a/${slug}/test`);
   const a = await getAssignment(agency.id, assignmentId);
   const supabase = await createClient();
-  const [items, recipients, scenarios, submissions, modules, allLessons] = await Promise.all([
+  const [items, recipients, scenarios, submissions, modules, allLessons, courseList, courseItems] = await Promise.all([
     listAssignmentItems(agency.id, a.id),
     listRecipients(agency.id, a.id),
     listScenarios(agency.id),
     listSubmissions(agency.id, { assignmentId: a.id }),
     listModules(agency.id),
     listLessons(agency.id),
+    listCourses(agency.id),
+    listCourseItems(agency.id),
   ]);
   const ids = [...new Set([...(recipients.get(a.id) ?? []), ...submissions.map((s) => s.user_id)])];
   const published = modules.filter((m) => m.status === "published").map((module) => ({ module, lessons: allLessons.filter((l) => l.module_id === module.id && l.current_version_id && !l.archived_at) }));
-  const lessons = lessonsIn(items, published, new Set());
+  const lessons = lessonsIn(items, published, new Set(), { courses: courseList, items: courseItems });
+  const courseNames = items.flatMap((i) => courseList.find((c) => c.id === i.course_id)?.title ?? []);
   const [{ data: people }, progress] = await Promise.all([
     ids.length ? supabase.from("profiles").select("id, full_name, email").in("id", ids) : { data: [] },
     ids.length && lessons.length
@@ -158,7 +161,7 @@ async function Content({ params }: Pick<Props, "params">) {
             ) : (
               <span>No due date</span>
             )}
-            <span>· {summarizeRules(a)}</span>
+            {items.some((i) => i.scenario_id) && <span>· {summarizeRules(a)}</span>}
           </span>
         }
         actions={
@@ -171,6 +174,7 @@ async function Content({ params }: Pick<Props, "params">) {
         }
       />
       <div className="space-y-8">
+        {courseNames.length > 0 && <p className="text-sm">{courseNames.length === 1 ? "Course" : "Courses"}: {courseNames.join(", ")}</p>}
         {a.instructions && <p className="max-w-3xl text-sm whitespace-pre-line">{a.instructions}</p>}
         {needsAttention.length > 0 && (
           <section aria-labelledby="assignment-attention" className="space-y-3">
