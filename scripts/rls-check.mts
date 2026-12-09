@@ -50,6 +50,19 @@ for (const [admin, agencyId] of [["alpha_admin", ALPHA], ["bravo_admin", BRAVO]]
   await client.from("memberships").delete().eq("agency_id", agencyId).eq("user_id", creds.users.platform_admin.id);
 }
 
+// The checks below expect the seed's pairings: Alpha's FTO has trainee 1, and trainee 2 has no FTO. Pairing trainee 2
+// while trying pages by hand would fail three of them, so Alpha's admin puts the seed's pairings back.
+{
+  const a = await as("alpha_admin");
+  const { alpha_fto: fto, alpha_trainee1: trainee1, alpha_trainee2: trainee2 } = creds.users;
+  const unpaired = await a.from("fto_trainees").delete().eq("agency_id", ALPHA).eq("trainee_user_id", trainee2.id);
+  const paired = await a
+    .from("fto_trainees")
+    .upsert({ agency_id: ALPHA, fto_user_id: fto.id, trainee_user_id: trainee1.id }, { onConflict: "agency_id,fto_user_id,trainee_user_id", ignoreDuplicates: true });
+  const failed = unpaired.error ?? paired.error;
+  if (failed) throw new Error(`putting back the seed's pairings: ${failed.message}`);
+}
+
 console.log("Tenant isolation");
 {
   const t = await as("alpha_trainee1");
