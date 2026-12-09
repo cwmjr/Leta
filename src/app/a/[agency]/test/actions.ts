@@ -123,6 +123,7 @@ const assignment = z
     lessons_first: z.boolean(),
     opens_at: when,
     due_at: when,
+    courseIds: z.array(z.uuid()).max(50),
     moduleIds: z.array(z.uuid()).max(100),
     lessonIds: z.array(z.uuid()).max(300),
     scenarioIds: z.array(z.uuid()).max(300),
@@ -130,7 +131,7 @@ const assignment = z
     categoryIds: z.array(z.uuid()).max(100),
     traineeIds: z.array(z.uuid()).min(1, "Choose who it's for.").max(1_000),
   })
-  .refine((a) => a.moduleIds.length + a.lessonIds.length + a.scenarioIds.length + a.categoryIds.length > 0, "Choose what to assign.")
+  .refine((a) => a.courseIds.length + a.moduleIds.length + a.lessonIds.length + a.scenarioIds.length + a.categoryIds.length > 0, "Choose what to assign.")
   .refine((a) => !a.opens_at || !a.due_at || new Date(a.due_at) > new Date(a.opens_at), "It has to be due after it opens.");
 export type AssignmentInput = z.input<typeof assignment>;
 
@@ -139,8 +140,8 @@ export async function saveAssignment(slug: string, id: string | null, input: Ass
   const parsed = assignment.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message };
   if (id !== null && !isUuid(id)) return RELOAD;
-  const { moduleIds, lessonIds, scenarioIds, categoryIds, traineeIds, ...details } = parsed.data;
-  const items = [...moduleIds.map((module_id) => ({ module_id })), ...lessonIds.map((lesson_id) => ({ lesson_id })), ...scenarioIds.map((scenario_id) => ({ scenario_id }))];
+  const { courseIds, moduleIds, lessonIds, scenarioIds, categoryIds, traineeIds, ...details } = parsed.data;
+  const items = [...courseIds.map((course_id) => ({ course_id })), ...moduleIds.map((module_id) => ({ module_id })), ...lessonIds.map((lesson_id) => ({ lesson_id })), ...scenarioIds.map((scenario_id) => ({ scenario_id }))];
   const supabase = await createClient();
   // Only people new to it hear about it.
   const { data: before } = id ? await supabase.from("assignment_recipients").select("user_id").eq("agency_id", agency.id).eq("assignment_id", id) : { data: [] };
@@ -154,7 +155,7 @@ export async function saveAssignment(slug: string, id: string | null, input: Ass
     p_recipient_ids: [...new Set(traineeIds)],
   });
   if (error) return { ok: false, message: error.code === "42501" && error.message.includes("row-level") ? "You can only assign work to your own trainees." : dbErrorMessage(error, "The assignment couldn't be saved.") };
-  await recordAudit({ agencyId: agency.id, actorId: user.id, action: id ? "assignment.changed" : "assignment.created", targetType: "assignment", targetId: data as string, details: { title: details.title, trainees: traineeIds.length, scenarios: scenarioIds.length } });
+  await recordAudit({ agencyId: agency.id, actorId: user.id, action: id ? "assignment.changed" : "assignment.created", targetType: "assignment", targetId: data as string, details: { title: details.title, trainees: traineeIds.length, courses: courseIds.length, scenarios: scenarioIds.length } });
   const added = [...new Set(traineeIds)].filter((t) => !(before ?? []).some((b) => b.user_id === t));
   after(async () => {
     try {

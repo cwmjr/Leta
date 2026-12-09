@@ -18,6 +18,7 @@ const BLANK: AssignmentInput = {
   lessons_first: false,
   opens_at: null,
   due_at: null,
+  courseIds: [],
   moduleIds: [],
   lessonIds: [],
   scenarioIds: [],
@@ -41,13 +42,15 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
   const [{ agency: slug }, query] = await Promise.all([params, searchParams]);
   const ctx = await requireMembership(slug, ["admin", "fto"]);
   const options = await assignmentOptions(ctx);
-  // Opened from a scenario, a module or a trainee: start with it chosen, if it can be assigned.
+  // Opened from a scenario, a course, a module or a trainee: start with it chosen, if it can be assigned.
   const scenario = options.categories.flatMap((c) => c.scenarios).find((s) => s.id === one(query.scenario));
+  const course = options.courses.find((c) => c.id === one(query.course));
   const learnModule = options.modules.find((m) => m.id === one(query.module));
   const trainee = options.trainees.find((t) => t.id === one(query.trainee));
   const initial: AssignmentInput = {
     ...BLANK,
-    title: scenario?.title ?? learnModule?.title ?? "",
+    title: scenario?.title ?? course?.title ?? learnModule?.title ?? "",
+    courseIds: course ? [course.id] : [],
     scenarioIds: scenario ? [scenario.id] : [],
     moduleIds: learnModule ? [learnModule.id] : [],
     traineeIds: trainee ? [trainee.id] : [],

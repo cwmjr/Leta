@@ -134,7 +134,7 @@ export async function listPolicyRules(agencyId: string): Promise<PolicyRuleInfo[
 // ---------------------------------------------------------------------------------------------
 // Assignments
 // ---------------------------------------------------------------------------------------------
-export type AssignmentItem = { id: string; assignment_id: string; module_id: string | null; lesson_id: string | null; scenario_id: string | null; sort_order: number };
+export type AssignmentItem = { id: string; assignment_id: string; module_id: string | null; lesson_id: string | null; scenario_id: string | null; course_id: string | null; sort_order: number };
 
 export async function listAssignments(agencyId: string, opts: { archived?: boolean } = {}): Promise<Assignment[]> {
   const supabase = await createClient();
@@ -155,7 +155,7 @@ export async function getAssignment(agencyId: string, id: string): Promise<Assig
 export async function listAssignmentItems(agencyId: string, assignmentId?: string): Promise<AssignmentItem[]> {
   const supabase = await createClient();
   const rows = await fetchAll<AssignmentItem>((from, to) => {
-    const query = supabase.from("assignment_items").select("id, assignment_id, module_id, lesson_id, scenario_id, sort_order").eq("agency_id", agencyId);
+    const query = supabase.from("assignment_items").select("id, assignment_id, module_id, lesson_id, scenario_id, course_id, sort_order").eq("agency_id", agencyId);
     return (assignmentId ? query.eq("assignment_id", assignmentId) : query).order("id").range(from, to);
   });
   return rows.sort((a, b) => a.sort_order - b.sort_order);

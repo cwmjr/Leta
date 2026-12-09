@@ -591,6 +591,53 @@ console.log("Test (phase 6)");
   check("test scenario can be deleted", gone.data?.length === 1, gone.error?.message);
 }
 
+console.log("Courses");
+{
+  const tag = `rls-${Date.now()}`;
+  const [a, f, t, b, p] = [await as("alpha_admin"), await as("alpha_fto"), await as("alpha_trainee1"), await as("bravo_admin"), await as("platform_admin")];
+  const sees = (who: SupabaseClient, table: string, column: string, id: string) => count(who.from(table).select(column).eq(column, id));
+  const trainee1 = creds.users.alpha_trainee1.id;
+  const mod = await a.from("modules").insert({ agency_id: ALPHA, title: `Course module ${tag}` }).select("id").single();
+  const theirs = await b.from("modules").insert({ agency_id: BRAVO, title: `Course module ${tag}` }).select("id").single();
+  const moduleId = (mod.data?.id as string | undefined) ?? "";
+  const course = (who: SupabaseClient, items: object[], title = `Course ${tag}`, agencyId = ALPHA) =>
+    who.rpc("save_course", { p_course_id: null, p_agency_id: agencyId, p_title: title, p_description: "", p_items: items });
+
+  const made = await course(a, [{ module_id: moduleId, sort_order: 0 }]);
+  const courseId = (made.data as string | null) ?? "";
+  check("agency admin can build a course", !made.error && (await sees(a, "course_items", "course_id", courseId)) === 1, made.error?.message);
+  // The seed leaves fto_can_publish off.
+  check("FTO can't, while FTOs can't publish", Boolean((await course(f, [], `FTO ${tag}`)).error) && Boolean((await f.from("course_items").insert({ agency_id: ALPHA, course_id: courseId, module_id: moduleId })).error));
+  check("trainee and another agency can't", Boolean((await course(t, [], `No ${tag}`)).error) && Boolean((await course(b, [], `No ${tag}`)).error));
+  check("a course can't hold another agency's module", Boolean((await course(a, [{ module_id: theirs.data?.id, sort_order: 0 }], `Theirs ${tag}`)).error));
+  check("trainee can read it", (await sees(t, "courses", "id", courseId)) === 1 && (await sees(t, "course_items", "course_id", courseId)) === 1);
+  check("another agency and the platform admin can't", (await sees(b, "courses", "id", courseId)) + (await sees(b, "course_items", "course_id", courseId)) + (await sees(p, "courses", "id", courseId)) === 0);
+  check("nobody can move it to another agency", Boolean((await a.from("courses").update({ agency_id: BRAVO }).eq("id", courseId)).error));
+  check("trainee can't change or delete it", (await t.from("courses").update({ title: "No" }).eq("id", courseId).select("id")).data?.length !== 1 && (await t.from("courses").delete().eq("id", courseId).select("id")).data?.length !== 1);
+
+  const assign = (items: object[]) =>
+    f.rpc("save_assignment", {
+      p_assignment_id: null,
+      p_agency_id: ALPHA,
+      p_details: { title: `Course assignment ${tag}`, instructions: "", forms_mode: "identify", library_open: false, tutor_allowed: false, time_limit_minutes: null, max_attempts: null, results: "after_review", lessons_first: false, opens_at: null, due_at: null },
+      p_items: items,
+      p_category_ids: [],
+      p_recipient_ids: [trainee1],
+    });
+  const given = await assign([{ course_id: courseId, sort_order: 0 }]);
+  const assignmentId = (given.data as string | null) ?? "";
+  check("FTO can assign a course to their trainee", !given.error && (await sees(t, "assignment_items", "assignment_id", assignmentId)) === 1, given.error?.message);
+  check("an assignment item is one thing", Boolean((await assign([{ course_id: courseId, module_id: moduleId, sort_order: 0 }])).error));
+  check("an assigned course can't be deleted", Boolean((await a.from("courses").delete().eq("id", courseId)).error));
+
+  // Clean up.
+  if (assignmentId) await a.from("assignments").delete().eq("id", assignmentId);
+  const gone = await a.from("courses").delete().eq("id", courseId).select("id");
+  check("it can be deleted once nothing has it", gone.data?.length === 1, gone.error?.message);
+  if (moduleId) await a.from("modules").delete().eq("id", moduleId);
+  if (theirs.data) await b.from("modules").delete().eq("id", theirs.data.id);
+}
+
 console.log("Review (phase 7)");
 {
   const [a, f, t, b, p] = [await as("alpha_admin"), await as("alpha_fto"), await as("alpha_trainee1"), await as("bravo_admin"), await as("platform_admin")];

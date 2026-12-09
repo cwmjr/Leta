@@ -16,6 +16,7 @@ import type { AssignmentInput } from "./actions";
 export type AssignmentOptions = {
   categories: { id: string; name: string; scenarios: { id: string; title: string; difficulty: ScenarioDifficulty; practice: boolean }[] }[];
   modules: { id: string; title: string; lessons: number }[];
+  courses: { id: string; title: string; lessons: number }[];
   trainees: { id: string; name: string; cohortId: string | null }[];
   cohorts: { id: string; name: string }[];
 };
@@ -107,6 +108,23 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
             </fieldset>
           );
         })}
+        {options.courses.length > 0 && (
+          <fieldset className="space-y-2 rounded-xl border p-4">
+            <legend className="px-1 text-sm font-medium">Courses</legend>
+            <ul className="space-y-1.5">
+              {options.courses.map((c) => (
+                <li key={c.id}>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" className="size-4 accent-primary" checked={a.courseIds.includes(c.id)} onChange={(e) => set({ courseIds: toggle(a.courseIds, c.id, e.target.checked) })} />
+                    <span>
+                      {c.title} <span className="text-muted-foreground">· {c.lessons === 1 ? "1 lesson" : `${c.lessons} lessons`}</span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )}
         {options.modules.length > 0 && (
           <fieldset className="space-y-2 rounded-xl border p-4">
             <legend className="px-1 text-sm font-medium">Modules to study</legend>
@@ -122,7 +140,7 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
                 </li>
               ))}
             </ul>
-            {a.moduleIds.length + a.lessonIds.length > 0 && a.scenarioIds.length + a.categoryIds.length > 0 && (
+            {a.courseIds.length + a.moduleIds.length + a.lessonIds.length > 0 && a.scenarioIds.length + a.categoryIds.length > 0 && (
               <label className="flex items-center gap-2 border-t pt-2 text-sm">
                 <input type="checkbox" className="size-4 accent-primary" checked={a.lessons_first} onChange={(e) => set({ lessons_first: e.target.checked })} />
                 They have to finish these before the scenarios open

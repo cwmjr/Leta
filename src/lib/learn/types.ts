@@ -34,6 +34,19 @@ export type Lesson = {
   archived_at: string | null;
 };
 
+/** Modules and single lessons bundled under one name, assigned in one go. */
+export type Course = {
+  id: string;
+  agency_id: string;
+  title: string;
+  description: string;
+  archived_at: string | null;
+  created_at: string;
+};
+
+/** A whole module or a single lesson in a course. */
+export type CourseItem = { id: string; course_id: string; module_id: string | null; lesson_id: string | null; sort_order: number };
+
 export type LessonVersion = {
   id: string;
   lesson_id: string;
