@@ -20,7 +20,7 @@ export async function setupSteps(agencyId: string): Promise<SetupStep[]> {
   return [
     { title: "Upload Your Policy and Report Manual", note: "AI bases everything it writes on these.", path: "/admin/library/documents", done: documents },
     { title: "Choose Statutes and Cases", note: "Lessons, scenarios and the tutor use only these.", path: "/admin/library/training-set", done: law },
-    { title: "Publish a Module", note: "Plan one with AI or copy a demo module.", path: "/studio", done: modules },
+    { title: "Publish a Module", note: "Add the ready-made Report Writing Basics, or plan one with AI.", path: "/studio", done: modules },
     { title: "Publish a Scenario", note: "A call for trainees to work through, with its answers.", path: "/studio/scenarios", done: scenarios },
     { title: "Invite Trainees and FTOs", note: "They get an email to set a password.", path: "/admin/people", done: people },
     { title: "Assign FTOs to Trainees", note: "FTOs review and assign work for their trainees.", path: "/admin/people?show=unpaired", done: pairs },

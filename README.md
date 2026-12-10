@@ -178,6 +178,11 @@ render worker can crash.
 - **Answers** are in `lesson_keys`, which trainees can't read. The server checks each exercise and shows
   the answers only with the result. A lesson is finished once every exercise has been passed: knowledge
   checks need every answer right, with any number of tries, and the others count when they're handed in.
+- **Starter modules** (`src/lib/learn/starter.ts`). **Report Writing Basics** is five short lessons that hold in any
+  state: who reads a report, facts not conclusions, clear and in order, complete without padding, and a narrative to
+  write. It cites no law and no agency's policy, so nothing has to come out first. **Add it** in the Studio puts it in
+  as drafts, each with a note asking for a read against the agency's own rules; **Publish the module** then checks
+  each lesson against the agency's documents. Its tests hold it to the same rules as any lesson before publishing.
 - **What comes next.** A lesson opened from an assignment goes on to that assignment's next unfinished lesson, in the
   order its card shows them, even into another module of a course, and its back link returns to the assignment
   (`?a=` on the lesson's address, `src/lib/scenarios/lesson-order.ts`). Opened anywhere else, it follows its module.

@@ -10,6 +10,7 @@ import { publishGate, type PublishState } from "@/lib/compliance/gate";
 import { BLOCK_LABELS, lessonContentSchema, lessonProblems, tidyContent, type Block, type BlockKey, type LessonContent } from "@/lib/learn/blocks";
 import { libraryProblems } from "@/lib/learn/check";
 import { adaptLesson, type DemoLesson, type DemoModule } from "@/lib/learn/copy";
+import { STARTER_NOTES, starterModule } from "@/lib/learn/starter";
 import { MAX_INSTRUCTION_CHARS, MAX_INTENT_CHARS } from "@/lib/learn/generate";
 import { AttemptError, submitAttempt } from "@/lib/learn/grading";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
@@ -564,6 +565,48 @@ export async function copyDemoModule(slug: string, demoModuleId: string): Promis
     return { ok: false, message: "The module couldn't be copied. Try again." };
   }
   await recordAudit({ agencyId: agency.id, actorId: user.id, action: "module.copied_from_demo", targetType: "module", targetId: created.id, details: { title, demo_module_id: demoModuleId } });
+  refresh(slug);
+  redirect(`/a/${slug}/studio/modules/${created.id}`);
+}
+
+/**
+ * Adds one of Elassan's starter modules to the agency's studio, as drafts to read and publish. Starter lessons cite no
+ * law and no policy, so unlike a demo module nothing has to come out first; each carries a note asking for a read
+ * against the agency's own rules.
+ */
+export async function addStarterModule(slug: string, key: string): Promise<ActionState> {
+  const { agency, user } = await requireBuilder(slug);
+  const starter = starterModule(key);
+  if (!starter) return { ok: false, message: "Reload the page and try again." };
+  const supabase = await createClient();
+  const { title, position } = await freeTitle(agency.id, starter.title);
+  const { data: created, error: moduleError } = await supabase
+    .from("modules")
+    .insert({ agency_id: agency.id, title, description: starter.description, sort_order: position, ai_generated: false, created_by: user.id })
+    .select("id")
+    .single();
+  if (moduleError || !created) return { ok: false, message: dbErrorMessage(moduleError, "Couldn't add the module.") };
+
+  const { data: lessons, error: lessonError } = await supabase
+    .from("lessons")
+    .insert(starter.lessons.map((l, i) => ({ agency_id: agency.id, module_id: created.id, title: l.title, summary: l.summary, brief: l.brief, sort_order: i, created_by: user.id })))
+    .select("id, sort_order");
+  const problems = lessonError
+    ? [lessonError.message]
+    : (
+        await mapLimit(lessons ?? [], 4, async (row) => {
+          const { data: versionId, error: draftError } = await supabase.rpc("create_lesson_draft", { p_lesson_id: row.id });
+          if (draftError) return draftError.message;
+          const saved = await storeDraft(slug, versionId as string, tidyContent(starter.lessons[row.sort_order].content), { notes: STARTER_NOTES });
+          return saved.ok ? null : (saved.message ?? "not saved");
+        })
+      ).filter((m) => m !== null);
+  if (problems.length) {
+    console.error("Adding a starter module failed", problems);
+    await supabase.from("modules").delete().eq("id", created.id).eq("agency_id", agency.id);
+    return { ok: false, message: "The module couldn't be added. Try again." };
+  }
+  await recordAudit({ agencyId: agency.id, actorId: user.id, action: "module.added_starter", targetType: "module", targetId: created.id, details: { title, starter: starter.key } });
   refresh(slug);
   redirect(`/a/${slug}/studio/modules/${created.id}`);
 }

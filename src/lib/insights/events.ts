@@ -17,6 +17,7 @@ const ACTIONS: Record<string, string> = {
   "module.archived": "Archived a module",
   "module.deleted": "Deleted a module",
   "module.copied_from_demo": "Copied a demo module",
+  "module.added_starter": "Added a starter module",
   "lesson.published": "Published a lesson",
   "lesson.deleted": "Deleted a lesson",
   "scenario.published": "Published a scenario",
