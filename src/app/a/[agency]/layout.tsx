@@ -63,8 +63,11 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
         ...(membership.role === "admin" ? [{ href: `${base}/admin`, label: "Manage" }] : []),
       ]
     : [
-        { href: base, label: "Home", exact: true },
-        { href: `${base}/test`, label: "My Training", also: [`${base}/learn`] },
+        // Their assignments are on Home, and a scenario they're working on belongs there too.
+        { href: base, label: "Home", exact: true, also: [`${base}/test`] },
+        { href: `${base}/learn`, label: "Lessons" },
+        { href: `${base}/practice`, label: "Practice" },
+        { href: `${base}/results`, label: "Results" },
         law,
       ];
 

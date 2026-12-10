@@ -42,7 +42,7 @@ describe("emails", () => {
     expect(e.subject).toBe("New work: Week 3");
     expect(e.text).toContain("Hi Pat,");
     expect(e.text).toContain(`You have new work in Alpha Police Department: "Week 3". It's due Friday, December 11 at 5:00 PM MST.`);
-    expect(e.text).toContain("Open it in Elassan: https://leta.example/a/alpha/test");
+    expect(e.text).toContain("Open it in Elassan: https://leta.example/a/alpha\n");
     expect(e.text).toContain("Choose which emails you get: https://leta.example/account/notifications");
   });
 

@@ -5,7 +5,6 @@ import { BookOpenCheckIcon, CheckCircle2Icon, LockIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ProgressBar } from "@/components/lesson/progress-bar";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
-import { TrainingNav } from "@/components/lesson/training-nav";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { byCategory, listCategoryNames, memberModules, type ModuleOverview } from "@/lib/learn/store";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -73,7 +72,6 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
           )
         }
       />
-      {membership.role === "trainee" && <TrainingNav slug={slug} current="lessons" />}
       {modules.length === 0 ? (
         <EmptyState icon={BookOpenCheckIcon} title="No Modules Published Yet">
           {builds ? (

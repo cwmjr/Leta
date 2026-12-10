@@ -52,7 +52,7 @@ export function newWorkEmail(o: { to: string; agency: Agency; title: string; ope
     `New work: ${o.title}`,
     o.to,
     [`You have new work in ${o.agency.name}: "${o.title}".${timing ? ` ${timing}` : ""}`],
-    { label: "Open it in Elassan", url: `${o.site}/a/${o.agency.slug}/test` },
+    { label: "Open it in Elassan", url: `${o.site}/a/${o.agency.slug}` },
     `You get this because you're a trainee at ${o.agency.name}.`,
     `${o.site}/account/notifications`,
   );

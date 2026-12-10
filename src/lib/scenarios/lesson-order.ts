@@ -25,8 +25,8 @@ export function nextInAssignment(order: AssignedLesson[], lessonId: string, comp
   return [...order.slice(at + 1), ...order.slice(0, at)].find((l) => !completed.has(l.id)) ?? null;
 }
 
-/** Where a trainee finds an assignment, under the agency's address. */
-export const assignmentPath = (assignmentId: string) => `/test#a-${assignmentId}`;
+/** Where a trainee finds an assignment, under the agency's address: its card on their home page. */
+export const assignmentPath = (assignmentId: string) => `#a-${assignmentId}`;
 
 /** A lesson, under the agency's address. Opened from an assignment, its Next and Back follow the assignment. */
 export const lessonPath = (lessonId: string, assignmentId?: string | null) => `/learn/lessons/${lessonId}${assignmentId ? `?a=${assignmentId}` : ""}`;

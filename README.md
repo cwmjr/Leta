@@ -276,9 +276,11 @@ means nothing conflicts with what's uploaded.
 
 ## Dashboards
 
-- **Where.** Home shows each person what to do next and how things stand. **Trainees** has the list, **Results**,
-  **Mastery** (people by objective) and, for admins, **Review times**. **Admin** has **AI use** and
-  **Activity**. **Platform admin → Agencies** shows people, files and AI spending, and nothing about training.
+- **Where.** Home shows each person what to do next and how things stand. A trainee's Home is their to-do list too:
+  the one thing to do next, then every assignment with its lessons and scenarios; their own figures are under
+  **Results**. For staff, **Trainees** has the list, **Progress**, **Mastery** (people by objective) and, for admins,
+  **Review times**. **Manage** has **AI use** and **Activity**. **Platform admin → Agencies** shows people, files and
+  AI spending, and nothing about training.
 - **What counts.** Assigned tests that are handed in, once their results are out. If someone did a scenario more than
   once, the last time counts. An objective is judged by the tasks of its kind, or by the whole test when there are
   none. Practice never counts. Trainees see the same figures for themselves as staff do.
@@ -307,7 +309,8 @@ An agency's admin can let one platform admin look into their agency for up to se
 
 ## Finding your way around
 
-- **Tabs by role.** Trainees see Home, Learn, Test and Law. Staff see their own work first: Home, Review, Trainees,
+- **Tabs by role.** Trainees see Home (their assignments), Lessons, Practice, Results and Law, in one row with nothing
+  under it; old links to `/test` take them to the right one of these. Staff see their own work first: Home, Review, Trainees,
   Assignments and Studio (for whoever may build training), then Learn and Law. Admins also get Manage, which leads to
   the Library, People, Settings, AI use and Activity. On narrow screens the tabs become a menu named after the page
   you're on (`src/components/shell/main-nav.tsx`).
