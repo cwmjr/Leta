@@ -167,7 +167,9 @@ render worker can crash.
   Statutes, cases, forms and procedures are shown from the library as they are now, not copied in.
 - **Studio** (admins and FTOs). Lessons have versions like forms do: draft, published, retired. Trainees
   keep the published version until a new one replaces it, and what they've finished stays finished.
-  Publishing needs an admin, or an FTO when `fto_can_publish` is on.
+  Publishing needs an admin, or an FTO when `fto_can_publish` is on. **Publish the module** on a module's page
+  publishes its drafts one after another, then the module: each the way its own page would, checked first if it
+  hasn't been, and one with a serious finding stays a draft, with the reason shown on its row.
 - **AI writer.** "Plan a module" drafts the lessons and a plan for each from the agency's training set,
   documents, forms and procedures; then AI writes lessons from those plans, or rewrites one block. It's
   given the passages it may use, and `src/lib/learn/generate.ts` checks what comes back: citations of

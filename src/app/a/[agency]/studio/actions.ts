@@ -14,7 +14,7 @@ import { MAX_INSTRUCTION_CHARS, MAX_INTENT_CHARS } from "@/lib/learn/generate";
 import { AttemptError, submitAttempt } from "@/lib/learn/grading";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
 import { lessonSources } from "@/lib/learn/sources";
-import { getLesson, getModule, getStaffKeys, getVersion, isUuid, lessonObjectives, listLessons, listSources, mayPublish } from "@/lib/learn/store";
+import { getLesson, getModule, getStaffKeys, getVersion, isUuid, lessonObjectives, listDrafts, listLessons, listSources, mayPublish } from "@/lib/learn/store";
 import type { LessonForm, ModuleStatus } from "@/lib/learn/types";
 import { LessonWriterError, planModule, rewriteBlock, writeLesson, type LessonPlan } from "@/lib/learn/write";
 import { mapLimit } from "@/lib/map-limit";
@@ -334,6 +334,19 @@ export async function publishLesson(slug: string, versionId: string, note = ""):
   await recordAudit({ agencyId: agency.id, actorId: user.id, action: "lesson.published", targetType: "lesson", targetId: version.lesson_id, details: { title: row?.title, version: version.version_no, ...(gate.note && { note: gate.note }) } });
   refresh(slug);
   return { ok: true, message: row && row.module.status !== "published" ? `Published. Trainees will see it once the module "${row.module.title}" is published too.` : "Published. Trainees can see it now." };
+}
+
+/**
+ * Publishes a lesson's draft by the lesson, for publishing a module's lessons together. The same checks apply as on
+ * the lesson's own page: it can come back needing a compliance check first, or a person's decision about a serious
+ * finding, which only the lesson's page can take.
+ */
+export async function publishLessonDraft(slug: string, lessonId: string): Promise<PublishState> {
+  const { agency } = await requireBuilder(slug);
+  if (!isUuid(lessonId)) return { ok: false, message: "Reload the page and try again." };
+  const draft = (await listDrafts(agency.id, [lessonId])).get(lessonId);
+  if (!draft) return { ok: false, message: "It has no draft to publish. Reload the page." };
+  return publishLesson(slug, draft.id);
 }
 
 // ---------------------------------------------------------------------------------------------
