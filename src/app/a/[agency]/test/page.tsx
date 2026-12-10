@@ -14,6 +14,7 @@ import { byCategory, listCategoryNames } from "@/lib/learn/store";
 import { percentText, SKILLS, SKILL_LABELS } from "@/lib/insights/mastery";
 import { getTrainingReport } from "@/lib/insights/store";
 import { myWork, type AssignedLesson, type AssignedScenario, type AssignedWork } from "@/lib/scenarios/assignments";
+import { lessonPath, looseLessons } from "@/lib/scenarios/lesson-order";
 import { describeRules, summarizeRules } from "@/lib/scenarios/rules";
 import { listAssignmentItems, listAssignments, listRecipients, listSubmissions } from "@/lib/scenarios/store";
 import { DIFFICULTY_LABELS, type Assignment } from "@/lib/scenarios/types";
@@ -86,13 +87,13 @@ function ScenarioLine({ slug, item, assignment, blocked }: { slug: string; item:
   );
 }
 
-function LessonLines({ slug, lessons }: { slug: string; lessons: AssignedLesson[] }) {
+function LessonLines({ slug, lessons, assignmentId }: { slug: string; lessons: AssignedLesson[]; assignmentId: string }) {
   return (
     <ul className="divide-y">
       {lessons.map((l) => (
         <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
           {l.done ? <CheckCircle2Icon className="size-4 shrink-0 text-emerald-600" aria-label="Finished" /> : <CircleIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Not finished" />}
-          <Link href={`/a/${slug}/learn/lessons/${l.id}`} className="hover:underline">
+          <Link href={`/a/${slug}${lessonPath(l.id, assignmentId)}`} className="hover:underline">
             {l.title}
           </Link>
         </li>
@@ -111,7 +112,7 @@ function AssignmentCard({ slug, work }: { slug: string; work: AssignedWork }) {
   const { assignment: a, lessons, courses, scenarios } = work;
   const left = lessons.filter((l) => !l.done).length;
   // Lessons that came on their own or with a module; a course's lessons show under the course.
-  const loose = lessons.filter((l) => !courses.some((c) => c.lessons.some((x) => x.id === l.id)));
+  const loose = looseLessons(work);
   const early = a.opens_at !== null && !hasPassed(a.opens_at);
   const finished = assignmentDone(work);
   const awaitingReview = finished && scenarios.some((s) => s.attempts[0]?.results === "after_review" && !s.attempts[0]?.released_at);
@@ -154,12 +155,12 @@ function AssignmentCard({ slug, work }: { slug: string; work: AssignedWork }) {
               Course · {c.lessons.filter((l) => l.done).length} of {c.lessons.length} {c.lessons.length === 1 ? "lesson" : "lessons"} finished
             </p>
           </div>
-          <LessonLines slug={slug} lessons={c.lessons} />
+          <LessonLines slug={slug} lessons={c.lessons} assignmentId={a.id} />
         </section>
       ))}
       {loose.length > 0 && (
         <div className="border-t">
-          <LessonLines slug={slug} lessons={loose} />
+          <LessonLines slug={slug} lessons={loose} assignmentId={a.id} />
         </div>
       )}
       {scenarios.length > 0 && (
