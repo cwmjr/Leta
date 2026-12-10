@@ -56,11 +56,11 @@ async function AgencyHeader({ params }: { params: Promise<{ agency: string }> })
         { href: `${base}/review`, label: "Review" },
         { href: `${base}/trainees`, label: "Trainees" },
         { href: `${base}/test`, label: "Assignments" },
-        // Admins reach the Studio from Manage; FTOs who may build training get a tab of their own.
-        ...(membership.role === "fto" && canBuildTraining(agency, membership.role) ? [{ href: `${base}/studio`, label: "Studio" }] : []),
+        // Admins, and FTOs the agency lets build training.
+        ...(canBuildTraining(agency, membership.role) ? [{ href: `${base}/studio`, label: "Studio" }] : []),
         { href: `${base}/learn`, label: "Learn" },
         law,
-        ...(membership.role === "admin" ? [{ href: `${base}/admin`, label: "Manage", also: [`${base}/studio`] }] : []),
+        ...(membership.role === "admin" ? [{ href: `${base}/admin`, label: "Manage" }] : []),
       ]
     : [
         { href: base, label: "Home", exact: true },

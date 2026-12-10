@@ -308,14 +308,21 @@ An agency's admin can let one platform admin look into their agency for up to se
 ## Finding your way around
 
 - **Tabs by role.** Trainees see Home, Learn, Test and Law. Staff see their own work first: Home, Review, Trainees,
-  Assignments and Studio, then Learn and Law. Admins also get Library and Admin. On narrow screens the tabs become a
-  menu named after the page you're on (`src/components/shell/main-nav.tsx`).
+  Assignments and Studio (for whoever may build training), then Learn and Law. Admins also get Manage, which leads to
+  the Library, People, Settings, AI use and Activity. On narrow screens the tabs become a menu named after the page
+  you're on (`src/components/shell/main-nav.tsx`).
 - **Studio for FTOs** only when the agency turns on *FTOs build lessons and scenarios* in Settings, and publishing as
   well only with *and publish them*. Otherwise FTOs review and assign what admins publish. `requireBuilder` in
   `src/lib/tenant/guards.ts` checks it on every Studio page and action.
-- **The Library** is in three groups down the side: policy and forms, law, and how training is organized. Statutes,
-  codes and cases are one section with three views. What AI suggests from the agency's documents waits on the page
-  it belongs to; the overview starts it.
+- **The Library** is in three groups down the side, by how much a new agency needs them (`src/lib/library/sections.ts`):
+  **Start here** (documents, and statutes and cases), **Add when you need them** (forms, procedures, report types,
+  footage) and **AI can suggest these** (categories and events, objectives, policy rules). The overview lists every
+  section with what's in it, and marks the first two as needed while they're empty. Statutes, codes and cases are one
+  section with three views.
+- **AI suggestions.** The overview has AI read the documents; what it suggests waits under **AI suggestions**, all
+  in one place, and on the page each belongs to. **Accept all** adds them in the order the library needs them
+  (categories and events before what names them) and leaves any whose quote wasn't found in its document for a
+  person to check.
 - **People** is one table: role, FTO and cohort for everyone, changed in place or for many trainees at once. A new
   trainee can be paired with an FTO in the invitation.
 - **Inviting** (`src/lib/invites.ts`). One person, or a list pasted from a spreadsheet: a name, email and badge or

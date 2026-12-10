@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
 import { aiErrorMessage } from "@/lib/ai/gateway";
+import { PROPOSAL_ORDER, type ProposalKind } from "@/lib/library/proposals";
 import { ProposalInputError, runLibraryProposals } from "@/lib/library/propose";
 import { flowchartFromSteps } from "@/lib/procedures/flowchart";
 import type { ProcedureStep } from "@/lib/library/types";
@@ -264,6 +265,42 @@ export async function dismissProposal(slug: string, id: string): Promise<ActionS
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't dismiss the proposal.") };
   revalidatePath(libraryPath(slug), "layout");
   return { ok: true, message: "Dismissed." };
+}
+
+/**
+ * Accepts every waiting suggestion whose quote was found in its document, in the order the library needs them:
+ * categories and events before the objectives, procedures and rules that name them. One whose quote wasn't found is
+ * left for a person to check, and one that can't be added (a duplicate, say) stays waiting; the first reason is said.
+ */
+export async function acceptAllPending(slug: string): Promise<ActionState> {
+  const { agency } = await requireMembership(slug, ["admin"]);
+  const supabase = await createClient();
+  const { data } = await supabase.from("ai_proposals").select("id, kind, quote_verified").eq("agency_id", agency.id).eq("status", "pending").order("created_at").limit(500);
+  const rows = (data ?? []) as { id: string; kind: ProposalKind; quote_verified: boolean }[];
+  const ready = rows.filter((r) => r.quote_verified).sort((a, b) => PROPOSAL_ORDER.indexOf(a.kind) - PROPOSAL_ORDER.indexOf(b.kind));
+  const unchecked = rows.length - ready.length;
+  if (!ready.length) return { ok: false, message: unchecked ? "Each waiting suggestion has a quote that wasn't found in its document. Check them one by one." : "Nothing is waiting." };
+
+  let added = 0;
+  const failed: string[] = [];
+  // One at a time, in order, since later ones need what earlier ones add.
+  for (const r of ready) {
+    const result = await acceptProposal(slug, r.id);
+    if (result.ok) added++;
+    else if (result.message) failed.push(result.message);
+  }
+  revalidatePath(libraryPath(slug), "layout");
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return {
+    ok: failed.length === 0,
+    message: [
+      `Added ${plural(added, "suggestion", "suggestions")} to your library.`,
+      failed.length ? `${plural(failed.length, "couldn't be added and is", "couldn't be added and are")} still waiting. ${failed.length === 1 ? "Why" : "The first one's reason"}: ${failed[0]}` : "",
+      unchecked ? `${plural(unchecked, "has a quote", "have quotes")} that wasn't found in the document: check ${unchecked === 1 ? "it" : "them"} before accepting.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
 }
 
 export async function dismissAllPending(slug: string): Promise<ActionState> {

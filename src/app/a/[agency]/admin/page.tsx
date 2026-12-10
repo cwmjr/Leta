@@ -17,8 +17,7 @@ async function AdminIndexContent({ params }: Pick<PageProps<"/a/[agency]/admin">
   await requireMembership(agency, ["admin"]);
   const base = `/a/${agency}`;
   const destinations = [
-    { href: `${base}/studio`, label: "Studio", description: "Build lessons and scenarios, and check them against law and policy." },
-    { href: `${base}/admin/library`, label: "Library", description: "Documents, forms and law used for training." },
+    { href: `${base}/admin/library`, label: "Library", description: "Your policy, forms and law, which everything AI writes is based on." },
     { href: `${base}/admin/people`, label: "People", description: "Invite people, assign FTOs and manage cohorts." },
     { href: `${base}/admin/settings`, label: "Agency Settings", description: "Profile, permissions and support access." },
     { href: `${base}/admin/ai`, label: "AI Use", description: "Usage and the monthly budget." },

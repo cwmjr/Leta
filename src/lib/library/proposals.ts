@@ -34,6 +34,12 @@ export const PROPOSAL_KIND_LABELS: Record<ProposalKind, string> = {
   field_guidance: "Form field guidance",
 };
 
+/**
+ * The order suggestions are accepted in: objectives and procedures name a category, and policy rules name categories,
+ * events and procedures, so those have to be in the library first.
+ */
+export const PROPOSAL_ORDER: ProposalKind[] = ["category", "event_tag", "objective", "procedure", "policy_rule", "field_guidance"];
+
 const OBJECTIVE_KINDS = ["report_writing", "form", "procedure", "statute", "case_law", "policy"] as const satisfies readonly ObjectiveKind[];
 
 const source = z
