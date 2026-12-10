@@ -783,6 +783,18 @@ console.log("Email notices");
   await t.from("notice_settings").update({ new_work: true, updated_at: new Date().toISOString() }).eq("user_id", trainee1);
 }
 
+console.log("Demo requests");
+{
+  const [p, a, t] = [await as("platform_admin"), await as("alpha_admin"), await as("alpha_trainee1")];
+  const anon = createClient(url, key, { auth: { persistSession: false } });
+  const visitor = { name: "RLS Check", email: "rls-check@leta.test", agency: "RLS Check PD", network_hash: "rls-check-network" };
+  check("visitors and signed-in people can't write a request themselves", (await Promise.all([anon, a, p].map((who) => who.from("demo_requests").insert(visitor)))).every((r) => Boolean(r.error)));
+  check("nobody but platform admins reads them", (await Promise.all([anon, a, t].map((who) => who.from("demo_requests").select("id")))).every((r) => Boolean(r.error) || (r.data ?? []).length === 0));
+  check("platform admins read them", !(await p.from("demo_requests").select("id").limit(1)).error);
+  const changed = await p.from("demo_requests").update({ email: "changed@leta.test" }).eq("network_hash", "rls-check-network");
+  check("platform admins can't change what was asked, only how it's going", Boolean(changed.error));
+}
+
 console.log("Signed out");
 {
   const anon = createClient(url, key, { auth: { persistSession: false } });

@@ -26,6 +26,7 @@ export default function PlatformLayout({ children }: LayoutProps<"/platform">) {
                 { href: "/platform", label: "Agencies", exact: true },
                 { href: "/platform/law", label: "Shared law", also: ["/platform/cases"] },
                 { href: "/platform/share", label: "Public links" },
+                { href: "/platform/requests", label: "Demo requests" },
               ]}
             />
           </Suspense>

@@ -1,5 +1,7 @@
 // What each notice email says. Pure, so it can be unit-tested; sending is in send.ts.
 
+import { DEMO_SOURCE_LABELS, OFFICER_RANGES, type DemoRequest } from "@/lib/demo-request-types";
+
 export type Email = { subject: string; text: string; html: string };
 export type Agency = { name: string; slug: string; state: string | null };
 
@@ -94,6 +96,21 @@ export function addedEmail(o: { to: string; agency: Agency; role: keyof typeof A
     { label: `Open ${o.agency.name}`, url: `${o.site}/a/${o.agency.slug}` },
     `You get this because an admin of ${o.agency.name} added you.`,
     `${o.site}/account/notifications`,
+  );
+}
+
+/** Someone asked for a demo from the homepage or a public demo link. For platform admins. */
+export function demoRequestEmail(o: { to: string; request: Pick<DemoRequest, "name" | "email" | "phone" | "agency" | "title" | "state" | "officers" | "message" | "source" | "source_title">; site: string }): Email {
+  const r = o.request;
+  const where = r.source === "share" && r.source_title ? `${DEMO_SOURCE_LABELS.share}: ${r.source_title}` : DEMO_SOURCE_LABELS[r.source];
+  return email(
+    `Demo request: ${r.agency}`,
+    o.to,
+    [`${r.name}${r.title ? `, ${r.title},` : ""} asked for a demo for ${r.agency}${r.state ? ` (${r.state})` : ""}. Reply to them at ${r.email}.`, ...(r.message ? [`They wrote: "${r.message}"`] : [])],
+    { label: "See every request", url: `${o.site}/platform/requests` },
+    "You get this because you're a platform admin of Elassan.",
+    `${o.site}/account/notifications`,
+    [`Email: ${r.email}`, ...(r.phone ? [`Phone: ${r.phone}`] : []), ...(r.officers ? [`Sworn officers: ${OFFICER_RANGES[r.officers]}`] : []), `From: ${where}`],
   );
 }
 

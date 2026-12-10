@@ -359,6 +359,7 @@ one passage needs its words selected first; a comment on the whole section or ta
 - **Public links.** On a published module or lesson there, platform admins get **Share publicly**. Anyone with
   the link opens it at `/share/…` without signing in; search engines are told not to list it. Links can end on
   a date and be turned off for good. **Platform admin → Public links** lists them all with their numbers.
+- **Asking for a demo.** The links' pages have a **Request a demo** button. See [Requests for a demo](#requests-for-a-demo).
 - **Only the demo agency.** A database trigger refuses a link for any other agency, for the server's secret key
   too, and a link stops if its agency stops being the demo agency.
 - **What visitors can reach.** The `anon` role can't read any table and can call one function,
@@ -372,6 +373,20 @@ one passage needs its words selected first; a comment on the whole section or ta
 - **Copying.** Admins and FTOs of any agency can copy a published demo module into their studio as drafts.
   References to the demo agency's documents, forms and procedures are taken out, and each lesson lists what to
   put in their place.
+
+## Requests for a demo
+
+- **Where.** The homepage and every public demo link have **Request a demo**, and a panel after each demo lesson asks
+  again. Both open `/request-demo`, a public form: name, work email, agency and state, and optionally phone, title,
+  how many sworn officers and what they'd like to see.
+- **What happens.** The server keeps each request in `demo_requests` and emails every platform admin, with where it
+  came from: the homepage, or which demo link. **Platform admin → Demo requests** lists them, newest first, with how
+  each is going (new, contacted, closed); the Agencies page says when new ones are waiting.
+- **Bots.** A field people never see catches simple bots, Vercel BotID checks the rest, and one network can send five
+  a day. A request BotID takes for a bot is kept but nobody is emailed; it's listed apart, in case it's real. Links to
+  the form are full page loads, so BotID's script is ready there (`src/instrumentation-client.ts`).
+- **Who sees them.** Only platform admins read requests, and they change only how each is going
+  (`20261213000100_demo_requests.sql`). Visitors and agency members can't read or write them.
 
 ## Cache Components
 
