@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
+import { buttonVariants } from "@/components/ui/button";
 import { RequestDemoLink } from "@/components/share/request-demo";
 
 export const metadata: Metadata = {
@@ -17,7 +19,16 @@ export default function ShareLayout({ children }: LayoutProps<"/share">) {
           <Logo />
           <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">DEMO</span>
           <div className="flex-1" />
-          <RequestDemoLink />
+          {/* It reads which link this is from the address, which isn't known until the page is asked for. */}
+          <Suspense
+            fallback={
+              <a href="/request-demo?from=share" className={buttonVariants({ size: "sm" })}>
+                Request a demo
+              </a>
+            }
+          >
+            <RequestDemoLink />
+          </Suspense>
         </div>
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">{children}</main>
