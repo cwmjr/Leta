@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { MailIcon, MoreHorizontalIcon, PencilIcon, UserCheckIcon, UserXIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -24,8 +24,8 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import {
-  initialActionState,
   type ActionState,
   type Cohort,
   type MemberRole,
@@ -134,7 +134,7 @@ function EditMemberDialog({
   onClose: () => void;
 }) {
   const [role, setRole] = useState<MemberRole>(member.role);
-  const [state, formAction] = useActionState(action, initialActionState);
+  const [state, form] = useActionForm(action);
 
   useEffect(() => {
     if (state.ok) {
@@ -150,7 +150,7 @@ function EditMemberDialog({
           <DialogTitle>Edit {member.name}</DialogTitle>
           <DialogDescription>Change their role, cohort or badge number.</DialogDescription>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
+        <form {...form} className="space-y-4">
           <input type="hidden" name="membershipId" value={member.id} />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">

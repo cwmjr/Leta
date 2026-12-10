@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -11,12 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { ChipPicker } from "@/components/forms/chip-picker";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { formatUsd } from "@/lib/ai/models";
 import { MAX_INTENT_CHARS } from "@/lib/learn/generate";
 import { TASK_LABELS, TASK_TYPES, type TaskType } from "@/lib/scenarios/content";
 import { MAX_PLANNED_SCENARIOS, PLAN_SCENARIOS_COST } from "@/lib/scenarios/generate";
 import { DIFFICULTY_LABELS, type ScenarioDifficulty, type ScenarioPool } from "@/lib/scenarios/types";
-import { initialActionState, type ActionState } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 import type { PlanRequest, ScenarioPlanState } from "./actions";
 
 type Named = { id: string; name: string };
@@ -31,7 +32,7 @@ export function PoolSelect(props: React.ComponentProps<"select">) {
 }
 
 export function NewScenarioDialog({ create, categories }: { create: (prev: ActionState, formData: FormData) => Promise<ActionState>; categories: Named[] }) {
-  const [state, action] = useActionState(create, initialActionState);
+  const [state, form] = useActionForm(create);
   return (
     <Dialog>
       <DialogTrigger className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -39,7 +40,7 @@ export function NewScenarioDialog({ create, categories }: { create: (prev: Actio
         New scenario
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
-        <form action={action} className="space-y-4">
+        <form {...form} className="space-y-4">
           <DialogHeader>
             <DialogTitle>New Scenario</DialogTitle>
             <DialogDescription>It starts as an empty draft. Only staff can see it until it&apos;s published.</DialogDescription>

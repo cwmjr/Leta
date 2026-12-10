@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { PlusIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -16,7 +16,8 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState, type ActionState } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
+import type { ActionState } from "@/lib/types";
 
 export function CreateProcedureDialog({
   action,
@@ -28,7 +29,7 @@ export function CreateProcedureDialog({
   documents: { id: string; title: string }[];
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(action, initialActionState);
+  const [state, form] = useActionForm(action);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className={buttonVariants()}>
@@ -39,7 +40,7 @@ export function CreateProcedureDialog({
         <DialogHeader>
           <DialogTitle>New Procedure</DialogTitle>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
+        <form {...form} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="proc-title">Title</Label>
             <Input id="proc-title" name="title" placeholder="Domestic violence arrest" required />

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,13 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { WriteStatus, useBatchWrite } from "@/components/studio/batch-write";
 import { CheckBadge } from "@/components/studio/check-badge";
 import { formatUsd } from "@/lib/ai/models";
 import { CHECK_COST } from "@/lib/compliance/cost";
 import type { CheckOverview } from "@/lib/compliance/types";
 import { LESSON_COST } from "@/lib/learn/generate";
-import { initialActionState, type ActionState } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 import type { WriteState } from "../../actions";
 import { OrderButtons, useOrder } from "../../order-buttons";
 
@@ -115,9 +115,9 @@ export function LessonList({ slug, lessons, reorder, write, check }: Props) {
 }
 
 export function AddLessonForm({ create }: { create: (prev: ActionState, formData: FormData) => Promise<ActionState> }) {
-  const [state, action] = useActionState(create, initialActionState);
+  const [state, form] = useActionForm(create);
   return (
-    <form action={action} className="space-y-2">
+    <form {...form} className="space-y-2">
       <Label htmlFor="lesson-title">Add a lesson</Label>
       <div className="flex max-w-xl gap-2">
         <Input id="lesson-title" name="title" required maxLength={160} placeholder="Filling in the storage form" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { UserPlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { initialActionState, type ActionState, type Cohort, type MemberRole } from "@/lib/types";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -25,7 +26,7 @@ type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
 export function InviteMemberDialog({ action, cohorts, ftos = [] }: { action: Action; cohorts: Cohort[]; /** To pair a new trainee with straight away. */ ftos?: { userId: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<MemberRole>("trainee");
-  const [state, formAction] = useActionState(async (prev: ActionState, formData: FormData) => {
+  const [state, form] = useActionForm(async (prev: ActionState, formData: FormData) => {
     const result = await action(prev, formData);
     if (result.ok) {
       toast.success(result.message ?? "Invitation sent.");
@@ -34,7 +35,7 @@ export function InviteMemberDialog({ action, cohorts, ftos = [] }: { action: Act
       return initialActionState;
     }
     return result;
-  }, initialActionState);
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -50,7 +51,7 @@ export function InviteMemberDialog({ action, cohorts, ftos = [] }: { action: Act
             added right away.
           </DialogDescription>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
+        <form {...form} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="invite-name">Full name</Label>
             <Input id="invite-name" name="fullName" autoComplete="off" required />
