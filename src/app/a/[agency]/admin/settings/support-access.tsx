@@ -1,16 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { LocalDate } from "@/components/shell/local-date";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SUPPORT_HOURS, SUPPORT_NEVER_SEES, SUPPORT_SECTIONS, SUPPORT_SEES, isSupportSection, type SupportContact, type SupportOverview } from "@/lib/support/types";
-import { initialActionState, type ActionState } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 
 type Props = {
   overview: SupportOverview;
@@ -21,7 +21,7 @@ type Props = {
 
 /** Letting the platform's support look at the agency, and seeing what they looked at. */
 export function SupportAccess({ overview, contacts, grant, end }: Props) {
-  const [state, action] = useActionState(grant, initialActionState);
+  const [state, form] = useActionForm(grant);
   const live = overview.grants.filter((g) => g.live);
   const past = overview.grants.filter((g) => !g.live);
   return (
@@ -57,7 +57,7 @@ export function SupportAccess({ overview, contacts, grant, end }: Props) {
           ))}
         </ul>
       )}
-      <form action={action} className="space-y-4 rounded-xl border p-4">
+      <form {...form} className="space-y-4 rounded-xl border p-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="support-contact">Let in</Label>

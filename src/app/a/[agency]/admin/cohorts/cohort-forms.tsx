@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm";
-import { useActionState, useEffect, useRef, useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,24 +9,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState, type ActionState } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
+import type { ActionState } from "@/lib/types";
 
 export function CreateCohortForm({
   action,
 }: {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
 }) {
-  const [state, formAction] = useActionState(action, initialActionState);
-  const ref = useRef<HTMLFormElement>(null);
+  const [state, form] = useActionForm(action);
   useEffect(() => {
-    if (state.ok && state.message) {
-      toast.success(state.message);
-      ref.current?.reset();
-    }
+    if (state.ok && state.message) toast.success(state.message);
   }, [state]);
 
   return (
-    <form ref={ref} action={formAction} className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
+    <form {...form} className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
       <div className="min-w-56 flex-1 space-y-2">
         <Label htmlFor="cohort-name">Cohort name</Label>
         <Input id="cohort-name" name="name" placeholder="Academy Class 2027-1" required />

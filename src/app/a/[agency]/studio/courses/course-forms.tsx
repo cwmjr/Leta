@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Loader2Icon, PlusIcon, XIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -10,13 +10,14 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { addPart, courseLessons, partKey, type CoursePart } from "@/lib/learn/courses";
-import { initialActionState, type ActionState } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 import { OrderButtons } from "../order-buttons";
 import type { CourseInput } from "./actions";
 
 export function NewCourseDialog({ create }: { create: (prev: ActionState, formData: FormData) => Promise<ActionState> }) {
-  const [state, action] = useActionState(create, initialActionState);
+  const [state, form] = useActionForm(create);
   return (
     <Dialog>
       <DialogTrigger className={buttonVariants({ size: "sm" })}>
@@ -24,7 +25,7 @@ export function NewCourseDialog({ create }: { create: (prev: ActionState, formDa
         New course
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
-        <form action={action} className="space-y-4">
+        <form {...form} className="space-y-4">
           <DialogHeader>
             <DialogTitle>New Course</DialogTitle>
             <DialogDescription>Name it, then add the modules and lessons it covers.</DialogDescription>

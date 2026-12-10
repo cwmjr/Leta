@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { sendPasswordReset, sendSignInLink, signInWithPassword } from "./actions";
 
 type Mode = "password" | "link" | "reset";
@@ -29,9 +29,9 @@ export function LoginForm() {
   const linkError = LINK_ERRORS[params.get("error") ?? ""];
   const [mode, setMode] = useState<Mode>("password");
 
-  const [pwState, pwAction] = useActionState(signInWithPassword, initialActionState);
-  const [linkState, linkAction] = useActionState(sendSignInLink, initialActionState);
-  const [resetState, resetAction] = useActionState(sendPasswordReset, initialActionState);
+  const [pwState, pwForm] = useActionForm(signInWithPassword);
+  const [linkState, linkForm] = useActionForm(sendSignInLink);
+  const [resetState, resetForm] = useActionForm(sendPasswordReset);
 
   return (
     <Card>
@@ -43,7 +43,7 @@ export function LoginForm() {
         {linkError && <FormMessage state={{ ok: false, message: linkError }} />}
 
         {mode === "password" && (
-          <form action={pwAction} className="space-y-4">
+          <form {...pwForm} className="space-y-4">
             <input type="hidden" name="next" value={next} />
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -78,7 +78,7 @@ export function LoginForm() {
         )}
 
         {mode === "link" && (
-          <form action={linkAction} className="space-y-4">
+          <form {...linkForm} className="space-y-4">
             <input type="hidden" name="next" value={next} />
             <div className="space-y-2">
               <Label htmlFor="link-email">Email</Label>
@@ -93,7 +93,7 @@ export function LoginForm() {
         )}
 
         {mode === "reset" && (
-          <form action={resetAction} className="space-y-4">
+          <form {...resetForm} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="reset-email">Email</Label>
               <Input id="reset-email" name="email" type="email" autoComplete="email" required />

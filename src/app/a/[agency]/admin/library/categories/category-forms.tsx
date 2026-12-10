@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { PencilIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,27 +17,24 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { initialActionState, type ActionState } from "@/lib/types";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
 
-/** Resets the form and toasts on success. */
-function useResettingAction(action: Action) {
-  const ref = useRef<HTMLFormElement>(null);
-  const [state, formAction] = useActionState(action, initialActionState);
+/** Toasts on success. useActionForm clears the form then. */
+function useAddForm(action: Action) {
+  const [state, form] = useActionForm(action);
   useEffect(() => {
-    if (state.ok && state.message) {
-      toast.success(state.message);
-      ref.current?.reset();
-    }
+    if (state.ok && state.message) toast.success(state.message);
   }, [state]);
-  return { ref, state, formAction };
+  return [state, form] as const;
 }
 
 export function CreateCategoryForm({ action }: { action: Action }) {
-  const { ref, state, formAction } = useResettingAction(action);
+  const [state, form] = useAddForm(action);
   return (
-    <form ref={ref} action={formAction} className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+    <form {...form} className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
       <div className="space-y-2">
         <Label htmlFor="cat-name">Category</Label>
         <Input id="cat-name" name="name" placeholder="Domestic Violence" required />
@@ -63,7 +60,7 @@ export function EditCategoryDialog({
   description: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(async (prev: ActionState, formData: FormData) => {
+  const [state, form] = useActionForm(async (prev: ActionState, formData: FormData) => {
     const result = await action(prev, formData);
     if (result.ok) {
       toast.success(result.message ?? "Saved.");
@@ -71,7 +68,7 @@ export function EditCategoryDialog({
       return initialActionState;
     }
     return result;
-  }, initialActionState);
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -82,7 +79,7 @@ export function EditCategoryDialog({
         <DialogHeader>
           <DialogTitle>Edit Category</DialogTitle>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
+        <form {...form} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="edit-cat-name">Name</Label>
             <Input id="edit-cat-name" name="name" defaultValue={name} required />
@@ -103,9 +100,9 @@ export function EditCategoryDialog({
 }
 
 export function CreateEventTagForm({ action }: { action: Action }) {
-  const { ref, state, formAction } = useResettingAction(action);
+  const [state, form] = useAddForm(action);
   return (
-    <form ref={ref} action={formAction} className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
+    <form {...form} className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
       <div className="space-y-2">
         <Label htmlFor="tag-label">Event</Label>
         <Input id="tag-label" name="label" placeholder="Vehicle impound" required />

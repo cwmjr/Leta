@@ -1,17 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { setPassword } from "./actions";
 
 export function SetPasswordForm({ fullName }: { fullName: string }) {
-  const [state, action] = useActionState(setPassword, initialActionState);
+  const [state, form] = useActionForm(setPassword);
   return (
-    <form action={action} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="fullName">Full name</Label>
         <Input id="fullName" name="fullName" defaultValue={fullName} autoComplete="name" required />

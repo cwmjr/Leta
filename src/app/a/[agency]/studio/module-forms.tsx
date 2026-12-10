@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -11,9 +11,10 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { formatUsd } from "@/lib/ai/models";
 import { MAX_INTENT_CHARS, PLAN_COST } from "@/lib/learn/generate";
-import { initialActionState, type ActionState } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 import type { PlanState } from "./actions";
 
 type Category = { id: string; name: string };
@@ -32,7 +33,7 @@ function CategorySelect({ categories, empty, ...props }: { categories: Category[
 }
 
 export function NewModuleDialog({ create, categories }: { create: (prev: ActionState, formData: FormData) => Promise<ActionState>; categories: Category[] }) {
-  const [state, action] = useActionState(create, initialActionState);
+  const [state, form] = useActionForm(create);
   return (
     <Dialog>
       <DialogTrigger className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -40,7 +41,7 @@ export function NewModuleDialog({ create, categories }: { create: (prev: ActionS
         New module
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
-        <form action={action} className="space-y-4">
+        <form {...form} className="space-y-4">
           <DialogHeader>
             <DialogTitle>New Module</DialogTitle>
             <DialogDescription>A module is a short course on one subject. Trainees see it once it&apos;s published.</DialogDescription>

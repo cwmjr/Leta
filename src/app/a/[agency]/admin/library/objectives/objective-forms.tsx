@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { OBJECTIVE_KIND_LABELS, type Objective, type ObjectiveKind } from "@/lib/library/types";
 import { initialActionState, type ActionState } from "@/lib/types";
 
@@ -33,7 +34,7 @@ export function ObjectiveDialog({
   objective?: Objective;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(async (prev: ActionState, formData: FormData) => {
+  const [state, form] = useActionForm(async (prev: ActionState, formData: FormData) => {
     const result = await action(prev, formData);
     if (result.ok) {
       toast.success(result.message ?? "Saved.");
@@ -41,7 +42,7 @@ export function ObjectiveDialog({
       return initialActionState;
     }
     return result;
-  }, initialActionState);
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -59,7 +60,7 @@ export function ObjectiveDialog({
         <DialogHeader>
           <DialogTitle>{objective ? `Edit ${objective.code}` : "Add an Objective"}</DialogTitle>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
+        <form {...form} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
             <div className="space-y-2">
               <Label htmlFor="obj-code">Code</Label>

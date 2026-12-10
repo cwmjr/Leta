@@ -1,21 +1,21 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { saveNoticeSettings } from "./actions";
 
 export type NoticeChoice = { name: "new_work" | "reviews" | "summary"; label: string; hint: string; on: boolean };
 
 export function NoticesForm({ choices }: { choices: NoticeChoice[] }) {
-  const [state, action] = useActionState(saveNoticeSettings, initialActionState);
+  const [state, form] = useActionForm(saveNoticeSettings);
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message);
   }, [state]);
   return (
-    <form action={action} className="space-y-4">
+    <form {...form} className="space-y-4">
       <input type="hidden" name="shown" value={choices.map((c) => c.name).join(",")} />
       <fieldset className="space-y-3">
         <legend className="sr-only">Emails to get</legend>
