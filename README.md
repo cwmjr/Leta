@@ -58,7 +58,10 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 
    `config push` also pushes `auth.site_url` from `supabase/config.jsonc`, which every email link is
    built from. It's set to the live site, so change it (and `additional_redirect_urls`) for another
-   deployment. Emailed links expire after one hour.
+   deployment. Emailed links last 24 hours (`otp_expiry`, the most Supabase allows) and work once.
+
+   **Raise the email rate limit** under Authentication → Rate Limits before inviting a class. It's one limit for
+   the whole platform, 30 an hour by default. Invitations that hit it say so, and stay in the box to send later.
 
 3. **Make yourself a platform admin.**
 
@@ -310,6 +313,11 @@ An agency's admin can let one platform admin look into their agency for up to se
   it belongs to; the overview starts it.
 - **People** is one table: role, FTO and cohort for everyone, changed in place or for many trainees at once. A new
   trainee can be paired with an FTO in the invitation.
+- **Inviting** (`src/lib/invites.ts`). One person, or a list pasted from a spreadsheet: a name, email and badge or
+  cadet number per line, read by `src/lib/invite-list.ts`, which the dialog's preview uses too. The invitation names
+  the agency and who sent it (`supabase/templates/invite.html` reads them from the user's metadata). Someone invited
+  before who never accepted gets a new invitation; someone who already signs in is added straight away and emailed to
+  say so. **Not accepted yet** lists who hasn't, and one button sends them all again.
 - **Shortcuts.** A published scenario or module has **Assign**, a trainee's page has **Assign work**, publishing offers
   to assign it, and a review has **Next one**.
 - **Asking first.** Anything hard to undo asks in the app's own dialog (`src/components/ui/confirm.tsx`), with buttons

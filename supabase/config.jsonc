@@ -276,8 +276,10 @@
       "max_frequency": "1m",
       // Number of characters used in the email OTP.
       "otp_length": 8,
-      // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600,
+      // Number of seconds before the email OTP expires (defaults to 1 hour). 24 hours, the most Supabase allows:
+      // invitations go to people on shifts, who may not open them the same hour. It also applies to sign-in and
+      // reset links, which can still only be used once.
+      "otp_expiry": 86400,
 
       // Hosted project: auth email goes through Resend, configured in the Supabase dashboard
       // (Authentication → Emails → SMTP Settings) so the API key never lives in this repo:

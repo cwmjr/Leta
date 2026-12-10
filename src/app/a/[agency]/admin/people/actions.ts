@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
-import { inviteToAgency, resendInvite } from "@/lib/invites";
+import { inviteContext, inviteToAgency, resendInvite } from "@/lib/invites";
+import { MAX_LISTED } from "@/lib/invite-list";
+import { mapLimit } from "@/lib/map-limit";
 import { recordAudit } from "@/lib/audit";
 import type { ActionState } from "@/lib/types";
 
@@ -61,9 +63,83 @@ export async function inviteMember(
   return {
     ok: true,
     message:
-      (result.existingUser
-        ? `${parsed.data.fullName} already has an Elassan login, so they've been added and can sign in now.`
-        : `Invitation sent to ${parsed.data.email}.`) + paired,
+      (result.outcome === "added"
+        ? `${parsed.data.fullName} already has an Elassan login, so they've been added and can sign in now. They've been emailed to say so.`
+        : `Invitation sent to ${parsed.data.email}. The link lasts 24 hours.`) + paired,
+  };
+}
+
+const listSchema = z.object({
+  people: z
+    .array(
+      z.object({
+        name: z.string().trim().max(120),
+        email: z.email().trim().toLowerCase(),
+        badge: z.string().trim().max(40).nullable(),
+      }),
+    )
+    .min(1, "Add at least one person.")
+    .max(MAX_LISTED, `Invite at most ${MAX_LISTED} people at a time.`),
+  role: roleSchema,
+  cohortId: z.uuid().nullable(),
+  ftoUserId: z.uuid().nullable(),
+});
+
+/** What happened to each person on a list. Emails, so the dialog can put the ones still to do back in the box. */
+export type ListInviteState = ActionState & { invited?: string[]; added?: string[]; failed?: { email: string; message: string }[]; notSent?: string[] };
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Invites everyone on a pasted list, with the same role, cohort and FTO. Stops sending when the email service's
+ * hourly limit is reached, and says who's still to do.
+ */
+export async function inviteList(slug: string, input: z.input<typeof listSchema>): Promise<ListInviteState> {
+  const { user, agency } = await requireMembership(slug, ["admin"]);
+  const parsed = listSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the list and try again." };
+  const { people, role, cohortId, ftoUserId } = parsed.data;
+
+  const ctx = await inviteContext(agency.id, user.id);
+  let limited = false;
+  // A few at a time: quicker than one by one, and gentle on the email service.
+  const results = await mapLimit(people, 3, async (p) => {
+    if (limited) return { email: p.email, kind: "notSent" as const };
+    const result = await inviteToAgency({ agencyId: agency.id, email: p.email, fullName: p.name, role, cohortId: role === "trainee" ? cohortId : null, badgeNumber: p.badge, invitedBy: user.id }, ctx);
+    if (result.ok) return { email: p.email, kind: result.outcome, userId: result.userId };
+    if (result.rateLimited) {
+      limited = true;
+      return { email: p.email, kind: "notSent" as const };
+    }
+    return { email: p.email, kind: "failed" as const, message: result.message };
+  });
+
+  const invited = results.filter((r) => r.kind === "invited").map((r) => r.email);
+  const added = results.filter((r) => r.kind === "added").map((r) => r.email);
+  const failed = results.flatMap((r) => (r.kind === "failed" ? [{ email: r.email, message: r.message }] : []));
+  const notSent = results.filter((r) => r.kind === "notSent").map((r) => r.email);
+  const joinedIds = results.flatMap((r) => ("userId" in r && r.userId ? [r.userId] : []));
+
+  let paired = "";
+  if (role === "trainee" && ftoUserId && joinedIds.length) {
+    const pair = await addPairs(agency.id, user.id, ftoUserId, joinedIds);
+    paired = pair.ok ? " They're paired with their FTO." : " Pairing them with the FTO didn't work: pair them from the list.";
+  }
+  if (joinedIds.length) revalidatePath(`/a/${slug}/admin/people`);
+
+  const said = [
+    invited.length ? `Invited ${plural(invited.length, "person", "people")}.` : "",
+    added.length ? `Added ${plural(added.length, "person", "people")} who already had a login.` : "",
+    failed.length ? `${plural(failed.length, "invitation")} didn't work.` : "",
+    notSent.length ? `${plural(notSent.length, "invitation")} ${notSent.length === 1 ? "wasn't" : "weren't"} sent: the email service's hourly limit was reached. ${notSent.length === 1 ? "It's" : "They're"} still in the box; try again later.` : "",
+  ].filter(Boolean);
+  return {
+    ok: failed.length === 0 && notSent.length === 0,
+    message: said.join(" ") + paired,
+    invited,
+    added,
+    failed,
+    notSent,
   };
 }
 
@@ -217,7 +293,7 @@ export async function setCohort(slug: string, membershipIds: string[], cohortId:
 }
 
 export async function resendMemberInvite(slug: string, membershipId: string): Promise<ActionState> {
-  const { agency } = await requireMembership(slug, ["admin"]);
+  const { agency, user } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
   const { data: membership } = await supabase
     .from("memberships")
@@ -229,6 +305,38 @@ export async function resendMemberInvite(slug: string, membershipId: string): Pr
   if (membership.status !== "invited") {
     return { ok: false, message: "They've already joined." };
   }
-  const result = await resendInvite(membership.user_id);
+  const result = await resendInvite(membership.user_id, await inviteContext(agency.id, user.id));
   return { ok: result.ok, message: result.message };
+}
+
+/** Sends a new invitation to everyone who hasn't accepted theirs, stopping if the email service's hourly limit is reached. */
+export async function resendAllInvites(slug: string): Promise<ActionState> {
+  const { agency, user } = await requireMembership(slug, ["admin"]);
+  const supabase = await createClient();
+  const { data } = await supabase.from("memberships").select("user_id").eq("agency_id", agency.id).eq("status", "invited").limit(MAX_LISTED);
+  const waiting = (data ?? []).map((m) => m.user_id as string);
+  if (!waiting.length) return { ok: true, message: "Everyone has accepted their invitation." };
+
+  const ctx = await inviteContext(agency.id, user.id);
+  let limited = false;
+  const results = await mapLimit(waiting, 3, async (id) => {
+    if (limited) return "notSent" as const;
+    const result = await resendInvite(id, ctx);
+    if (result.rateLimited) limited = true;
+    return result.ok ? ("sent" as const) : result.rateLimited ? ("notSent" as const) : ("failed" as const);
+  });
+  const sent = results.filter((r) => r === "sent").length;
+  const notSent = results.filter((r) => r === "notSent").length;
+  const failed = results.filter((r) => r === "failed").length;
+  await recordAudit({ agencyId: agency.id, actorId: user.id, action: "member.invites_resent", details: { sent, notSent, failed } });
+  return {
+    ok: notSent === 0 && failed === 0,
+    message: [
+      sent ? `Sent ${plural(sent, "invitation")} again. The new links last 24 hours.` : "",
+      failed ? `${plural(failed, "invitation")} didn't work: send those one at a time from the list to see why.` : "",
+      notSent ? `${plural(notSent, "invitation")} ${notSent === 1 ? "wasn't" : "weren't"} sent: the email service's hourly limit was reached. Try again later.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
 }

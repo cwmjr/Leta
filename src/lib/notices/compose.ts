@@ -79,6 +79,24 @@ export function reviewBackEmail(o: { to: string; agency: Agency; scenario: strin
       );
 }
 
+/**
+ * Someone who already signs in to Elassan was added to another agency. New people get Supabase's invitation
+ * instead, which sets their password; this one only needs to say where and as what.
+ */
+const AS_ROLE = { admin: "an agency admin", fto: "an FTO", trainee: "a trainee" } as const;
+
+export function addedEmail(o: { to: string; agency: Agency; role: keyof typeof AS_ROLE; invitedBy: string | null; site: string }): Email {
+  const who = o.invitedBy ? `${o.invitedBy} added you` : "You've been added";
+  return email(
+    `You've been added to ${o.agency.name}`,
+    o.to,
+    [`${who} to ${o.agency.name} on Elassan as ${AS_ROLE[o.role]}. Sign in as you usually do, and choose ${o.agency.name} from your agencies.`],
+    { label: `Open ${o.agency.name}`, url: `${o.site}/a/${o.agency.slug}` },
+    `You get this because an admin of ${o.agency.name} added you.`,
+    `${o.site}/account/notifications`,
+  );
+}
+
 /** The morning list for a reviewer. */
 export function waitingEmail(o: { to: string; agency: Agency; items: { trainee: string; scenario: string; days: number }[]; site: string }): Email {
   const shown = o.items.slice(0, 10);

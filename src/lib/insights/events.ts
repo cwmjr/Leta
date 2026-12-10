@@ -5,6 +5,7 @@ const ACTIONS: Record<string, string> = {
   "agency.updated": "Changed the agency's details or AI budget",
   "agency.settings_updated": "Changed the settings",
   "member.invited": "Invited someone",
+  "member.invites_resent": "Sent everyone's invitations again",
   "member.updated": "Changed someone's details",
   "member.disabled": "Took away someone's access",
   "member.enabled": "Gave someone access again",

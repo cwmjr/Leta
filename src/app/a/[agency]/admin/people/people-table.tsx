@@ -44,6 +44,7 @@ const FILTERS = [
   { id: "fto", label: "FTOs" },
   { id: "admin", label: "Admins" },
   { id: "unpaired", label: "Trainees without an FTO" },
+  { id: "invited", label: "Not accepted yet" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
 
@@ -75,7 +76,13 @@ export function PeopleTable(props: Props) {
 
   const search = query.trim().toLowerCase();
   const shown = rows.filter((r) =>
-    filter === "all" ? true : filter === "unpaired" ? r.role === "trainee" && r.status !== "disabled" && ftosOf(r.userId).length === 0 : r.role === filter,
+    filter === "all"
+      ? true
+      : filter === "unpaired"
+        ? r.role === "trainee" && r.status !== "disabled" && ftosOf(r.userId).length === 0
+        : filter === "invited"
+          ? r.status === "invited"
+          : r.role === filter,
   ).filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(search));
   const selectable = shown.filter((r) => r.role === "trainee");
   const chosen = rows.filter((r) => selected.includes(r.id));
@@ -133,7 +140,7 @@ export function PeopleTable(props: Props) {
       )}
 
       {shown.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{search ? "No members match your search." : filter === "unpaired" ? "Every trainee has an FTO." : "No one here."}</p>
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{search ? "No members match your search." : filter === "unpaired" ? "Every trainee has an FTO." : filter === "invited" ? "Everyone has accepted their invitation." : "No one here."}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border">
           <Table>

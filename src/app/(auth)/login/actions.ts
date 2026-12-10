@@ -48,7 +48,7 @@ export async function sendSignInLink(_prev: ActionState, formData: FormData): Pr
   }
   return {
     ok: true,
-    message: "If that email has an account, a sign-in link is on its way. It expires in one hour.",
+    message: "If that email has an account, a sign-in link is on its way. It lasts 24 hours.",
   };
 }
 
