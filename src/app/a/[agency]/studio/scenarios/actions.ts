@@ -14,7 +14,7 @@ import { isUuid, mayPublish } from "@/lib/learn/store";
 import type { LessonForm } from "@/lib/learn/types";
 import { LessonWriterError } from "@/lib/learn/write";
 import { requirementsFor } from "@/lib/policy/rules";
-import { TASK_LABELS, TASK_TYPES, asBlocks, readContent, scenarioProblems, scenarioSchema, tidyScenario, type FormAnswers, type Scenario } from "@/lib/scenarios/content";
+import { EMPTY_CONTENT, EMPTY_KEYS, TASK_LABELS, TASK_TYPES, asBlocks, readContent, scenarioProblems, scenarioSchema, tidyScenario, type FormAnswers, type Scenario } from "@/lib/scenarios/content";
 import { MAX_PLANNED_SCENARIOS } from "@/lib/scenarios/generate";
 import { scoreWork, type Scored } from "@/lib/scenarios/score";
 import { getPlan, getScenario, getScenarioKeys, getScenarioVersion, listPolicyRules, listReportTypes, listScenarioSources, scenarioEvents, scenarioObjectives } from "@/lib/scenarios/store";
@@ -281,9 +281,13 @@ const request = z.object({
   difficulty: z.enum(["basic", "intermediate", "advanced"]).nullable(),
   tasks: z.array(z.enum(TASK_TYPES)).min(1, "Choose at least one task."),
   reportTypeId: z.uuid().nullable(),
+  /** The topic the test is made for, when Build makes lessons and a test together. */
+  moduleId: z.uuid().nullable().optional(),
+  /** Footage the test is built on, with what happens in it, since AI can't watch it. */
+  video: z.object({ id: z.uuid(), transcript: z.string().trim().min(40, "Say what happens in the video, in a few sentences at least, or paste its transcript.").max(20_000) }).nullable().optional(),
 });
 export type PlanRequest = z.input<typeof request>;
-export type ScenarioPlanState = ActionState & { created?: number; gaps?: string[] };
+export type ScenarioPlanState = ActionState & { created?: number; gaps?: string[]; ids?: string[] };
 
 /** Plans scenarios with AI and adds them as drafts: a name, a plan, events and objectives, and nothing written yet. */
 export async function planScenariosWithAi(slug: string, input: PlanRequest): Promise<ScenarioPlanState> {
@@ -302,7 +306,7 @@ export async function planScenariosWithAi(slug: string, input: PlanRequest): Pro
   const rows = plan.scenarios.map((s) => ({ ...s, id: crypto.randomUUID() }));
   const { error } = await supabase
     .from("scenarios")
-    .insert(rows.map((s) => ({ id: s.id, agency_id: agency.id, title: s.title, category_id: parsed.data.categoryId, pool: parsed.data.pool, difficulty: s.difficulty, created_by: user.id })));
+    .insert(rows.map((s) => ({ id: s.id, agency_id: agency.id, title: s.title, category_id: parsed.data.categoryId, module_id: parsed.data.moduleId ?? null, pool: parsed.data.pool, difficulty: s.difficulty, created_by: user.id })));
   if (error) return { ok: false, message: dbErrorMessage(error, "The plan was made, but it couldn't be saved.") };
   const { error: planError } = await supabase
     .from("scenario_plans")
@@ -315,8 +319,19 @@ export async function planScenariosWithAi(slug: string, input: PlanRequest): Pro
   const objectives = rows.flatMap((s) => s.objectiveIds.map((o) => ({ agency_id: agency.id, scenario_id: s.id, objective_id: o })));
   const linked = await Promise.all([events.length ? supabase.from("scenario_events").insert(events) : null, objectives.length ? supabase.from("scenario_objectives").insert(objectives) : null]);
   for (const r of linked) if (r?.error) console.error("Couldn't link a planned scenario", r.error.message);
+  const { video } = parsed.data;
+  if (video) {
+    // A draft that already shows the footage, with what happens in it, for AI to write the rest from.
+    const { data: cleared } = await supabase.from("video_assets").select("id").eq("agency_id", agency.id).eq("id", video.id).eq("ai_processing_allowed", true).maybeSingle();
+    if (!cleared) return { ok: false, message: "That footage isn't cleared for AI. An admin can change that on the Footage page.", ids: rows.map((r) => r.id) };
+    for (const r of rows) {
+      const { data: versionId, error: draftError } = await supabase.rpc("create_scenario_draft", { p_scenario_id: r.id });
+      const saved = draftError ? { ok: false, message: draftError.message } : await storeDraft(slug, versionId as string, { content: { ...EMPTY_CONTENT, media: { type: "footage", videoId: video.id, start: null, end: null } }, keys: { ...EMPTY_KEYS, transcript: video.transcript } });
+      if (!saved.ok) return { ok: false, message: `The test was planned, but the footage couldn't be added to it: ${saved.message}`, ids: rows.map((x) => x.id) };
+    }
+  }
   refresh(slug);
-  return { ok: true, created: rows.length, gaps: plan.gaps };
+  return { ok: true, created: rows.length, gaps: plan.gaps, ids: rows.map((r) => r.id) };
 }
 
 async function loadBrief(agencyId: string, scenarioId: string): Promise<ScenarioBrief> {

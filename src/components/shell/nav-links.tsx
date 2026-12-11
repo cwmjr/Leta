@@ -22,8 +22,9 @@ export function NavLinks({ items, className, label = "Main" }: { items: NavItem[
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-              active && "bg-muted font-medium text-foreground",
+              "rounded-md px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-card/70 hover:text-foreground",
+              // The page you're on stands out as a white tab on the tinted page.
+              active && "bg-card font-medium text-foreground shadow-sm ring-1 ring-border",
             )}
           >
             {item.label}

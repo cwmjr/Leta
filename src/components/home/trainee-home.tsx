@@ -80,7 +80,7 @@ export function TraineeHomeView({ slug, agencyName, greeting, next, active, hasP
             <CheckCircle2Icon className="size-4 text-emerald-600" aria-hidden />
             You&apos;re up to date.
             {hasPractice && (
-              <Link href={`${base}/practice`} className="underline underline-offset-4">
+              <Link href={`${base}/learn#practice`} className="underline underline-offset-4">
                 Try a practice scenario
               </Link>
             )}

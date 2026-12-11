@@ -608,7 +608,8 @@ export async function addStarterModule(slug: string, key: string): Promise<Actio
   }
   await recordAudit({ agencyId: agency.id, actorId: user.id, action: "module.added_starter", targetType: "module", targetId: created.id, details: { title, starter: starter.key } });
   refresh(slug);
-  redirect(`/a/${slug}/studio/modules/${created.id}`);
+  // Its page in Build, where it's read, published and assigned.
+  redirect(`/a/${slug}/build/training/${created.id}`);
 }
 
 export async function clearReviewNotes(slug: string, versionId: string): Promise<ActionState> {

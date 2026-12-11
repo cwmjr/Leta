@@ -61,7 +61,7 @@ export async function recordDocument(slug: string, input: DocumentInput): Promis
     await supabase.storage.from(LIBRARY_BUCKET).remove([storagePath]);
     return { ok: false, message: dbErrorMessage(error, "Couldn't save the document.") };
   }
-  revalidatePath(`/a/${slug}/admin/library/documents`);
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: `Uploaded "${d.title}".` };
 }
 
@@ -71,7 +71,7 @@ export async function indexDocumentNow(slug: string, id: string): Promise<Action
   const supabase = await createClient();
   try {
     const result = await indexDocument(supabase, agency, user.id, id);
-    revalidatePath(`/a/${slug}/admin/library`, "layout");
+    revalidatePath(`/a/${slug}`, "layout");
     const sections = `${result.chunks} section${result.chunks === 1 ? "" : "s"}`;
     return {
       ok: true,
@@ -82,7 +82,7 @@ export async function indexDocumentNow(slug: string, id: string): Promise<Action
           : `Indexed ${sections} for keyword search. Search by meaning starts working once AI is connected.`,
     };
   } catch (error) {
-    revalidatePath(`/a/${slug}/admin/library`, "layout");
+    revalidatePath(`/a/${slug}`, "layout");
     return { ok: false, message: error instanceof ExtractionError ? error.message : aiErrorMessage(error, "Indexing failed. Try again.") };
   }
 }
@@ -121,6 +121,6 @@ export async function deleteDocument(slug: string, id: string): Promise<ActionSt
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the document.") };
   recheckAfter(agency.id);
   await supabase.storage.from(LIBRARY_BUCKET).remove([doc.storage_path]);
-  revalidatePath(`/a/${slug}/admin/library/documents`);
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: `Document deleted.${recheckNote()}` };
 }

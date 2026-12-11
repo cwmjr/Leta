@@ -96,7 +96,7 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
    ```
 
    Sign in at http://localhost:3000/login, open **Platform admin**, create an agency and invite
-   its first admin.
+   its first admin. Their home is **Build**, which walks them through the rest.
 
 ## Tests
 
@@ -281,10 +281,10 @@ means nothing conflicts with what's uploaded.
 
 ## Dashboards
 
-- **Where.** Home shows each person what to do next and how things stand. A trainee's Home is their to-do list too:
+- **Where.** Home shows each person what to do next and how things stand; an admin's is Build. A trainee's Home is their to-do list too:
   the one thing to do next, then every assignment with its lessons and scenarios; their own figures are under
-  **Results**. For staff, **Trainees** has the list, **Progress**, **Mastery** (people by objective) and, for admins,
-  **Review times**. **Manage** has **AI use** and **Activity**. **Platform admin → Agencies** shows people, files and
+  **Results**. For staff, **Results** has the list, **Progress**, **Mastery** (people by objective) and, for admins,
+  **Review times**. **More settings** has **AI use** and **Activity**. **Platform admin → Agencies** shows people, files and
   AI spending, and nothing about training.
 - **What counts.** Assigned tests that are handed in, once their results are out. If someone did a scenario more than
   once, the last time counts. An objective is judged by the tasks of its kind, or by the whole test when there are
@@ -312,13 +312,56 @@ An agency's admin can let one platform admin look into their agency for up to se
   and the activity log. Never what trainees wrote, scenario answers, conversations with the tutor, footage or files.
   Nothing can be changed.
 
+## Build
+
+An admin's home is **Build** (`/a/[agency]/build`): what needs them, then five steps from an empty library to
+training trainees can do. Each step is a page of its own, with every step across its top and **Next** at its
+bottom; the first step not done is amber, steps done are green (`src/lib/build/steps.ts`).
+
+1. **Policy.** Upload the policy manual and general orders. Once a document is read, AI suggests categories, events,
+   objectives, procedures and policy rules from it, and they're **accepted straight away**, in the order the library
+   needs them. Suggestions whose quote wasn't found in the document wait for a person under AI suggestions. Each upload
+   runs as separate requests from the browser (read, suggest, accept), so a long manual doesn't run out of time.
+2. **Laws.** If the agency's state code is in the shared library, it's ticked from there, by AI suggestion or by
+   pasted citations; if it isn't, the same page uploads it.
+3. **Report standards.** Upload the report-writing manual. Once it's read, AI sets up the incident, arrest and
+   supplemental reports from it, a request each, and any other kind is a button (`buildReportType` in
+   `src/app/a/[agency]/build/actions.ts`). Without AI, or if AI can't, the ready-made template is used.
+4. **Footage and forms** (optional). Upload body-cam footage and forms.
+5. **Lessons and tests.** Say what to teach once. AI plans a **topic** (a module) and a test to match, linked by
+   `scenarios.module_id` (`20261214000100_scenario_module.sql`), then writes each lesson and the test, checking each
+   against law and policy, from the browser so each is saved as it's done. A test can be built on footage: AI can't
+   watch video, so the admin gives what happens in it, starting from the footage's notes. The topic's page shows its
+   lessons and test to read, and one button for what's next: finish writing, make the test, publish everything (each
+   the way its own page would, a serious finding keeping it a draft), then **Assign to trainees**, which opens a new
+   assignment with the topic's lessons first, then its test. The Report Writing Basics starter is offered here too.
+
+FTOs who may build training get **Create training**, which is step 5 alone; the library is an admin's.
+
+## Look
+
+Pages are a light blue-gray with white cards on them; a bordered panel inside the page is a card by default
+(`globals.css`). Where something stands has a color: green for done (`--done`), amber for do this next (`--next`,
+and `--next-fill` to fill a mark or edge a card), gray for later. A few choices show as buttons to click
+(`src/components/forms/choice-group.tsx`) instead of a dropdown: roles, FTOs and cohorts when there are a few, test or
+practice, difficulty, when results show, how forms are given, the tutor's scope, a document's kind. Long lists stay
+dropdowns.
+
 ## Finding your way around
 
-- **Tabs by role.** Trainees see Home (their assignments), Lessons, Practice, Results and Law, in one row with nothing
-  under it; old links to `/test` take them to the right one of these. Staff see their own work first: Home, Review, Trainees,
-  Assignments and Studio (for whoever may build training), then Learn and Law. Admins also get Manage, which leads to
-  the Library, People, Settings, AI use and Activity. On narrow screens the tabs become a menu named after the page
-  you're on (`src/components/shell/main-nav.tsx`).
+- **The menu** runs down the left in navy (`src/components/shell/sidebar.tsx`), with each role's few main pages and,
+  smaller under a line, lookups and settings. On narrow screens it's a navy bar whose Menu button slides it in.
+  - **Admins:** Build, People, Review, Results; then Law and tutor, Trainee view, More settings.
+  - **FTOs:** Home, Review, My trainees, and Create training when the agency lets FTOs build; then Law and tutor, and
+    Trainee view.
+  - **Trainees:** Home (their assignments), Learn (lessons, and practice scenarios under them), Results, Law. Old
+    links to `/test` and `/practice` take them to the right one of these.
+  - **Platform admins:** Agencies, Demo requests, Shared law, Public links.
+  An agency's brand color, if it sets one in its settings, is its menu's color.
+- **Results** (My trainees, for FTOs) has three tabs: Trainees, Progress, and Assignments (`/test`).
+- **More settings** (`/admin`) lists everything that isn't on the main pages, in three groups: the Library part by
+  part, the Studio's full editors (modules and lessons, tests, courses, compliance checks), and the agency's
+  settings, AI use and activity log.
 - **Studio for FTOs** only when the agency turns on *FTOs build lessons and scenarios* in Settings, and publishing as
   well only with *and publish them*. Otherwise FTOs review and assign what admins publish. `requireBuilder` in
   `src/lib/tenant/guards.ts` checks it on every Studio page and action.

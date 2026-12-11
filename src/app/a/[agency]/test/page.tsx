@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { LocalDate } from "@/components/shell/local-date";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { ResultsNav } from "@/components/shell/results-nav";
 import { summarizeRules } from "@/lib/scenarios/rules";
 import { listAssignmentItems, listAssignments, listRecipients, listSubmissions } from "@/lib/scenarios/store";
 import type { Assignment } from "@/lib/scenarios/types";
@@ -31,7 +32,7 @@ async function Content({ params, searchParams }: PageProps<"/a/[agency]/test">) 
   // A trainee's assignments are on their home page now, and practice and results have pages of their own. Links
   // people already have, in emails say, still land in the right place.
   const { view } = await searchParams;
-  redirect(view === "practice" ? `/a/${slug}/practice` : view === "history" ? `/a/${slug}/results` : `/a/${slug}`);
+  redirect(view === "practice" ? `/a/${slug}/learn#practice` : view === "history" ? `/a/${slug}/results` : `/a/${slug}`);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -78,6 +79,7 @@ async function Manage({ ctx: { agency, membership } }: { ctx: AgencyContext }) {
   const archived = mine.filter((a) => a.archived_at);
   return (
     <>
+      <ResultsNav slug={agency.slug} />
       <PageHeader
         title="Assignments"
         description="Work you've assigned and how trainees are doing."

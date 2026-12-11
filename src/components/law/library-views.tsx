@@ -34,7 +34,7 @@ async function SharedLibrarySpend() {
   return <p className="text-sm text-muted-foreground">AI for the shared library this month: {formatUsd(await getMonthSpend(null))}</p>;
 }
 
-function SourceRow({ source, href }: { source: LawSource; href: string }) {
+export function SourceRow({ source, href }: { source: LawSource; href: string }) {
   return (
     <li className="space-y-1 px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">

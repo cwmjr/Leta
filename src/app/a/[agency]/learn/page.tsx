@@ -6,7 +6,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { ProgressBar } from "@/components/lesson/progress-bar";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { ScrollToHash } from "@/components/shell/scroll-to-hash";
+import { ScenarioLine } from "@/components/training/assignment-card";
 import { byCategory, listCategoryNames, memberModules, type ModuleOverview } from "@/lib/learn/store";
+import { myWork } from "@/lib/scenarios/assignments";
 import { requireMembership } from "@/lib/tenant/guards";
 import { canBuildTraining, isStaffRole } from "@/lib/types";
 
@@ -52,7 +55,13 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
   const { agency, membership, user } = await requireMembership(slug);
   const staff = isStaffRole(membership.role);
   const builds = canBuildTraining(agency, membership.role);
-  const [{ modules, completed, started }, categories] = await Promise.all([memberModules(agency.id, user.id), listCategoryNames(agency.id)]);
+  const [{ modules, completed, started }, categories, work] = await Promise.all([
+    memberModules(agency.id, user.id),
+    listCategoryNames(agency.id),
+    // Trainees practice here too: scenarios open to all, as often as they like.
+    staff ? null : myWork(agency.id, user.id),
+  ]);
+  const practice = work?.practice ?? [];
 
   const isLocked = (m: ModuleOverview) => !staff && m.waitingFor.length > 0;
   // Pick up the module that's under way, at its next lesson.
@@ -61,13 +70,15 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
 
   return (
     <>
+      {/* Practice is down this page: links to it (#practice) only find it once this has streamed in. */}
+      <ScrollToHash />
       <PageHeader
-        title="Browse Lessons"
-        description="Lessons on report writing, forms, procedure, statutes and case law."
+        title={staff ? "Trainee View" : "Learn"}
+        description={staff ? "The lessons as trainees see them." : "Lessons on report writing, forms, procedure, statutes and case law, and scenarios to practice on."}
         actions={
           builds && (
-            <Link href={`/a/${slug}/studio`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Open the studio
+            <Link href={`/a/${slug}/build/training`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Make lessons and tests
             </Link>
           )
         }
@@ -112,6 +123,26 @@ async function LearnPageContent({ params }: Pick<PageProps<"/a/[agency]/learn">,
             </section>
           ))}
         </div>
+      )}
+      {practice.length > 0 && (
+        <section id="practice" aria-labelledby="practice-title" tabIndex={-1} className="mt-10 scroll-mt-24 space-y-3">
+          <div className="space-y-1">
+            <h2 id="practice-title" className="text-lg font-semibold">
+              Practice Scenarios
+            </h2>
+            <p className="text-sm text-muted-foreground">Open book, with no time limit. You get your results and AI feedback as soon as you hand in, and you can try again.</p>
+          </div>
+          {byCategory(practice, (p) => p.scenario.category_id, categories).map((g) => (
+            <div key={g.id || "other"} className="space-y-1.5">
+              <h3 className="text-sm font-medium text-muted-foreground">{g.name}</h3>
+              <ul className="divide-y rounded-xl border">
+                {g.items.map((p) => (
+                  <ScenarioLine key={p.scenario.id} slug={slug} item={p} assignment={null} blocked={null} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
       )}
     </>
   );

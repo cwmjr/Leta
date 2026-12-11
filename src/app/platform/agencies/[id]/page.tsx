@@ -148,7 +148,7 @@ async function PlatformAgency({ params, searchParams }: PageProps<"/platform/age
                 An admin let you look until <LocalDate value={grant.expires_at} time />: {grant.reason} Everything you open is logged for them.
               </>
             ) : (
-              "You can't see this agency's training. One of its admins can let you look for a while, under Admin → Settings → Support access."
+              "You can't see this agency's training. One of its admins can let you look for a while, under More settings → Agency settings → Support access."
             )}
           </p>
         </div>

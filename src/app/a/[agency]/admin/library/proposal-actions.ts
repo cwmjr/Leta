@@ -267,6 +267,15 @@ export async function dismissProposal(slug: string, id: string): Promise<ActionS
   return { ok: true, message: "Dismissed." };
 }
 
+const ADDED_WORDS: Record<ProposalKind, [string, string]> = {
+  category: ["category", "categories"],
+  event_tag: ["event", "events"],
+  objective: ["objective", "objectives"],
+  procedure: ["procedure", "procedures"],
+  policy_rule: ["policy rule", "policy rules"],
+  field_guidance: ["note on a form cell", "notes on form cells"],
+};
+
 /**
  * Accepts every waiting suggestion whose quote was found in its document, in the order the library needs them:
  * categories and events before the objectives, procedures and rules that name them. One whose quote wasn't found is
@@ -279,22 +288,24 @@ export async function acceptAllPending(slug: string): Promise<ActionState> {
   const rows = (data ?? []) as { id: string; kind: ProposalKind; quote_verified: boolean }[];
   const ready = rows.filter((r) => r.quote_verified).sort((a, b) => PROPOSAL_ORDER.indexOf(a.kind) - PROPOSAL_ORDER.indexOf(b.kind));
   const unchecked = rows.length - ready.length;
-  if (!ready.length) return { ok: false, message: unchecked ? "Each waiting suggestion has a quote that wasn't found in its document. Check them one by one." : "Nothing is waiting." };
+  // Not a failure: there's just nothing that can be accepted without a person looking first.
+  if (!ready.length) return { ok: true, message: unchecked ? `${unchecked === 1 ? "One suggestion has a quote" : `${unchecked} suggestions have quotes`} that wasn't found in the document. Check ${unchecked === 1 ? "it" : "them"} under AI suggestions.` : "Nothing new to add." };
 
-  let added = 0;
+  const added = new Map<ProposalKind, number>();
   const failed: string[] = [];
   // One at a time, in order, since later ones need what earlier ones add.
   for (const r of ready) {
     const result = await acceptProposal(slug, r.id);
-    if (result.ok) added++;
+    if (result.ok) added.set(r.kind, (added.get(r.kind) ?? 0) + 1);
     else if (result.message) failed.push(result.message);
   }
-  revalidatePath(libraryPath(slug), "layout");
+  revalidatePath(`/a/${slug}`, "layout");
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const what = PROPOSAL_ORDER.filter((k) => added.has(k)).map((k) => plural(added.get(k)!, ...ADDED_WORDS[k]));
   return {
     ok: failed.length === 0,
     message: [
-      `Added ${plural(added, "suggestion", "suggestions")} to your library.`,
+      what.length ? `Added ${what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what.at(-1)}` : what[0]} to your library.` : "Nothing was added.",
       failed.length ? `${plural(failed.length, "couldn't be added and is", "couldn't be added and are")} still waiting. ${failed.length === 1 ? "Why" : "The first one's reason"}: ${failed[0]}` : "",
       unchecked ? `${plural(unchecked, "has a quote", "have quotes")} that wasn't found in the document: check ${unchecked === 1 ? "it" : "them"} before accepting.` : "",
     ]
