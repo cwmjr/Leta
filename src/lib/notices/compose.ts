@@ -1,5 +1,7 @@
 // What each notice email says. Pure, so it can be unit-tested; sending is in send.ts.
 
+import { DEMO_SOURCE_LABELS, OFFICER_RANGES, type DemoRequest } from "@/lib/demo-request-types";
+
 export type Email = { subject: string; text: string; html: string };
 export type Agency = { name: string; slug: string; state: string | null };
 
@@ -50,7 +52,7 @@ export function newWorkEmail(o: { to: string; agency: Agency; title: string; ope
     `New work: ${o.title}`,
     o.to,
     [`You have new work in ${o.agency.name}: "${o.title}".${timing ? ` ${timing}` : ""}`],
-    { label: "Open it in Elassan", url: `${o.site}/a/${o.agency.slug}/test` },
+    { label: "Open it in Elassan", url: `${o.site}/a/${o.agency.slug}` },
     `You get this because you're a trainee at ${o.agency.name}.`,
     `${o.site}/account/notifications`,
   );
@@ -77,6 +79,39 @@ export function reviewBackEmail(o: { to: string; agency: Agency; scenario: strin
         `You get this because you're a trainee at ${o.agency.name}.`,
         `${o.site}/account/notifications`,
       );
+}
+
+/**
+ * Someone who already signs in to Elassan was added to another agency. New people get Supabase's invitation
+ * instead, which sets their password; this one only needs to say where and as what.
+ */
+const AS_ROLE = { admin: "an agency admin", fto: "an FTO", trainee: "a trainee" } as const;
+
+export function addedEmail(o: { to: string; agency: Agency; role: keyof typeof AS_ROLE; invitedBy: string | null; site: string }): Email {
+  const who = o.invitedBy ? `${o.invitedBy} added you` : "You've been added";
+  return email(
+    `You've been added to ${o.agency.name}`,
+    o.to,
+    [`${who} to ${o.agency.name} on Elassan as ${AS_ROLE[o.role]}. Sign in as you usually do, and choose ${o.agency.name} from your agencies.`],
+    { label: `Open ${o.agency.name}`, url: `${o.site}/a/${o.agency.slug}` },
+    `You get this because an admin of ${o.agency.name} added you.`,
+    `${o.site}/account/notifications`,
+  );
+}
+
+/** Someone asked for a demo from the homepage or a public demo link. For platform admins. */
+export function demoRequestEmail(o: { to: string; request: Pick<DemoRequest, "name" | "email" | "phone" | "agency" | "title" | "state" | "officers" | "message" | "source" | "source_title">; site: string }): Email {
+  const r = o.request;
+  const where = r.source === "share" && r.source_title ? `${DEMO_SOURCE_LABELS.share}: ${r.source_title}` : DEMO_SOURCE_LABELS[r.source];
+  return email(
+    `Demo request: ${r.agency}`,
+    o.to,
+    [`${r.name}${r.title ? `, ${r.title},` : ""} asked for a demo for ${r.agency}${r.state ? ` (${r.state})` : ""}. Reply to them at ${r.email}.`, ...(r.message ? [`They wrote: "${r.message}"`] : [])],
+    { label: "See every request", url: `${o.site}/platform/requests` },
+    "You get this because you're a platform admin of Elassan.",
+    `${o.site}/account/notifications`,
+    [`Email: ${r.email}`, ...(r.phone ? [`Phone: ${r.phone}`] : []), ...(r.officers ? [`Sworn officers: ${OFFICER_RANGES[r.officers]}`] : []), `From: ${where}`],
+  );
 }
 
 /** The morning list for a reviewer. */

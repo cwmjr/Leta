@@ -52,8 +52,8 @@ async function Content({ params }: Pick<Props, "params">) {
     <>
       {!working && (
         <p className="mb-2 text-sm">
-          <Link href={`/a/${slug}/test${submission.status === "submitted" ? "?view=history" : ""}`} className="text-muted-foreground hover:underline">
-            ← My Training
+          <Link href={submission.status === "submitted" ? `/a/${slug}/results` : `/a/${slug}`} className="text-muted-foreground hover:underline">
+            {submission.status === "submitted" ? "← Results" : "← Home"}
           </Link>
         </p>
       )}
@@ -137,7 +137,7 @@ async function HandedIn({ ctx: { agency, user }, submission }: { ctx: AgencyCont
               {handedIn.late && ", after it was due"}.{" "}
             </>
           )}
-          Your feedback will appear in My Training under History when your reviewer releases it.
+          Your feedback will appear under Results when your reviewer sends it back.
         </p>
       </EmptyState>
     );

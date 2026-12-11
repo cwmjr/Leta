@@ -17,13 +17,19 @@ describe("what to do next", () => {
   it("starts with work that came back, then open tests, then what's due, then the next lesson", () => {
     const got = steps([
       work("a", { due_at: "2026-12-20T00:00:00Z" }, [scenario("1")]),
-      work("b", { due_at: "2026-12-01T00:00:00Z" }, [scenario("2")], [{ done: false }, { done: true }]),
+      work("b", { due_at: "2026-12-01T00:00:00Z" }, [scenario("2")], [{ id: "x1", title: "Ex One", done: true }, { id: "x2", title: "Ex Two", done: false }]),
       work("c", {}, [scenario("3", [attempt({ id: "open", deadline_at: "2026-12-10T13:00:00Z" })])]),
       work("d", {}, [scenario("4", [attempt({ id: "back", returned_at: "2026-12-09T00:00:00Z" })])]),
     ]);
     expect(got.map((s) => s.key)).toEqual(["back", "open", "b", "a", "l1"]);
-    expect(got[2]).toMatchObject({ path: "/test#a-b", note: "1 lesson and 1 scenario to do", late: true });
-    expect(got[3].late).toBe(false);
+    expect(got[2]).toMatchObject({ path: "/learn/lessons/x2?a=b", note: "1 lesson and 1 scenario to do. Next: Ex Two", action: "Continue", late: true });
+    expect(got[3]).toMatchObject({ path: "#a-a", note: "1 scenario to do", action: "Open assignment", late: false });
+  });
+
+  it("goes to a course's next lesson in the course's order", () => {
+    const course = { id: "c", title: "Course", lessons: [{ id: "c1", title: "First", done: false }, { id: "c2", title: "Second", done: false }] };
+    const got = steps([{ ...work("a", {}, [], [{ id: "c2", title: "Second", done: false }, { id: "c1", title: "First", done: false }]), courses: [course] }], ["l1", "l2"]);
+    expect(got).toEqual([expect.objectContaining({ path: "/learn/lessons/c1?a=a", action: "Start", note: "2 lessons to do. Next: First" })]);
   });
 
   it("leaves out what's handed in, hasn't opened, or was taken away", () => {

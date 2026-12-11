@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CopyIcon, PencilRulerIcon } from "lucide-react";
+import { CopyIcon, PencilRulerIcon, PlusIcon } from "lucide-react";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { getMonthSpend } from "@/lib/ai/usage";
+import { estimateMinutes } from "@/lib/learn/blocks";
+import { STARTER_MODULES } from "@/lib/learn/starter";
 import { listCategoryNames, listDemoModules, listDrafts, listLessons, listModules } from "@/lib/learn/store";
 import { requireBuilder } from "@/lib/tenant/guards";
-import { copyDemoModule, createModule, planModuleWithAi, reorderModules } from "./actions";
+import { addStarterModule, copyDemoModule, createModule, planModuleWithAi, reorderModules } from "./actions";
 import { NewModuleDialog, PlanModuleForm } from "./module-forms";
 import { ModuleList, type ModuleRow } from "./module-list";
 
@@ -50,6 +52,8 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
   });
   const active = rows.filter((r) => r.status !== "archived");
   const archived = rows.filter((r) => r.status === "archived");
+  // Starter modules this agency hasn't added yet.
+  const starters = STARTER_MODULES.filter((m) => !modules.some((x) => x.title === m.title));
 
   return (
     <>
@@ -62,6 +66,20 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
         <details open={active.length === 0} className="rounded-xl border px-4 py-3">
           <summary className="cursor-pointer font-medium">Create a Module</summary>
           <div className="mt-4 space-y-4">
+            {starters.map((m) => (
+              <div key={m.key} className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+                <div className="min-w-60 flex-1 space-y-1">
+                  <p className="font-medium">Start with {m.title}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {m.lessons.length} short lessons, about {m.lessons.reduce((n, l) => n + estimateMinutes(l.content.blocks), 0)} minutes in all, that work for any agency: {m.lessons.map((l) => l.title).join(", ")}. They come in as drafts for you to read, change and publish.
+                  </p>
+                </div>
+                <ConfirmActionButton label={`Add ${m.title}`} variant="default" action={addStarterModule.bind(null, slug, m.key)}>
+                  <PlusIcon aria-hidden />
+                  Add it
+                </ConfirmActionButton>
+              </div>
+            ))}
             <NewModuleDialog create={createModule.bind(null, slug)} categories={categories} />
             {isAiConfigured() && <PlanModuleForm slug={slug} plan={planModuleWithAi.bind(null, slug)} categories={categories} />}
             {demos.length > 0 && <a href="#demos-title" className="inline-block text-sm underline underline-offset-4">Start from a Demo Module</a>}
@@ -69,7 +87,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
         </details>
         {active.length === 0 ? (
           <EmptyState icon={PencilRulerIcon} title="No Modules Yet">
-            Plan one with AI, or create an empty module and write the lessons yourself.
+            Start with a ready-made module, plan one with AI, or create an empty module and write the lessons yourself.
           </EmptyState>
         ) : (
           <section className="space-y-3" aria-labelledby="modules-title">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newWorkEmail, reviewBackEmail, summaryEmail, waitingEmail, when } from "./compose";
+import { addedEmail, demoRequestEmail, newWorkEmail, reviewBackEmail, summaryEmail, waitingEmail, when } from "./compose";
 
 const agency = { name: "Alpha Police Department", slug: "alpha", state: "UT" };
 const site = "https://leta.example";
@@ -15,12 +15,34 @@ describe("when", () => {
 });
 
 describe("emails", () => {
+  it("tells platform admins who asked for a demo, from where, and how to reach them", () => {
+    const e = demoRequestEmail({
+      to: "Pat Platform",
+      request: { name: "Jo Chief", email: "jo@pd.gov", phone: null, agency: "Springfield PD", title: "Training Sergeant", state: "UT", officers: "26_to_100", message: "We train 6 recruits a year.", source: "share", source_title: "Report Writing Basics" },
+      site,
+    });
+    expect(e.subject).toBe("Demo request: Springfield PD");
+    expect(e.text).toContain("Jo Chief, Training Sergeant, asked for a demo for Springfield PD (UT). Reply to them at jo@pd.gov.");
+    expect(e.text).toContain('They wrote: "We train 6 recruits a year."');
+    expect(e.text).toContain("- Sworn officers: 26 to 100");
+    expect(e.text).toContain("- From: Demo link: Report Writing Basics");
+    expect(e.text).toContain("See every request: https://leta.example/platform/requests");
+  });
+
+  it("tells someone who already signs in which agency added them, by whom, and as what", () => {
+    const e = addedEmail({ to: "Pat Platform", agency, role: "fto", invitedBy: "Alex Admin", site });
+    expect(e.subject).toBe("You've been added to Alpha Police Department");
+    expect(e.text).toContain("Alex Admin added you to Alpha Police Department on Elassan as an FTO.");
+    expect(e.text).toContain("Open Alpha Police Department: https://leta.example/a/alpha");
+    expect(addedEmail({ to: "Pat", agency, role: "trainee", invitedBy: null, site }).text).toContain("You've been added to Alpha Police Department on Elassan as a trainee.");
+  });
+
   it("tells a trainee about new work, with its due time and where to find it", () => {
     const e = newWorkEmail({ to: "Pat Platform", agency, title: "Week 3", opensAt: null, dueAt: "2026-12-12T00:00:00Z", site });
     expect(e.subject).toBe("New work: Week 3");
     expect(e.text).toContain("Hi Pat,");
     expect(e.text).toContain(`You have new work in Alpha Police Department: "Week 3". It's due Friday, December 11 at 5:00 PM MST.`);
-    expect(e.text).toContain("Open it in Elassan: https://leta.example/a/alpha/test");
+    expect(e.text).toContain("Open it in Elassan: https://leta.example/a/alpha\n");
     expect(e.text).toContain("Choose which emails you get: https://leta.example/account/notifications");
   });
 

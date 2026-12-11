@@ -10,10 +10,11 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ChipPicker } from "@/components/forms/chip-picker";
 import { TASK_LABELS, TASK_TYPES, type TaskType } from "@/lib/scenarios/content";
-import { DIFFICULTY_LABELS, type ScenarioDifficulty, type ScenarioPool } from "@/lib/scenarios/types";
+import { DIFFICULTY_LABELS, type ScenarioDifficulty } from "@/lib/scenarios/types";
 import type { ActionState } from "@/lib/types";
 import type { ScenarioDetails } from "../actions";
-import { PoolSelect } from "../scenario-forms";
+import { ChoiceGroup } from "@/components/forms/choice-group";
+import { PoolChoice } from "../scenario-forms";
 
 type Option = { id: string; label: string };
 type Props = {
@@ -67,21 +68,9 @@ export function ScenarioDetailsForm({ initial, categories, events, objectives, r
               ))}
             </NativeSelect>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-pool">Used for</Label>
-            <PoolSelect id="s-pool" value={d.pool} onChange={(e) => set({ pool: e.target.value as ScenarioPool })} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-difficulty">Difficulty</Label>
-            <NativeSelect id="s-difficulty" value={d.difficulty} onChange={(e) => set({ difficulty: e.target.value as ScenarioDifficulty })}>
-              {(Object.keys(DIFFICULTY_LABELS) as ScenarioDifficulty[]).map((x) => (
-                <option key={x} value={x}>
-                  {DIFFICULTY_LABELS[x]}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
         </div>
+        <PoolChoice value={d.pool} onChange={(pool) => set({ pool })} />
+        <ChoiceGroup legend="Difficulty" value={d.difficulty} onChange={(v) => set({ difficulty: v as ScenarioDifficulty })} choices={(Object.keys(DIFFICULTY_LABELS) as ScenarioDifficulty[]).map((x) => ({ value: x, label: DIFFICULTY_LABELS[x] }))} className="grid-cols-3" />
         {events.length > 0 && (
           <div className="space-y-1">
             <ChipPicker legend="Events in it" options={events} value={d.eventIds} onChange={(eventIds) => set({ eventIds })} />

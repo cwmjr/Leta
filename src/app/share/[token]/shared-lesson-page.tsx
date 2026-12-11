@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SharedLesson } from "@/components/lesson/shared-lesson";
+import { RequestDemoPanel } from "@/components/share/request-demo";
 import { PageHeader } from "@/components/shell/empty-state";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
 import { getShared, sharingAgency } from "@/lib/share/content";
@@ -50,6 +51,7 @@ export async function SharedLessonPage({ token, lessonId }: { token: string; les
         track={trackShared.bind(null, token, lesson.id)}
         next={following ? { href: `${home}/${following.id}`, label: `Next: ${following.title}` } : shared.module ? { href: home, label: "Back to the module" } : undefined}
       />
+      <RequestDemoPanel />
     </>
   );
 }

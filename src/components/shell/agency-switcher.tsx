@@ -15,7 +15,25 @@ import { cn } from "@/lib/utils";
 
 type Option = { slug: string; name: string; roleLabel: string };
 
-export function AgencySwitcher({ current, options }: { current: Option; options: Option[] }) {
+export function AgencySwitcher({ current, options, sidebar = false }: { current: Option; options: Option[]; /** In the navy menu: the agency and role, on two lines. */ sidebar?: boolean }) {
+  if (sidebar) {
+    const label = (
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block text-sm leading-snug font-medium text-white">{current.name}</span>
+        <span className="block text-xs text-sidebar-foreground/70">{current.roleLabel}</span>
+      </span>
+    );
+    if (options.length <= 1) return <div className="rounded-lg bg-sidebar-accent/50 px-3 py-2">{label}</div>;
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-lg bg-sidebar-accent/50 px-3 py-2 outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring/60" aria-label={`${current.name}: switch agency`}>
+          {label}
+          <ChevronsUpDownIcon className="size-4 shrink-0 text-sidebar-foreground/70" aria-hidden />
+        </DropdownMenuTrigger>
+        <Choices current={current} options={options} />
+      </DropdownMenu>
+    );
+  }
   if (options.length <= 1) {
     return <span className="truncate text-sm font-medium">{current.name}</span>;
   }
@@ -27,6 +45,14 @@ export function AgencySwitcher({ current, options }: { current: Option; options:
         <span className="truncate font-medium">{current.name}</span>
         <ChevronsUpDownIcon className="text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
+      <Choices current={current} options={options} />
+    </DropdownMenu>
+  );
+}
+
+function Choices({ current, options }: { current: Option; options: Option[] }) {
+  return (
+    <>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Your agencies</DropdownMenuLabel>
@@ -41,6 +67,6 @@ export function AgencySwitcher({ current, options }: { current: Option; options:
           ))}
         </DropdownMenuGroup>
       </DropdownMenuContent>
-    </DropdownMenu>
+    </>
   );
 }

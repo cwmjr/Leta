@@ -6,13 +6,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { AiBudget } from "@/components/insights/ai-budget";
-import { PROPOSAL_PAGES } from "@/components/library/ai-proposals";
+import { LibrarySections } from "@/components/library/library-sections";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { formatUsd } from "@/lib/ai/models";
 import { getMonthSpend } from "@/lib/ai/usage";
-import type { ProposalKind } from "@/lib/library/proposals";
+import { PROPOSAL_ORDER, type ProposalKind } from "@/lib/library/proposals";
 import { DOC_TYPE_LABELS, type StandardsDocType } from "@/lib/library/types";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
@@ -49,25 +49,45 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
 
-  const [{ data: docs }, { data: proposals }, { data: jobs }, spent] = await Promise.all([
+  const head = { count: "exact", head: true } as const;
+  const counted = async (query: PromiseLike<{ count: number | null }>) => (await query).count ?? 0;
+  const [{ data: docs }, { data: proposals }, { data: jobs }, spent, statutes, cases, forms, procedures, reportTypes, footage, categories, objectives, rules] = await Promise.all([
     supabase.from("standards_documents").select("id, title, doc_type, char_count, ingest_status").eq("agency_id", agency.id).order("title"),
     supabase.from("ai_proposals").select("kind").eq("agency_id", agency.id).eq("status", "pending"),
     supabase.from("generation_jobs").select("id, status, summary, cost_usd, created_at, input").eq("agency_id", agency.id).eq("kind", "library_proposals").order("created_at", { ascending: false }).limit(3),
     getMonthSpend(agency.id),
+    counted(supabase.from("agency_training_statutes").select("id", head).eq("agency_id", agency.id)),
+    counted(supabase.from("agency_training_cases").select("id", head).eq("agency_id", agency.id)),
+    counted(supabase.from("department_forms").select("id", head).eq("agency_id", agency.id)),
+    counted(supabase.from("procedures").select("id", head).eq("agency_id", agency.id)),
+    counted(supabase.from("report_types").select("id", head).eq("agency_id", agency.id).is("archived_at", null)),
+    counted(supabase.from("video_assets").select("id", head).eq("agency_id", agency.id)),
+    counted(supabase.from("categories").select("id", head).eq("agency_id", agency.id).is("archived_at", null)),
+    counted(supabase.from("objectives").select("id", head).eq("agency_id", agency.id)),
+    counted(supabase.from("policy_rules").select("id", head).eq("agency_id", agency.id)),
   ]);
+  const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+  // What's in each section, in words, or null when it's empty.
+  const holds: Record<string, string | null> = {
+    "/documents": (docs ?? []).length ? n((docs ?? []).length, "document") : null,
+    "/training-set": statutes + cases ? [statutes && n(statutes, "statute"), cases && n(cases, "case")].filter(Boolean).join(", ") : null,
+    "/forms": forms ? n(forms, "form") : null,
+    "/procedures": procedures ? n(procedures, "procedure") : null,
+    "/report-types": reportTypes ? n(reportTypes, "report type") : null,
+    "/footage": footage ? n(footage, "video") : null,
+    "/categories": categories ? n(categories, "category", "categories") : null,
+    "/objectives": objectives ? n(objectives, "objective") : null,
+    "/policy-rules": rules ? n(rules, "rule") : null,
+  };
 
   const base = `/a/${slug}/admin/library`;
   const allDocs = docs ?? [];
   const ready = allDocs.filter((d) => d.ingest_status === "ready");
   const docTitles = new Map(allDocs.map((d) => [d.id as string, d.title as string]));
-  // Waiting proposals, by the page where they're accepted.
-  const waiting = new Map<string, { label: string; kinds: Map<ProposalKind, number> }>();
-  for (const { kind } of (proposals ?? []) as { kind: ProposalKind }[]) {
-    const page = PROPOSAL_PAGES[kind];
-    const entry = waiting.get(page.path) ?? { label: page.label, kinds: new Map() };
-    entry.kinds.set(kind, (entry.kinds.get(kind) ?? 0) + 1);
-    waiting.set(page.path, entry);
-  }
+  // Waiting proposals, by kind, in the order they're accepted.
+  const waiting = new Map<ProposalKind, number>();
+  for (const { kind } of (proposals ?? []) as { kind: ProposalKind }[]) waiting.set(kind, (waiting.get(kind) ?? 0) + 1);
+  const waitingKinds = PROPOSAL_ORDER.filter((k) => waiting.has(k));
   const pendingTotal = proposals?.length ?? 0;
 
   return (
@@ -76,8 +96,9 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
       <div className="space-y-8">
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/documents`} className={buttonVariants({ size: "sm" })}>Upload a document</Link>
-          <Link href={`${base}/forms`} className={buttonVariants({ variant: "outline", size: "sm" })}>Add a form</Link>
+          <Link href={`${base}/training-set`} className={buttonVariants({ variant: "outline", size: "sm" })}>Choose statutes and cases</Link>
         </div>
+
 
         <section aria-labelledby="ai-setup-title" className="space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -101,18 +122,10 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
                   Dismiss all
                 </ConfirmActionButton>
               </div>
-              <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                {[...waiting].map(([path, w]) => (
-                  <li key={path}>
-                    <Link href={`${base}${path}`} className="underline">
-                      {w.label}
-                    </Link>{" "}
-                    <span className="text-muted-foreground">
-                      ({[...w.kinds].map(([k, n]) => kinds(k, n)).join(", ")})
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <p className="text-muted-foreground">{waitingKinds.map((k) => kinds(k, waiting.get(k) ?? 0)).join(", ")}.</p>
+              <Link href={`${base}/suggestions`} className={buttonVariants({ size: "sm" })}>
+                Review them
+              </Link>
             </div>
           )}
 
@@ -156,6 +169,8 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
             </details>
           )}
         </section>
+
+        <LibrarySections base={base} holds={holds} />
       </div>
     </>
   );

@@ -41,8 +41,15 @@ export default function Home() {
             <Link href="/login" className={buttonVariants({ size: "lg" })}>
               Sign in
             </Link>
-            <p className="text-sm text-muted-foreground">Access is by invitation from your agency.</p>
+            {/* A full page load, so the form's bot check is ready there (src/instrumentation-client.ts). */}
+            <a href="/request-demo?from=home" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              Request a demo
+            </a>
           </div>
+          <p className="text-sm text-muted-foreground">
+            Officers and trainees get access by invitation from their agency. Running training for an agency? Request a
+            demo and we&apos;ll show you Elassan with your own policy.
+          </p>
         </section>
         <section className="grid gap-4 sm:grid-cols-3">
           {pillars.map(({ icon: Icon, title, body }) => (

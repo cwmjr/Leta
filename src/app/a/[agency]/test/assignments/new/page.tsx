@@ -49,17 +49,19 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
   const trainee = options.trainees.find((t) => t.id === one(query.trainee));
   const initial: AssignmentInput = {
     ...BLANK,
-    title: scenario?.title ?? course?.title ?? learnModule?.title ?? "",
+    // A topic's lessons with its test (from Build) is named after the topic, and the lessons come first.
+    title: (learnModule && scenario ? learnModule.title : undefined) ?? scenario?.title ?? course?.title ?? learnModule?.title ?? "",
     courseIds: course ? [course.id] : [],
     scenarioIds: scenario ? [scenario.id] : [],
     moduleIds: learnModule ? [learnModule.id] : [],
     traineeIds: trainee ? [trainee.id] : [],
+    ...(learnModule && scenario && { lessons_first: true }),
   };
   return (
     <>
       <p className="mb-2 text-sm">
         <Link href={`/a/${slug}/test`} className="text-muted-foreground hover:underline">
-          ← Assignments
+          ← All assignments
         </Link>
       </p>
       <PageHeader

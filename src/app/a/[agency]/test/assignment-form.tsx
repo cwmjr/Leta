@@ -4,8 +4,8 @@ import { useId, useState, useSyncExternalStore, useTransition } from "react";
 import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ChoiceGroup } from "@/components/forms/choice-group";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormMessage } from "@/components/forms/form-message";
 import { PRESETS, summarizeRules, type AssignmentRules } from "@/lib/scenarios/rules";
@@ -234,21 +234,25 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
           <details open={!preset} className="rounded-xl border px-4 py-3">
             <summary className="cursor-pointer text-sm font-medium">Change the Rules</summary>
             <div className="mt-4 space-y-4">
+              <ChoiceGroup
+                legend="Results"
+                value={a.results}
+                onChange={(v) => set({ results: v as ResultsMode })}
+                choices={[
+                  { value: "after_review", label: "After review", hint: "Hidden until staff show them" },
+                  { value: "immediate", label: "Right away", hint: "With AI feedback" },
+                ]}
+              />
+              <ChoiceGroup
+                legend="Forms"
+                value={a.forms_mode}
+                onChange={(v) => set({ forms_mode: v as FormsMode })}
+                choices={[
+                  { value: "identify", label: "They work it out", hint: "Which forms the call needs" },
+                  { value: "shown", label: "Shown to them", hint: "Which forms to fill in" },
+                ]}
+              />
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-results`}>Results</Label>
-                  <NativeSelect id={`${id}-results`} value={a.results} onChange={(e) => set({ results: e.target.value as ResultsMode })}>
-                    <option value="after_review">Hidden until staff show them</option>
-                    <option value="immediate">Shown right away, with AI feedback</option>
-                  </NativeSelect>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`${id}-forms`}>Forms</Label>
-                  <NativeSelect id={`${id}-forms`} value={a.forms_mode} onChange={(e) => set({ forms_mode: e.target.value as FormsMode })}>
-                    <option value="identify">They work out which forms are needed</option>
-                    <option value="shown">They&apos;re shown which forms to fill in</option>
-                  </NativeSelect>
-                </div>
                 <div className="space-y-1.5">
                   <Label htmlFor={`${id}-time`}>Minutes for each scenario</Label>
                   <Input id={`${id}-time`} type="number" min={5} max={600} value={a.time_limit_minutes ?? ""} placeholder="No limit" onChange={(e) => set({ time_limit_minutes: e.target.value ? Math.round(Number(e.target.value)) : null })} />

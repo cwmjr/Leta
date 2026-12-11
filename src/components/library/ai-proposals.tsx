@@ -18,16 +18,6 @@ type ProposalRow = {
   quote_verified: boolean;
 };
 
-/** Where each kind of proposal is accepted. */
-export const PROPOSAL_PAGES: Record<ProposalKind, { path: string; label: string }> = {
-  category: { path: "/categories", label: "Categories and events" },
-  event_tag: { path: "/categories", label: "Categories and events" },
-  objective: { path: "/objectives", label: "Objectives" },
-  procedure: { path: "/procedures", label: "Procedures" },
-  policy_rule: { path: "/policy-rules", label: "Policy rules" },
-  field_guidance: { path: "/forms", label: "Forms" },
-};
-
 function Details({ p, forms }: { p: ProposalRow; forms: Map<string, string> }) {
   const v = p.payload;
   const text = (key: string) => (typeof v[key] === "string" ? (v[key] as string) : "");

@@ -58,7 +58,10 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
 
    `config push` also pushes `auth.site_url` from `supabase/config.jsonc`, which every email link is
    built from. It's set to the live site, so change it (and `additional_redirect_urls`) for another
-   deployment. Emailed links expire after one hour.
+   deployment. Emailed links last 24 hours (`otp_expiry`, the most Supabase allows) and work once.
+
+   **Raise the email rate limit** under Authentication → Rate Limits before inviting a class. It's one limit for
+   the whole platform, 30 an hour by default. Invitations that hit it say so, and stay in the box to send later.
 
 3. **Make yourself a platform admin.**
 
@@ -93,7 +96,7 @@ Roles: **platform admin** (runs the platform, can't see agency training data), a
    ```
 
    Sign in at http://localhost:3000/login, open **Platform admin**, create an agency and invite
-   its first admin.
+   its first admin. Their home is **Build**, which walks them through the rest.
 
 ## Tests
 
@@ -164,7 +167,9 @@ render worker can crash.
   Statutes, cases, forms and procedures are shown from the library as they are now, not copied in.
 - **Studio** (admins and FTOs). Lessons have versions like forms do: draft, published, retired. Trainees
   keep the published version until a new one replaces it, and what they've finished stays finished.
-  Publishing needs an admin, or an FTO when `fto_can_publish` is on.
+  Publishing needs an admin, or an FTO when `fto_can_publish` is on. **Publish the module** on a module's page
+  publishes its drafts one after another, then the module: each the way its own page would, checked first if it
+  hasn't been, and one with a serious finding stays a draft, with the reason shown on its row.
 - **AI writer.** "Plan a module" drafts the lessons and a plan for each from the agency's training set,
   documents, forms and procedures; then AI writes lessons from those plans, or rewrites one block. It's
   given the passages it may use, and `src/lib/learn/generate.ts` checks what comes back: citations of
@@ -173,6 +178,14 @@ render worker can crash.
 - **Answers** are in `lesson_keys`, which trainees can't read. The server checks each exercise and shows
   the answers only with the result. A lesson is finished once every exercise has been passed: knowledge
   checks need every answer right, with any number of tries, and the others count when they're handed in.
+- **Starter modules** (`src/lib/learn/starter.ts`). **Report Writing Basics** is five short lessons that hold in any
+  state: who reads a report, facts not conclusions, clear and in order, complete without padding, and a narrative to
+  write. It cites no law and no agency's policy, so nothing has to come out first. **Add it** in the Studio puts it in
+  as drafts, each with a note asking for a read against the agency's own rules; **Publish the module** then checks
+  each lesson against the agency's documents. Its tests hold it to the same rules as any lesson before publishing.
+- **What comes next.** A lesson opened from an assignment goes on to that assignment's next unfinished lesson, in the
+  order its card shows them, even into another module of a course, and its back link returns to the assignment
+  (`?a=` on the lesson's address, `src/lib/scenarios/lesson-order.ts`). Opened anywhere else, it follows its module.
 - **Feedback.** Claude Sonnet 5.5 compares writing with the lesson's criteria and the agency's standards.
   When AI is off, over budget or over the daily limit (`src/lib/learn/limits.ts`), trainees compare their
   work with the model answer instead.
@@ -268,9 +281,11 @@ means nothing conflicts with what's uploaded.
 
 ## Dashboards
 
-- **Where.** Home shows each person what to do next and how things stand. **Trainees** has the list, **Results**,
-  **Mastery** (people by objective) and, for admins, **Review times**. **Admin** has **AI use** and
-  **Activity**. **Platform admin → Agencies** shows people, files and AI spending, and nothing about training.
+- **Where.** Home shows each person what to do next and how things stand; an admin's is Build. A trainee's Home is their to-do list too:
+  the one thing to do next, then every assignment with its lessons and scenarios; their own figures are under
+  **Results**. For staff, **Results** has the list, **Progress**, **Mastery** (people by objective) and, for admins,
+  **Review times**. **More settings** has **AI use** and **Activity**. **Platform admin → Agencies** shows people, files and
+  AI spending, and nothing about training.
 - **What counts.** Assigned tests that are handed in, once their results are out. If someone did a scenario more than
   once, the last time counts. An objective is judged by the tasks of its kind, or by the whole test when there are
   none. Practice never counts. Trainees see the same figures for themselves as staff do.
@@ -297,19 +312,75 @@ An agency's admin can let one platform admin look into their agency for up to se
   and the activity log. Never what trainees wrote, scenario answers, conversations with the tutor, footage or files.
   Nothing can be changed.
 
+## Build
+
+An admin's home is **Build** (`/a/[agency]/build`): what needs them, then five steps from an empty library to
+training trainees can do. Each step is a page of its own, with every step across its top and **Next** at its
+bottom; the first step not done is amber, steps done are green (`src/lib/build/steps.ts`).
+
+1. **Policy.** Upload the policy manual and general orders. Once a document is read, AI suggests categories, events,
+   objectives, procedures and policy rules from it, and they're **accepted straight away**, in the order the library
+   needs them. Suggestions whose quote wasn't found in the document wait for a person under AI suggestions. Each upload
+   runs as separate requests from the browser (read, suggest, accept), so a long manual doesn't run out of time.
+2. **Laws.** If the agency's state code is in the shared library, it's ticked from there, by AI suggestion or by
+   pasted citations; if it isn't, the same page uploads it.
+3. **Report standards.** Upload the report-writing manual. Once it's read, AI sets up the incident, arrest and
+   supplemental reports from it, a request each, and any other kind is a button (`buildReportType` in
+   `src/app/a/[agency]/build/actions.ts`). Without AI, or if AI can't, the ready-made template is used.
+4. **Footage and forms** (optional). Upload body-cam footage and forms.
+5. **Lessons and tests.** Say what to teach once. AI plans a **topic** (a module) and a test to match, linked by
+   `scenarios.module_id` (`20261214000100_scenario_module.sql`), then writes each lesson and the test, checking each
+   against law and policy, from the browser so each is saved as it's done. A test can be built on footage: AI can't
+   watch video, so the admin gives what happens in it, starting from the footage's notes. The topic's page shows its
+   lessons and test to read, and one button for what's next: finish writing, make the test, publish everything (each
+   the way its own page would, a serious finding keeping it a draft), then **Assign to trainees**, which opens a new
+   assignment with the topic's lessons first, then its test. The Report Writing Basics starter is offered here too.
+
+FTOs who may build training get **Create training**, which is step 5 alone; the library is an admin's.
+
+## Look
+
+Pages are a light blue-gray with white cards on them; a bordered panel inside the page is a card by default
+(`globals.css`). Where something stands has a color: green for done (`--done`), amber for do this next (`--next`,
+and `--next-fill` to fill a mark or edge a card), gray for later. A few choices show as buttons to click
+(`src/components/forms/choice-group.tsx`) instead of a dropdown: roles, FTOs and cohorts when there are a few, test or
+practice, difficulty, when results show, how forms are given, the tutor's scope, a document's kind. Long lists stay
+dropdowns.
+
 ## Finding your way around
 
-- **Tabs by role.** Trainees see Home, Learn, Test and Law. Staff see their own work first: Home, Review, Trainees,
-  Assignments and Studio, then Learn and Law. Admins also get Library and Admin. On narrow screens the tabs become a
-  menu named after the page you're on (`src/components/shell/main-nav.tsx`).
+- **The menu** runs down the left in navy (`src/components/shell/sidebar.tsx`), with each role's few main pages and,
+  smaller under a line, lookups and settings. On narrow screens it's a navy bar whose Menu button slides it in.
+  - **Admins:** Build, People, Review, Results; then Law and tutor, Trainee view, More settings.
+  - **FTOs:** Home, Review, My trainees, and Create training when the agency lets FTOs build; then Law and tutor, and
+    Trainee view.
+  - **Trainees:** Home (their assignments), Learn (lessons, and practice scenarios under them), Results, Law. Old
+    links to `/test` and `/practice` take them to the right one of these.
+  - **Platform admins:** Agencies, Demo requests, Shared law, Public links.
+  An agency's brand color, if it sets one in its settings, is its menu's color.
+- **Results** (My trainees, for FTOs) has three tabs: Trainees, Progress, and Assignments (`/test`).
+- **More settings** (`/admin`) lists everything that isn't on the main pages, in three groups: the Library part by
+  part, the Studio's full editors (modules and lessons, tests, courses, compliance checks), and the agency's
+  settings, AI use and activity log.
 - **Studio for FTOs** only when the agency turns on *FTOs build lessons and scenarios* in Settings, and publishing as
   well only with *and publish them*. Otherwise FTOs review and assign what admins publish. `requireBuilder` in
   `src/lib/tenant/guards.ts` checks it on every Studio page and action.
-- **The Library** is in three groups down the side: policy and forms, law, and how training is organized. Statutes,
-  codes and cases are one section with three views. What AI suggests from the agency's documents waits on the page
-  it belongs to; the overview starts it.
+- **The Library** is in three groups down the side, by how much a new agency needs them (`src/lib/library/sections.ts`):
+  **Start here** (documents, and statutes and cases), **Add when you need them** (forms, procedures, report types,
+  footage) and **AI can suggest these** (categories and events, objectives, policy rules). The overview lists every
+  section with what's in it, and marks the first two as needed while they're empty. Statutes, codes and cases are one
+  section with three views.
+- **AI suggestions.** The overview has AI read the documents; what it suggests waits under **AI suggestions**, all
+  in one place, and on the page each belongs to. **Accept all** adds them in the order the library needs them
+  (categories and events before what names them) and leaves any whose quote wasn't found in its document for a
+  person to check.
 - **People** is one table: role, FTO and cohort for everyone, changed in place or for many trainees at once. A new
   trainee can be paired with an FTO in the invitation.
+- **Inviting** (`src/lib/invites.ts`). One person, or a list pasted from a spreadsheet: a name, email and badge or
+  cadet number per line, read by `src/lib/invite-list.ts`, which the dialog's preview uses too. The invitation names
+  the agency and who sent it (`supabase/templates/invite.html` reads them from the user's metadata). Someone invited
+  before who never accepted gets a new invitation; someone who already signs in is added straight away and emailed to
+  say so. **Not accepted yet** lists who hasn't, and one button sends them all again.
 - **Shortcuts.** A published scenario or module has **Assign**, a trainee's page has **Assign work**, publishing offers
   to assign it, and a review has **Next one**.
 - **Asking first.** Anything hard to undo asks in the app's own dialog (`src/components/ui/confirm.tsx`), with buttons
@@ -346,6 +417,7 @@ one passage needs its words selected first; a comment on the whole section or ta
 - **Public links.** On a published module or lesson there, platform admins get **Share publicly**. Anyone with
   the link opens it at `/share/…` without signing in; search engines are told not to list it. Links can end on
   a date and be turned off for good. **Platform admin → Public links** lists them all with their numbers.
+- **Asking for a demo.** The links' pages have a **Request a demo** button. See [Requests for a demo](#requests-for-a-demo).
 - **Only the demo agency.** A database trigger refuses a link for any other agency, for the server's secret key
   too, and a link stops if its agency stops being the demo agency.
 - **What visitors can reach.** The `anon` role can't read any table and can call one function,
@@ -359,6 +431,20 @@ one passage needs its words selected first; a comment on the whole section or ta
 - **Copying.** Admins and FTOs of any agency can copy a published demo module into their studio as drafts.
   References to the demo agency's documents, forms and procedures are taken out, and each lesson lists what to
   put in their place.
+
+## Requests for a demo
+
+- **Where.** The homepage and every public demo link have **Request a demo**, and a panel after each demo lesson asks
+  again. Both open `/request-demo`, a public form: name, work email, agency and state, and optionally phone, title,
+  how many sworn officers and what they'd like to see.
+- **What happens.** The server keeps each request in `demo_requests` and emails every platform admin, with where it
+  came from: the homepage, or which demo link. **Platform admin → Demo requests** lists them, newest first, with how
+  each is going (new, contacted, closed); the Agencies page says when new ones are waiting.
+- **Bots.** A field people never see catches simple bots, Vercel BotID checks the rest, and one network can send five
+  a day. A request BotID takes for a bot is kept but nobody is emailed; it's listed apart, in case it's real. Links to
+  the form are full page loads, so BotID's script is ready there (`src/instrumentation-client.ts`).
+- **Who sees them.** Only platform admins read requests, and they change only how each is going
+  (`20261213000100_demo_requests.sql`). Visitors and agency members can't read or write them.
 
 ## Cache Components
 

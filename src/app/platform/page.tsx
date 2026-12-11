@@ -56,7 +56,12 @@ export default function PlatformHome() {
 async function PlatformHomeContent() {
   const user = await requirePlatformAdmin();
   const supabase = await createClient();
-  const [{ data }, shared, grants] = await Promise.all([supabase.rpc("platform_agency_overview"), getMonthSpend(null), listMyGrants(user.id)]);
+  const [{ data }, shared, grants, { count: newRequests }] = await Promise.all([
+    supabase.rpc("platform_agency_overview"),
+    getMonthSpend(null),
+    listMyGrants(user.id),
+    supabase.from("demo_requests").select("id", { count: "exact", head: true }).eq("status", "new").eq("likely_bot", false),
+  ]);
   const rows = (data ?? []) as OverviewRow[];
   const customers = rows.filter((r) => !r.is_demo);
   const letIn = new Set(grants.map((g) => g.agency_id));
@@ -70,6 +75,14 @@ async function PlatformHomeContent() {
         description="Each agency's training data is private to it. You see counts and spend only."
         actions={<CreateAgencyDialog action={createAgency} demoExists={hasDemo} />}
       />
+      {(newRequests ?? 0) > 0 && (
+        <Link href="/platform/requests" className="mb-6 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm hover:bg-primary/10">
+          <span className="flex-1 font-medium">
+            {newRequests === 1 ? "1 agency has" : `${newRequests} agencies have`} asked for a demo
+          </span>
+          <span className="underline underline-offset-4">See requests</span>
+        </Link>
+      )}
       {rows.length === 0 ? (
         <EmptyState icon={Building2Icon} title="No Agencies Yet">
           Create the first agency and invite its admin. You can also create the demo agency used for

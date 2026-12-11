@@ -12,7 +12,7 @@ import { listCheckOverview } from "@/lib/compliance/store";
 import { getModule, listCategoryNames, listDrafts, listLessons, listModules, listPrerequisites, mayPublish } from "@/lib/learn/store";
 import { MODULE_STATUS_LABELS } from "@/lib/learn/types";
 import { requireBuilder } from "@/lib/tenant/guards";
-import { createLesson, deleteModule, reorderLessons, saveModule, setModuleStatus, writeLessonWithAi } from "../../actions";
+import { createLesson, deleteModule, publishLessonDraft, reorderLessons, saveModule, setModuleStatus, writeLessonWithAi } from "../../actions";
 import { checkLatest } from "../../compliance/actions";
 import { AddLessonForm, LessonList } from "./lesson-list";
 import { ModuleDetails } from "./module-details";
@@ -46,7 +46,9 @@ async function Content({ params }: Pick<Props, "params">) {
   const canPublish = mayPublish(agency, membership.role);
   const published = learnModule.status === "published";
   const anyLive = lessons.some((l) => l.current_version_id && !l.archived_at);
+  const anyDrafts = lessons.some((l) => !l.archived_at && (drafts.get(l.id)?.blocks.length ?? 0) > 0);
   const status = setModuleStatus.bind(null, slug, learnModule.id);
+  const aiReady = isAiConfigured();
 
   return (
     <>
@@ -80,8 +82,14 @@ async function Content({ params }: Pick<Props, "params">) {
                 Unpublish
               </ConfirmActionButton>
             )}
-            {canPublish && !published && (
-              <ConfirmActionButton label="Publish module" variant="default" disabled={!anyLive} title={anyLive ? undefined : "Publish at least one lesson first"} action={status.bind(null, "published")}>
+            {canPublish && !published && anyDrafts && (
+              // Its drafts are published with it, from the list below, which shows how each one goes.
+              <a href="#publish-all" className={buttonVariants({ size: "sm" })}>
+                Publish module
+              </a>
+            )}
+            {canPublish && !published && !anyDrafts && (
+              <ConfirmActionButton label="Publish module" variant="default" disabled={!anyLive} title={anyLive ? undefined : "Add a lesson and write it first"} action={status.bind(null, "published")}>
                 Publish module
               </ConfirmActionButton>
             )}
@@ -107,11 +115,25 @@ async function Content({ params }: Pick<Props, "params">) {
               checks: checks.filter((c) => c.content_id === l.id),
             }))}
             reorder={reorderLessons.bind(null, slug)}
-            write={isAiConfigured() ? writeLessonWithAi.bind(null, slug) : undefined}
+            write={aiReady ? writeLessonWithAi.bind(null, slug) : undefined}
             check={async (lessonId) => {
               "use server";
               return checkLatest(slug, "lesson", lessonId, "written");
             }}
+            publish={
+              canPublish
+                ? {
+                    lesson: publishLessonDraft.bind(null, slug),
+                    check: aiReady
+                      ? async (lessonId: string) => {
+                          "use server";
+                          return checkLatest(slug, "lesson", lessonId, "publish");
+                        }
+                      : undefined,
+                    module: published ? undefined : status.bind(null, "published"),
+                  }
+                : undefined
+            }
           />
           <AddLessonForm create={createLesson.bind(null, slug, learnModule.id)} />
         </section>

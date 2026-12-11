@@ -1,23 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NavLinks } from "@/components/shell/nav-links";
+import { ArrowLeftIcon } from "lucide-react";
 
-/** Agency management links; the overview and library provide their own navigation. */
+/** On a page reached from More settings, the way back to it. People is a main page of its own, so it has none. */
 export function AdminNav({ base }: { base: string }) {
   const pathname = usePathname();
-  if (pathname === base || pathname.startsWith(`${base}/library`)) return null;
+  if (pathname === base || pathname.startsWith(`${base}/people`) || pathname.startsWith(`${base}/pairings`) || pathname.startsWith(`${base}/cohorts`)) return null;
   return (
-    <NavLinks
-      label="Admin"
-      className="border-b pb-2"
-      items={[
-        { href: base, label: "Manage", exact: true },
-        { href: `${base}/people`, label: "People", also: [`${base}/pairings`, `${base}/cohorts`] },
-        { href: `${base}/settings`, label: "Settings" },
-        { href: `${base}/ai`, label: "AI use" },
-        { href: `${base}/activity`, label: "Activity" },
-      ]}
-    />
+    <Link href={base} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground hover:underline">
+      <ArrowLeftIcon className="size-4" aria-hidden />
+      More settings
+    </Link>
   );
 }

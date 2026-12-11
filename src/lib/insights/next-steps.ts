@@ -2,6 +2,7 @@
 
 import type { AssignedWork } from "@/lib/scenarios/assignments";
 import type { ModuleOverview } from "@/lib/learn/store";
+import { assignmentPath, lessonOrder, lessonPath } from "@/lib/scenarios/lesson-order";
 
 export type NextStep = {
   key: string;
@@ -19,13 +20,14 @@ const passed = (iso: string | null, now: number) => iso !== null && Date.parse(i
 
 /**
  * Work that came back first, then tests that are open, then assignments by date, then the next lesson. An assignment
- * that hasn't opened yet isn't anything to do.
+ * that hasn't opened yet isn't anything to do. One with lessons left goes straight to the next of them; one with only
+ * scenarios left goes to its card, where they're started.
  */
-export function nextSteps(assigned: Pick<AssignedWork, "assignment" | "lessons" | "scenarios">[], modules: Pick<ModuleOverview, "module" | "lessons" | "waitingFor">[], completed: ReadonlySet<string>, now: number): NextStep[] {
+export function nextSteps(assigned: (Pick<AssignedWork, "assignment" | "lessons" | "scenarios"> & Partial<Pick<AssignedWork, "courses">>)[], modules: Pick<ModuleOverview, "module" | "lessons" | "waitingFor">[], completed: ReadonlySet<string>, now: number): NextStep[] {
   const returned: NextStep[] = [];
   const open: NextStep[] = [];
   const due: NextStep[] = [];
-  for (const { assignment: a, lessons, scenarios } of assigned) {
+  for (const { assignment: a, lessons, scenarios, courses = [] } of assigned) {
     for (const { scenario, attempts } of scenarios) {
       const current = attempts.find((x) => x.status === "in_progress");
       if (!current) continue;
@@ -38,7 +40,16 @@ export function nextSteps(assigned: Pick<AssignedWork, "assignment" | "lessons" 
     const testsLeft = scenarios.filter((s) => s.scenario.current_version_id && !s.scenario.archived_at && s.attempts.length === 0).length;
     if (!lessonsLeft && !testsLeft) continue;
     const left = [lessonsLeft && `${lessonsLeft} ${lessonsLeft === 1 ? "lesson" : "lessons"}`, testsLeft && `${testsLeft} ${testsLeft === 1 ? "scenario" : "scenarios"}`].filter(Boolean).join(" and ");
-    due.push({ key: a.id, path: `/test#a-${a.id}`, title: a.title, note: `${left} to do`, at: a.due_at, late: passed(a.due_at, now), action: "Open assignment" });
+    const lesson = lessonOrder({ lessons, courses }).find((l) => !l.done);
+    due.push({
+      key: a.id,
+      path: lesson ? lessonPath(lesson.id, a.id) : assignmentPath(a.id),
+      title: a.title,
+      note: lesson ? `${left} to do. Next: ${lesson.title}` : `${left} to do`,
+      at: a.due_at,
+      late: passed(a.due_at, now),
+      action: lesson ? (lessons.some((l) => l.done) ? "Continue" : "Start") : "Open assignment",
+    });
   }
   due.sort((x, y) => (x.at ?? "9").localeCompare(y.at ?? "9"));
   const steps = [...returned, ...open, ...due];

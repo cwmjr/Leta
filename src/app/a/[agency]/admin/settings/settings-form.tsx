@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ChoiceGroup } from "@/components/forms/choice-group";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useActionForm } from "@/components/forms/use-action-form";
@@ -98,13 +98,15 @@ export function SettingsForm({
             <span className="block text-muted-foreground">Off: an agency admin publishes what FTOs write.</span>
           </span>
         </label>
-        <div className="space-y-2">
-          <Label htmlFor="tutorScope">AI tutor searches</Label>
-          <NativeSelect id="tutorScope" name="tutorScope" defaultValue={agency.settings.tutor_scope}>
-            <option value="training_set">Only the statutes and cases selected for training</option>
-            <option value="whole_library">The whole law library (others labeled &quot;outside training set&quot;)</option>
-          </NativeSelect>
-        </div>
+        <ChoiceGroup
+          legend="AI tutor searches"
+          name="tutorScope"
+          defaultValue={agency.settings.tutor_scope}
+          choices={[
+            { value: "training_set", label: "Your training set", hint: "Only the statutes and cases you train on" },
+            { value: "whole_library", label: "The whole law library", hint: "Others are labeled \"outside training set\"" },
+          ]}
+        />
       </section>
 
       {!state.ok && <FormMessage state={state} />}

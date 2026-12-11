@@ -9,7 +9,9 @@ import { closedBook } from "@/components/scenario/closed-book";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
-import { getVersion, lessonAttempts, lessonObjectives, listSources, memberModules } from "@/lib/learn/store";
+import { getVersion, isUuid, lessonAttempts, lessonObjectives, listSources, memberModules } from "@/lib/learn/store";
+import { myWork } from "@/lib/scenarios/assignments";
+import { assignmentPath, lessonOrder, lessonPath, nextInAssignment } from "@/lib/scenarios/lesson-order";
 import { requireMembership } from "@/lib/tenant/guards";
 import { canBuildTraining, isStaffRole } from "@/lib/types";
 import { finishLesson, submitBlock } from "../../actions";
@@ -20,16 +22,19 @@ export const maxDuration = 120;
 
 type Props = PageProps<"/a/[agency]/learn/lessons/[lessonId]">;
 
-export default function LessonPage({ params }: Props) {
+export default function LessonPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Content params={params} />
+      <Content params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Content({ params }: Pick<Props, "params">) {
+async function Content({ params, searchParams }: Props) {
   const { agency: slug, lessonId } = await params;
+  // The assignment it was opened from, if any: then Next and Back follow that assignment, not the module.
+  const { a } = await searchParams;
+  const from = typeof a === "string" && isUuid(a) ? a : null;
   const { agency, membership, user } = await requireMembership(slug);
   const closed = await closedBook(slug, agency.id, user.id, "library");
   if (closed) return closed;
@@ -62,14 +67,26 @@ async function Content({ params }: Pick<Props, "params">) {
   ]);
   const at = entry.lessons.indexOf(lesson);
   // The next lesson still to do, or back to the module once they all are.
-  const next = [...entry.lessons.slice(at + 1), ...entry.lessons.slice(0, at)].find((l) => !completed.has(l.id));
+  const nextInModule = [...entry.lessons.slice(at + 1), ...entry.lessons.slice(0, at)].find((l) => !completed.has(l.id));
+  let next = nextInModule ? { href: `/a/${slug}${lessonPath(nextInModule.id)}`, label: `Next: ${nextInModule.title}` } : { href: back, label: "Back to the module" };
+  let up = { href: back, label: entry.module.title };
+  // Opened from an assignment: a course can run across modules, and an assignment can hold some of a module's
+  // lessons and not others, so its own order decides what's next.
+  const work = !staff && from ? (await myWork(agency.id, user.id)).assigned.find((w) => w.assignment.id === from) : undefined;
+  const order = work ? lessonOrder(work) : [];
+  if (work && order.some((l) => l.id === lesson.id)) {
+    const after = nextInAssignment(order, lesson.id, completed);
+    const home = `/a/${slug}${assignmentPath(work.assignment.id)}`;
+    up = { href: home, label: work.assignment.title };
+    next = after ? { href: `/a/${slug}${lessonPath(after.id, work.assignment.id)}`, label: `Next: ${after.title}` } : { href: home, label: `Back to ${work.assignment.title}` };
+  }
   const teaches = objectives.get(lesson.id) ?? [];
 
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href={back} className="text-muted-foreground hover:underline">
-          ← {entry.module.title}
+        <Link href={up.href} className="text-muted-foreground hover:underline">
+          ← {up.label}
         </Link>
       </p>
       <PageHeader
@@ -106,7 +123,7 @@ async function Content({ params }: Pick<Props, "params">) {
         userId={user.id}
         submit={submitBlock.bind(null, slug, version.id)}
         complete={finishLesson.bind(null, slug, version.id)}
-        next={next ? { href: `/a/${slug}/learn/lessons/${next.id}`, label: `Next: ${next.title}` } : { href: back, label: "Back to the module" }}
+        next={next}
       />
     </>
   );

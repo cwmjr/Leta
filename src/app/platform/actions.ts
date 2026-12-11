@@ -189,8 +189,8 @@ export async function inviteAgencyAdmin(_prev: ActionState, formData: FormData):
   revalidatePath(`/platform/agencies/${parsed.data.agencyId}`);
   return {
     ok: true,
-    message: result.existingUser
+    message: result.outcome === "added"
       ? `${parsed.data.fullName} was added as an admin.`
-      : `Invitation sent to ${parsed.data.email}.`,
+      : `Invitation sent to ${parsed.data.email}. The link lasts 24 hours.`,
   };
 }

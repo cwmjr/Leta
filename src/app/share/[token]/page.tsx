@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { RequestDemoPanel } from "@/components/share/request-demo";
 import { getShared } from "@/lib/share/content";
 import { trackShared } from "./actions";
 import { SharedLessonList } from "./shared-lesson-list";
@@ -35,6 +36,7 @@ async function Content({ params }: Pick<Props, "params">) {
     <>
       <PageHeader title={shared.module.title} description={shared.module.description} />
       <SharedLessonList token={token} lessons={shared.lessons} track={trackShared.bind(null, token, null, "view")} />
+      <RequestDemoPanel />
     </>
   );
 }

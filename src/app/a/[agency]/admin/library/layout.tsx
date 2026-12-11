@@ -1,5 +1,8 @@
 import { Suspense } from "react";
-import { SectionNav } from "@/components/shell/section-nav";
+import { SectionNav, type NavGroup } from "@/components/shell/section-nav";
+import { LIBRARY_GROUPS, LIBRARY_SECTIONS } from "@/lib/library/sections";
+import { createClient } from "@/lib/supabase/server";
+import { requireMembership } from "@/lib/tenant/guards";
 
 export default function LibraryLayout({ children, params }: LayoutProps<"/a/[agency]/admin/library">) {
   return (
@@ -15,33 +18,23 @@ export default function LibraryLayout({ children, params }: LayoutProps<"/a/[age
 }
 
 async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
-  const { agency } = await params;
-  const base = `/a/${agency}/admin/library`;
-  return (
-    <SectionNav
-      label="Library"
-      groups={[
-        { items: [{ href: base, label: "Overview", exact: true, also: [`${base}/ai-setup`] }] },
-        {
-          title: "Policy and Forms",
-          items: [
-            { href: `${base}/documents`, label: "Documents" },
-            { href: `${base}/forms`, label: "Forms" },
-            { href: `${base}/procedures`, label: "Procedures" },
-            { href: `${base}/report-types`, label: "Report types" },
-            { href: `${base}/footage`, label: "Footage" },
-          ],
-        },
-        { title: "Law", items: [{ href: `${base}/training-set`, label: "Statutes and cases", also: [`${base}/law`, `${base}/cases`] }] },
-        {
-          title: "Training Setup",
-          items: [
-            { href: `${base}/categories`, label: "Categories and events" },
-            { href: `${base}/objectives`, label: "Objectives" },
-            { href: `${base}/policy-rules`, label: "Policy rules" },
-          ],
-        },
-      ]}
-    />
-  );
+  const { agency: slug } = await params;
+  const { agency } = await requireMembership(slug, ["admin"]);
+  const supabase = await createClient();
+  const { count } = await supabase.from("ai_proposals").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("status", "pending");
+  const base = `/a/${slug}/admin/library`;
+  const groups: NavGroup[] = [
+    {
+      items: [
+        { href: base, label: "Overview", exact: true, also: [`${base}/ai-setup`] },
+        // Everything AI suggested from the documents, to accept in one place. Only while some are waiting.
+        ...((count ?? 0) > 0 ? [{ href: `${base}/suggestions`, label: `AI suggestions (${count})` }] : []),
+      ],
+    },
+    ...LIBRARY_GROUPS.map((g) => ({
+      title: g.title,
+      items: LIBRARY_SECTIONS.filter((s) => s.group === g.id).map((s) => ({ href: `${base}${s.path}`, label: s.label, also: s.also?.map((a) => `${base}${a}`) })),
+    })),
+  ];
+  return <SectionNav label="Library" groups={groups} />;
 }

@@ -18,6 +18,10 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-done: var(--done);
+  --color-next: var(--next);
+  --color-next-fill: var(--next-fill);
+  --color-later: var(--later);
   --color-heat-1: var(--heat-1);
   --color-heat-2: var(--heat-2);
   --color-heat-3: var(--heat-3);
@@ -54,7 +58,8 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
+  /* Pages are a light blue-gray, with white cards on them, so a page reads as blocks instead of one white sheet. */
+  --background: oklch(0.962 0.011 258);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -62,17 +67,25 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.33 0.07 258);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.52 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.935 0.022 258);
+  --secondary-foreground: oklch(0.3 0.06 258);
+  /* A shade darker than the page, so hovering and chips still show on it. */
+  --muted: oklch(0.94 0.014 258);
+  --muted-foreground: oklch(0.5 0.012 258);
+  /* What a menu item or a ghost button gets when it's pointed at: a light navy tint. */
+  --accent: oklch(0.925 0.03 258);
+  --accent-foreground: oklch(0.28 0.07 258);
   /* Also readable on its own light tints, which badges and messages use. */
   --destructive: oklch(0.49 0.2 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0.895 0.012 258);
+  --input: oklch(0.86 0.014 258);
   --ring: oklch(0.55 0.08 258);
+  /* Where things stand: done, do this next, and for later. Text colors, readable on white and on their tints. */
+  --done: oklch(0.52 0.12 155);
+  --next: oklch(0.52 0.12 60);
+  --later: oklch(0.6 0.01 258);
+  /* Amber to fill a mark or edge a card with: bright, so dark text goes on it, not white. */
+  --next-fill: oklch(0.82 0.15 78);
   /* One hue from little to much, for grids of figures. Dark text goes on the first three, white on the others. */
   --heat-1: oklch(0.94 0.025 258);
   --heat-2: oklch(0.85 0.055 258);
@@ -85,14 +98,15 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.33 0.07 258);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* The menu down the left: navy, with the page you're on picked out in a lighter navy and an amber edge. */
+  --sidebar: oklch(0.27 0.065 258);
+  --sidebar-foreground: oklch(0.93 0.015 258);
+  --sidebar-primary: oklch(0.8 0.14 75);
+  --sidebar-primary-foreground: oklch(0.2 0.04 258);
+  --sidebar-accent: oklch(0.36 0.075 258);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.8 0.14 75);
 }
 
 .dark {
@@ -149,5 +163,16 @@
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  /*
+   * On the tinted page, a bordered panel is a white card. Many lists and panels are just "rounded-xl border"; this
+   * gives them the card's white without repeating it on each. Any background a panel names itself still wins, since
+   * utilities come after components. Buttons and badges, whose borders are transparent, keep their own.
+   */
+  main :where(.rounded-xl.border, .rounded-lg.border):not(.border-transparent) {
+    background-color: var(--color-card);
   }
 }
