@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ChipPicker } from "@/components/forms/chip-picker";
+import { ChoiceGroup } from "@/components/forms/choice-group";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { formatUsd } from "@/lib/ai/models";
@@ -21,14 +22,17 @@ import type { PlanRequest, ScenarioPlanState } from "./actions";
 
 type Named = { id: string; name: string };
 
-export function PoolSelect(props: React.ComponentProps<"select">) {
-  return (
-    <NativeSelect {...props}>
-      <option value="test">Test: only when it&apos;s assigned</option>
-      <option value="practice">Practice: open to every trainee</option>
-    </NativeSelect>
-  );
+const POOLS = [
+  { value: "test", label: "Test", hint: "Only when it's assigned" },
+  { value: "practice", label: "Practice", hint: "Open to every trainee" },
+];
+
+/** Test or practice, as two buttons. Controlled with value and onChange, or in a form by name. */
+export function PoolChoice({ name, value, defaultValue, onChange, disabled }: { name?: string; value?: ScenarioPool; defaultValue?: ScenarioPool; onChange?: (pool: ScenarioPool) => void; disabled?: boolean }) {
+  return <ChoiceGroup legend="Used for" name={name} value={value} defaultValue={defaultValue} onChange={(v) => onChange?.(v as ScenarioPool)} choices={POOLS} className="grid-cols-2" disabled={disabled} />;
 }
+
+const DIFFICULTIES = (Object.keys(DIFFICULTY_LABELS) as ScenarioDifficulty[]).map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }));
 
 export function NewScenarioDialog({ create, categories }: { create: (prev: ActionState, formData: FormData) => Promise<ActionState>; categories: Named[] }) {
   const [state, action] = useActionState(create, initialActionState);
@@ -62,10 +66,7 @@ export function NewScenarioDialog({ create, categories }: { create: (prev: Actio
                 ))}
               </NativeSelect>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="new-pool">Used for</Label>
-              <PoolSelect id="new-pool" name="pool" defaultValue="test" />
-            </div>
+            <PoolChoice name="pool" defaultValue="test" />
           </div>
           <FormMessage state={state} />
           <DialogFooter>
@@ -128,22 +129,9 @@ export function PlanScenariosForm({ plan, categories, reportTypes }: { plan: (in
           </div>
         </div>
       </div>
+      <PoolChoice value={pool} onChange={setPool} disabled={pending} />
+      <ChoiceGroup legend="Difficulty" value={difficulty} onChange={(v) => setDifficulty(v as ScenarioDifficulty | "")} disabled={pending} choices={[{ value: "", label: "A mix" }, ...DIFFICULTIES]} className="grid-cols-2 sm:grid-cols-4" />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="plan-pool">Used for</Label>
-          <PoolSelect id="plan-pool" value={pool} disabled={pending} onChange={(e) => setPool(e.target.value as ScenarioPool)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="plan-difficulty">Difficulty</Label>
-          <NativeSelect id="plan-difficulty" value={difficulty} disabled={pending} onChange={(e) => setDifficulty(e.target.value as ScenarioDifficulty | "")}>
-            <option value="">A mix</option>
-            {(Object.keys(DIFFICULTY_LABELS) as ScenarioDifficulty[]).map((d) => (
-              <option key={d} value={d}>
-                {DIFFICULTY_LABELS[d]}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
         {tasks.includes("report") && (
           <div className="space-y-1.5">
             <Label htmlFor="plan-report">Kind of report</Label>

@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { ChoiceGroup } from "@/components/forms/choice-group";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { MAX_LISTED, linesFor, parseInviteList } from "@/lib/invite-list";
@@ -96,15 +97,10 @@ function OnePerson({ action, cohorts, ftos, onDone }: { action: Action; cohorts:
         <Input id="invite-email" name="email" type="email" autoComplete="off" required />
         <FieldError state={state} name="email" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="invite-role">Role</Label>
-          <RoleSelect id="invite-role" name="role" value={role} onChange={setRole} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="invite-badge">Badge / cadet #</Label>
-          <Input id="invite-badge" name="badgeNumber" autoComplete="off" />
-        </div>
+      <RoleChoice legend="Role" name="role" value={role} onChange={setRole} />
+      <div className="space-y-2">
+        <Label htmlFor="invite-badge">Badge / cadet # (optional)</Label>
+        <Input id="invite-badge" name="badgeNumber" autoComplete="off" className="max-w-48" />
       </div>
       {role === "trainee" && <TraineeFields idPrefix="invite" cohorts={cohorts} ftos={ftos} />}
       {!state.ok && <FormMessage state={state} />}
@@ -220,15 +216,8 @@ function ListOfPeople({ inviteList, cohorts, ftos, onDone }: { inviteList: ListA
         </section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-2">
-          <Label htmlFor={`${id}-role`}>Everyone&apos;s role</Label>
-          <RoleSelect id={`${id}-role`} value={role} onChange={setRole} />
-        </div>
-        {role === "trainee" && (
-          <TraineeFields idPrefix={id} cohorts={cohorts} ftos={ftos} fto={{ value: ftoUserId, onChange: setFtoUserId }} cohort={{ value: cohortId, onChange: setCohortId }} />
-        )}
-      </div>
+      <RoleChoice legend="Everyone's role" value={role} onChange={setRole} />
+      {role === "trainee" && <TraineeFields idPrefix={id} cohorts={cohorts} ftos={ftos} fto={{ value: ftoUserId, onChange: setFtoUserId }} cohort={{ value: cohortId, onChange: setCohortId }} />}
 
       {result && !result.ok && (
         <div role="alert" className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
@@ -255,54 +244,51 @@ function ListOfPeople({ inviteList, cohorts, ftos, onDone }: { inviteList: ListA
   );
 }
 
-function RoleSelect({ id, name, value, onChange }: { id: string; name?: string; value: MemberRole; onChange: (role: MemberRole) => void }) {
-  return (
-    <NativeSelect id={id} name={name} value={value} onChange={(e) => onChange(e.target.value as MemberRole)}>
-      <option value="trainee">Trainee</option>
-      <option value="fto">FTO</option>
-      <option value="admin">Agency admin</option>
-    </NativeSelect>
-  );
+const ROLES = [
+  { value: "trainee", label: "Trainee" },
+  { value: "fto", label: "FTO" },
+  { value: "admin", label: "Agency admin" },
+];
+
+function RoleChoice({ legend, name, value, onChange }: { legend: string; name?: string; value: MemberRole; onChange: (role: MemberRole) => void }) {
+  return <ChoiceGroup legend={legend} name={name} value={value} onChange={(v) => onChange(v as MemberRole)} choices={ROLES} className="grid-cols-3" />;
 }
+
+/** Up to this many FTOs or cohorts show as buttons; more, as a dropdown. */
+const AS_BUTTONS = 4;
 
 type Controlled = { value: string; onChange: (value: string) => void };
 
-/** The FTO and cohort a new trainee starts with. Form fields by name, or controlled when `fto` and `cohort` are given. */
+/**
+ * The FTO and cohort a new trainee starts with: buttons when there are a few to choose from, a dropdown when there
+ * are many. Form fields by name, or controlled when `fto` and `cohort` are given.
+ */
 function TraineeFields({ idPrefix, cohorts, ftos, fto, cohort }: { idPrefix: string; cohorts: Cohort[]; ftos: Fto[]; fto?: Controlled; cohort?: Controlled }) {
-  return (
-    <>
-      {ftos.length > 0 && (
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-fto`}>FTO</Label>
-          <NativeSelect
-            id={`${idPrefix}-fto`}
-            name={fto ? undefined : "ftoUserId"}
-            {...(fto ? { value: fto.value, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => fto.onChange(e.target.value) } : { defaultValue: ftos.length === 1 ? ftos[0].userId : "" })}
-          >
-            <option value="">Choose later</option>
-            {ftos.map((f) => (
-              <option key={f.userId} value={f.userId}>
-                {f.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-      )}
+  const ftoChoices = [{ value: "", label: "Choose later" }, ...ftos.map((f) => ({ value: f.userId, label: f.name }))];
+  const cohortChoices = [{ value: "", label: "No cohort" }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))];
+  const pick = (label: string, field: string, choices: { value: string; label: string }[], controlled: Controlled | undefined, initial: string) =>
+    choices.length <= AS_BUTTONS + 1 ? (
+      <ChoiceGroup legend={label} name={controlled ? undefined : field} choices={choices} {...(controlled ? { value: controlled.value, onChange: controlled.onChange } : { defaultValue: initial })} />
+    ) : (
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-cohort`}>Cohort</Label>
+        <Label htmlFor={`${idPrefix}-${field}`}>{label}</Label>
         <NativeSelect
-          id={`${idPrefix}-cohort`}
-          name={cohort ? undefined : "cohortId"}
-          {...(cohort ? { value: cohort.value, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => cohort.onChange(e.target.value) } : { defaultValue: "" })}
+          id={`${idPrefix}-${field}`}
+          name={controlled ? undefined : field}
+          {...(controlled ? { value: controlled.value, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => controlled.onChange(e.target.value) } : { defaultValue: initial })}
         >
-          <option value="">No cohort</option>
-          {cohorts.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
+          {choices.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
             </option>
           ))}
         </NativeSelect>
       </div>
+    );
+  return (
+    <>
+      {ftos.length > 0 && pick("FTO", "ftoUserId", ftoChoices, fto, ftos.length === 1 ? ftos[0].userId : "")}
+      {pick("Cohort", "cohortId", cohortChoices, cohort, "")}
     </>
   );
 }

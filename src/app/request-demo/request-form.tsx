@@ -5,7 +5,7 @@ import { CheckCircle2Icon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ChoiceGroup } from "@/components/forms/choice-group";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { OFFICER_RANGES } from "@/lib/demo-request-types";
@@ -87,17 +87,7 @@ export function RequestDemoForm({ action, source, link }: Props) {
           <FieldError state={state} name="state" />
         </div>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="demo-officers">Sworn officers (optional)</Label>
-        <NativeSelect id="demo-officers" name="officers" defaultValue="">
-          <option value="">Choose</option>
-          {Object.entries(OFFICER_RANGES).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      <ChoiceGroup legend="Sworn officers (optional)" name="officers" choices={Object.entries(OFFICER_RANGES).map(([value, label]) => ({ value, label }))} className="grid-cols-2 sm:grid-cols-4" />
       <div className="space-y-2">
         <Label htmlFor="demo-message">What would you like to see? (optional)</Label>
         <Textarea id="demo-message" name="message" rows={3} maxLength={4000} placeholder="We run two academy classes a year and want FTOs to grade report writing the same way." />

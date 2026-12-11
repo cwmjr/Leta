@@ -22,6 +22,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { ChoiceGroup } from "@/components/forms/choice-group";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import {
@@ -152,20 +153,19 @@ function EditMemberDialog({
         </DialogHeader>
         <form action={formAction} className="space-y-4">
           <input type="hidden" name="membershipId" value={member.id} />
+          <ChoiceGroup
+            legend="Role"
+            name="role"
+            value={role}
+            onChange={(v) => setRole(v as MemberRole)}
+            className="grid-cols-3"
+            choices={[
+              { value: "trainee", label: "Trainee" },
+              { value: "fto", label: "FTO" },
+              { value: "admin", label: "Agency admin" },
+            ]}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor={`role-${member.id}`}>Role</Label>
-              <NativeSelect
-                id={`role-${member.id}`}
-                name="role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as MemberRole)}
-              >
-                <option value="trainee">Trainee</option>
-                <option value="fto">FTO</option>
-                <option value="admin">Agency admin</option>
-              </NativeSelect>
-            </div>
             <div className="space-y-2">
               <Label htmlFor={`badge-${member.id}`}>Badge / cadet #</Label>
               <Input
