@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm";
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,17 +11,18 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { CriteriaEditor, SectionsEditor } from "@/components/studio/report-shape";
 import { aboutCost } from "@/lib/ai/models";
 import { REPORT_TYPE_COST } from "@/lib/scenarios/generate";
 import { REPORT_TEMPLATES } from "@/lib/scenarios/report-templates";
-import { initialActionState, type ActionState } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 import type { ReportTypeDraft, ReportTypeInput } from "./actions";
 
 export function NewReportTypeForm({ create }: { create: (prev: ActionState, formData: FormData) => Promise<ActionState> }) {
-  const [state, action] = useActionState(create, initialActionState);
+  const [state, form] = useActionForm(create);
   return (
-    <form action={action} className="max-w-3xl space-y-3 rounded-xl border bg-card p-4">
+    <form {...form} className="max-w-3xl space-y-3 rounded-xl border bg-card p-4">
       <h2 className="font-medium">Add a Report Type</h2>
       <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <div className="space-y-1.5">

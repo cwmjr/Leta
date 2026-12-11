@@ -1,6 +1,5 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
 import { CheckCircle2Icon, Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,8 +7,9 @@ import { Label } from "@/components/ui/label";
 import { ChoiceGroup } from "@/components/forms/choice-group";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { OFFICER_RANGES } from "@/lib/demo-request-types";
-import { initialActionState, type ActionState } from "@/lib/types";
+import type { ActionState } from "@/lib/types";
 
 type Props = {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function RequestDemoForm({ action, source, link }: Props) {
-  const [state, formAction, pending] = useActionState(action, initialActionState);
+  const [state, form, pending] = useActionForm(action);
 
   if (state.ok) {
     return (
@@ -33,14 +33,7 @@ export function RequestDemoForm({ action, source, link }: Props) {
 
   return (
     <form
-      action={formAction}
-      // Sent by hand, so what they typed stays in the boxes when something needs fixing: a form action on its own
-      // empties the form once it's sent.
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        startTransition(() => formAction(data));
-      }}
+      {...form}
       className="space-y-4 rounded-xl border bg-card p-6"
       noValidate
     >

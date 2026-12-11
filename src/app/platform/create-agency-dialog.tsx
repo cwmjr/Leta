@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { PlusIcon } from "lucide-react";
 import {
   Dialog,
@@ -16,7 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState, type ActionState } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
+import type { ActionState } from "@/lib/types";
 import { slugify } from "@/lib/url";
 
 export function CreateAgencyDialog({
@@ -26,7 +27,7 @@ export function CreateAgencyDialog({
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   demoExists: boolean;
 }) {
-  const [state, formAction] = useActionState(action, initialActionState);
+  const [state, form] = useActionForm(action);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -45,7 +46,7 @@ export function CreateAgencyDialog({
             The agency gets its own private training site. Its first admin invites everyone else.
           </DialogDescription>
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
+        <form {...form} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="agency-name">Agency name</Label>
             <Input

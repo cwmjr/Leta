@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ChoiceGroup } from "@/components/forms/choice-group";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState, type ActionState, type Agency } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
+import type { ActionState, Agency } from "@/lib/types";
 
 export function SettingsForm({
   agency,
@@ -16,14 +17,14 @@ export function SettingsForm({
   agency: Pick<Agency, "name" | "jurisdiction" | "primary_color" | "settings" | "slug" | "state">;
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
 }) {
-  const [state, formAction] = useActionState(action, initialActionState);
+  const [state, form] = useActionForm(action);
   const [builds, setBuilds] = useState(agency.settings.fto_builds_training === true || agency.settings.fto_can_publish);
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message);
   }, [state]);
 
   return (
-    <form action={formAction} className="max-w-xl space-y-6">
+    <form {...form} className="max-w-xl space-y-6">
       <section className="space-y-4">
         <h2 className="font-medium">Agency Profile</h2>
         <div className="space-y-2">

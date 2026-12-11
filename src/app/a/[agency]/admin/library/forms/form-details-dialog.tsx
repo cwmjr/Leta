@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useActionForm } from "@/components/forms/use-action-form";
 import type { DepartmentForm } from "@/lib/library/types";
 import { initialActionState, type ActionState } from "@/lib/types";
 
@@ -34,7 +35,7 @@ export function FormDetailsDialog({
   form?: DepartmentForm;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(async (prev: ActionState, formData: FormData) => {
+  const [state, formProps] = useActionForm(async (prev: ActionState, formData: FormData) => {
     const result = await action(prev, formData);
     if (result.ok) {
       toast.success(result.message ?? "Saved.");
@@ -42,7 +43,7 @@ export function FormDetailsDialog({
       return initialActionState;
     }
     return result;
-  }, initialActionState);
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -64,7 +65,7 @@ export function FormDetailsDialog({
             <DialogDescription>Next you&apos;ll upload the blank form and place its fillable cells.</DialogDescription>
           )}
         </DialogHeader>
-        <form action={formAction} className="space-y-4">
+        <form {...formProps} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
             <div className="space-y-2">
               <Label htmlFor="form-name">Name</Label>

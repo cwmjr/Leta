@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import { Loader2Icon, UserPlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -21,6 +21,7 @@ import { ChoiceGroup } from "@/components/forms/choice-group";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { MAX_LISTED, linesFor, parseInviteList } from "@/lib/invite-list";
+import { useActionForm } from "@/components/forms/use-action-form";
 import { initialActionState, type ActionState, type Cohort, type MemberRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { ListInviteState } from "./actions";
@@ -75,7 +76,7 @@ export function InviteMemberDialog({ action, inviteList, cohorts, ftos = [] }: {
 
 function OnePerson({ action, cohorts, ftos, onDone }: { action: Action; cohorts: Cohort[]; ftos: Fto[]; onDone: () => void }) {
   const [role, setRole] = useState<MemberRole>("trainee");
-  const [state, formAction] = useActionState(async (prev: ActionState, formData: FormData) => {
+  const [state, form] = useActionForm(async (prev: ActionState, formData: FormData) => {
     const result = await action(prev, formData);
     if (result.ok) {
       toast.success(result.message ?? "Invitation sent.");
@@ -83,10 +84,10 @@ function OnePerson({ action, cohorts, ftos, onDone }: { action: Action; cohorts:
       return initialActionState;
     }
     return result;
-  }, initialActionState);
+  });
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="invite-name">Full name</Label>
         <Input id="invite-name" name="fullName" autoComplete="off" required />

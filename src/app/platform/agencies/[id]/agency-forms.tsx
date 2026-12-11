@@ -1,24 +1,25 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { initialActionState, type ActionState, type Agency } from "@/lib/types";
+import { useActionForm } from "@/components/forms/use-action-form";
+import type { ActionState, Agency } from "@/lib/types";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
 
 export function AgencyEditForm({ agency, action }: { agency: Agency; action: Action }) {
-  const [state, formAction] = useActionState(action, initialActionState);
+  const [state, form] = useActionForm(action);
   useEffect(() => {
     if (state.ok && state.message) toast.success(state.message);
   }, [state]);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <input type="hidden" name="agencyId" value={agency.id} />
       <div className="space-y-2">
         <Label htmlFor="edit-name">Name</Label>
@@ -65,17 +66,13 @@ export function AgencyEditForm({ agency, action }: { agency: Agency; action: Act
 }
 
 export function InviteAdminForm({ agencyId, action }: { agencyId: string; action: Action }) {
-  const [state, formAction] = useActionState(action, initialActionState);
-  const ref = useRef<HTMLFormElement>(null);
+  const [state, form] = useActionForm(action);
   useEffect(() => {
-    if (state.ok && state.message) {
-      toast.success(state.message);
-      ref.current?.reset();
-    }
+    if (state.ok && state.message) toast.success(state.message);
   }, [state]);
 
   return (
-    <form ref={ref} action={formAction} className="space-y-3">
+    <form {...form} className="space-y-3">
       <input type="hidden" name="agencyId" value={agencyId} />
       <p className="text-sm font-medium">Invite another admin</p>
       <div className="grid gap-3 sm:grid-cols-2">
