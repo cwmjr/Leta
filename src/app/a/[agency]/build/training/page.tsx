@@ -13,7 +13,7 @@ import { formatUsd } from "@/lib/ai/models";
 import { CHECK_COST } from "@/lib/compliance/cost";
 import { LESSON_COST, PLAN_COST } from "@/lib/learn/generate";
 import { STARTER_MODULES } from "@/lib/learn/starter";
-import { listLessons, listModules } from "@/lib/learn/store";
+import { listLessons, listModules, mayPublish } from "@/lib/learn/store";
 import { PLAN_SCENARIOS_COST, SCENARIO_COST } from "@/lib/scenarios/generate";
 import { listReportTypes } from "@/lib/scenarios/store";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +57,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/training">,
   );
 }
 
-async function Body({ ctx: { agency } }: { ctx: AgencyContext }) {
+async function Body({ ctx: { agency, membership } }: { ctx: AgencyContext }) {
   const slug = agency.slug;
   const supabase = await createClient();
   const [modules, lessons, reportTypes, { data: tests }, { data: videos }, tasks] = await Promise.all([
@@ -119,7 +119,7 @@ async function Body({ ctx: { agency } }: { ctx: AgencyContext }) {
         ))}
       </StepCard>
 
-      <StepCard id="topics-title" title="Your Topics" note="Open one to read its lessons and test, publish them, and assign them.">
+      <StepCard id="topics-title" title="Your Topics" note={mayPublish(agency, membership.role) ? "Open one to read its lessons and test, publish them, and assign them." : "Open one to read its lessons and test. An agency admin publishes them."}>
         {topics.length === 0 ? (
           <p className="rounded-lg border border-dashed px-4 py-5 text-sm text-muted-foreground">None yet.</p>
         ) : (

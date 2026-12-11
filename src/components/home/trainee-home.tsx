@@ -51,9 +51,9 @@ export function TraineeHomeView({ slug, agencyName, greeting, next, active, hasP
       <ScrollToHash />
       <div className="max-w-4xl space-y-8">
         {next ? (
-          <section aria-labelledby="next-title" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <section aria-labelledby="next-title" className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-next-fill bg-card p-4 ring-2 ring-next-fill/30">
             <div className="min-w-60 flex-1 space-y-0.5">
-              <h2 id="next-title" className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <h2 id="next-title" className="text-xs font-semibold tracking-wide text-next uppercase">
                 Up Next
               </h2>
               <p className="flex flex-wrap items-center gap-2 font-medium">
