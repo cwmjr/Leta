@@ -47,7 +47,9 @@ export function Panel({ id, title, note, children, className }: { id: string; ti
 
 export type Meter = { id: string; label: React.ReactNode; percent: number; /** "3 tests" */ note?: string };
 
-/** Shares of the points on one scale, with a mark where "good" starts. */
+const BAR = { good: "bg-done", fair: "bg-next-fill", weak: "bg-destructive" } as const;
+
+/** Shares of the points on one scale, with a mark where "good" starts. The bar is green, amber or red by level; "Needs work" says it in words too. */
 export function Meters({ items, empty }: { items: Meter[]; empty: string }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
@@ -56,11 +58,11 @@ export function Meters({ items, empty }: { items: Meter[]; empty: string }) {
         <li key={m.id} className="space-y-1">
           <div className="flex items-baseline gap-3 text-sm">
             <span className="min-w-0 flex-1">{m.label}</span>
-            {levelOf(m.percent) === "weak" && <Badge variant="outline">{LEVEL_LABELS.weak}</Badge>}
+            {levelOf(m.percent) === "weak" && <Badge variant="destructive">{LEVEL_LABELS.weak}</Badge>}
             <span className="font-medium tabular-nums">{percentText(m.percent)}</span>
           </div>
           <div className="relative h-2 rounded-r-full bg-muted" aria-hidden>
-            <div className="h-full rounded-r-full bg-primary" style={{ width: `${Math.max(m.percent, 0.5)}%` }} />
+            <div className={cn("h-full rounded-r-full", BAR[levelOf(m.percent)])} style={{ width: `${Math.max(m.percent, 0.5)}%` }} />
             <div className="absolute -inset-y-0.5 w-px bg-foreground/40" style={{ left: `${GOOD}%` }} />
           </div>
           {m.note && <p className="text-xs text-muted-foreground">{m.note}</p>}
