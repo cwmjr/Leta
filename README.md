@@ -347,6 +347,14 @@ and `--next-fill` to fill a mark or edge a card), gray for later. A few choices 
 practice, difficulty, when results show, how forms are given, the tutor's scope, a document's kind. Long lists stay
 dropdowns.
 
+**The brand** is the Split Frame brand profile. Its colors are fixed `brand-*` colors in `globals.css`: Night Navy, Paper,
+Brass and Slate. Brass is for the mark, rules and buttons, with Navy text on it; as text it only passes on Navy. Space
+Grotesk (`font-display`) is for the wordmark and the public homepage's headlines; product screens keep Geist. The logo
+(`src/components/brand/logo.tsx`) uses the fixed colors, so an agency's own color never changes it. The public homepage
+(`src/app/page.tsx`) is drawn entirely in the brand. `node scripts/make-brand-icons.mts` makes the favicon and touch
+icon from the symbol, redrawn on the pixel grid at 16 and 32 pixels; `src/app/opengraph-image.png` is the card shown
+when a link to the site is shared.
+
 ## Finding your way around
 
 - **The menu** runs down the left in navy (`src/components/shell/sidebar.tsx`), with each role's few main pages and,
