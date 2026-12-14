@@ -35,8 +35,9 @@ type Props = {
 };
 
 /**
- * The topic's next move, one main button at a time: finish what AI hasn't written, make the test if there's none,
- * publish what's waiting, then assign. Each runs from this page, part by part, showing how each goes.
+ * The topic's next move, one main button at a time: finish what AI hasn't written, publish what's waiting, then
+ * assign. A test is there to add beside it, until there is one. Each runs from this page, part by part, showing how
+ * each goes.
  */
 export function TopicActions(p: Props) {
   const router = useRouter();
@@ -46,7 +47,7 @@ export function TopicActions(p: Props) {
 
   const unwritten = [...p.lessons.filter((l) => l.state === "unwritten").map((l) => ({ ...l, kind: "lesson" as const })), ...p.tests.filter((t) => t.state === "unwritten").map((t) => ({ ...t, kind: "scenario" as const }))];
   const toPublish = [...p.lessons.filter((l) => l.state === "draft" || l.state === "changed").map((l) => ({ ...l, kind: "lesson" as const })), ...p.tests.filter((t) => t.state === "draft" || t.state === "changed").map((t) => ({ ...t, kind: "scenario" as const }))];
-  const allLive = p.modulePublished && p.lessons.length > 0 && p.lessons.every((l) => l.state === "live") && p.tests.length > 0 && p.tests.every((t) => t.state === "live");
+  const allLive = p.modulePublished && p.lessons.length > 0 && p.lessons.every((l) => l.state === "live") && p.tests.every((t) => t.state === "live");
 
   const run = async (name: string, list: RunItem[], work: () => Promise<void>) => {
     setRunning(name);
@@ -83,7 +84,7 @@ export function TopicActions(p: Props) {
         { key: "write", label: "Writing it", state: "waiting" },
       ],
       async () => {
-        const planned = await p.planTest({ intent: p.newTest.intent, categoryId: null, count: 1, pool: "test", difficulty: null, tasks: [...(p.newTest.reportTypeId ? (["report"] as TaskType[]) : []), ...p.newTest.tasks], reportTypeId: p.newTest.reportTypeId, moduleId: p.moduleId, video: null });
+        const planned = await p.planTest({ intent: p.newTest.intent, categoryId: null, count: 1, pool: "test", difficulty: null, tasks: p.newTest.tasks, reportTypeId: p.newTest.reportTypeId, moduleId: p.moduleId, video: null });
         const id = planned.ids?.[0];
         if (!planned.ok || !id) return set("plan", { state: "failed", message: planned.message });
         set("plan", { state: "done" });
@@ -144,27 +145,28 @@ export function TopicActions(p: Props) {
             {running === "write" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
             {running === "write" ? "Writing…" : `Finish writing with AI (${unwritten.length} left)`}
           </Button>
-        ) : p.tests.length === 0 && p.aiReady ? (
-          <Button size="lg" disabled={running !== null} onClick={makeTest}>
-            {running === "test" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            {running === "test" ? "Making the test…" : "Make a test for this topic"}
-          </Button>
         ) : toPublish.length > 0 || !p.modulePublished ? (
           p.canPublish ? (
             <Button size="lg" disabled={running !== null || (toPublish.length === 0 && !p.lessons.some((l) => l.state === "live"))} onClick={publish}>
               {running === "publish" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SendIcon aria-hidden />}
-              {running === "publish" ? "Publishing…" : p.tests.length ? "Publish the lessons and test" : "Publish the lessons"}
+              {running === "publish" ? "Publishing…" : `Publish the ${p.lessons.length === 1 ? "lesson" : "lessons"}${p.tests.length ? " and test" : ""}`}
             </Button>
           ) : (
             <p className="text-sm text-muted-foreground">An agency admin reads and publishes it.</p>
           )
         ) : null}
+        {p.tests.length === 0 && unwritten.length === 0 && p.lessons.length > 0 && p.aiReady && (
+          <Button size="lg" variant="outline" disabled={running !== null} onClick={makeTest}>
+            {running === "test" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
+            {running === "test" ? "Making the test…" : "Add a graded test"}
+          </Button>
+        )}
       </div>
       {!allLive && (
         <p className="text-xs text-muted-foreground">
           {unwritten.length > 0
             ? "Some parts aren't written yet."
-            : "Read each lesson and the test first: open them above. Publishing checks each against your law and policy, and one with a serious finding stays a draft for you to decide."}
+            : "Read it first: open each part below. Publishing checks it against your law and policy, and a part with a serious finding stays a draft for you to decide."}
         </p>
       )}
     </div>

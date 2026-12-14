@@ -3,8 +3,9 @@ import { listTrainingCases, listTrainingStatutes } from "@/lib/law/training";
 import { caseCitation } from "@/lib/law/types";
 import type { Block } from "@/lib/learn/blocks";
 import type { PackForm, SourcePack } from "@/lib/learn/generate";
-import { LessonWriterError, SOURCE_RULES, TIME_LIMIT_MS, attr, describePack, describeForm, gatherPack, inTag, runWriter } from "@/lib/learn/write";
+import { LessonWriterError, SOURCE_RULES, TIME_LIMIT_MS, attr, caseNames, describePack, describeForm, gatherPack, gatherPolicy, inTag, runWriter, statuteNames } from "@/lib/learn/write";
 import type { LearnModule, Lesson } from "@/lib/learn/types";
+import { allowed, planningRulesForTest, withRecipe, withoutRecipe, type Recipe } from "@/lib/learn/recipe";
 import { mapLimit } from "@/lib/map-limit";
 import { findLaw, findPolicy, type SearchContext } from "@/lib/tutor/find";
 import { TASK_LABELS, emptyKey, factTexts, type FormAnswers, type Scenario, type TaskType } from "./content";
@@ -97,18 +98,19 @@ const list = (tag: string, lines: string[]) => inTag(tag, lines.length ? lines.j
 // ---------------------------------------------------------------------------------------------
 // Planning
 // ---------------------------------------------------------------------------------------------
-export type ScenarioRequest = { intent: string; categoryId: string | null; count: number; tasks: TaskType[]; difficulty: ScenarioDifficulty | null; /** What the report task asks for. */ report: { name: string; description: string } | null };
+export type ScenarioRequest = { intent: string; categoryId: string | null; count: number; tasks: TaskType[]; difficulty: ScenarioDifficulty | null; /** What the report task asks for. */ report: { name: string; description: string } | null; /** What went in the lessons it tests, to keep the test to that. */ recipe?: Recipe | null };
 
 const reportKind = (r: { name?: string; description?: string } | null) => (r?.name ? `The report is this one: ${r.name}.${r.description ? ` ${r.description}` : ""}` : "");
 
 export async function planScenarios(ctx: SearchContext, request: ScenarioRequest): Promise<{ scenarios: PlannedScenario[]; gaps: string[] }> {
   const { supabase: db, agency } = ctx;
   const query = request.intent.slice(0, 300);
-  const [statutes, cases, law, passages, { data: category }, { data: events }, { data: objectives }, { data: forms }, { data: procedures }, { data: scenarios }, { data: lessons }] = await Promise.all([
+  const recipe = request.recipe ?? null;
+  const [statutes, trainingCases, law, passages, { data: category }, { data: events }, { data: objectives }, { data: allForms }, { data: allProcedures }, { data: scenarios }, { data: lessons }] = await Promise.all([
     listTrainingStatutes(agency.id),
     listTrainingCases(agency.id),
     findLaw(ctx, query, { trainingOnly: true, sections: 6, cases: 3, feature: "lesson_sources" }),
-    findPolicy(ctx, query, 12),
+    recipe ? gatherPolicy(ctx, recipe, [query], 12) : findPolicy(ctx, query, 12),
     db.from("categories").select("name, description").eq("agency_id", agency.id).eq("id", request.categoryId ?? "00000000-0000-0000-0000-000000000000").maybeSingle(),
     db.from("event_tags").select("id, label, description").eq("agency_id", agency.id).order("label").limit(200),
     db.from("objectives").select("id, code, title, category_id").eq("agency_id", agency.id).is("archived_at", null).order("code").limit(300),
@@ -117,8 +119,11 @@ export async function planScenarios(ctx: SearchContext, request: ScenarioRequest
     db.from("scenarios").select("title, category_id, plan:scenario_plans(brief)").eq("agency_id", agency.id).is("archived_at", null).order("created_at", { ascending: false }).limit(60),
     db.from("lessons").select("title, summary").eq("agency_id", agency.id).is("archived_at", null).limit(100),
   ]);
-  const usable = statutes.filter((s) => !s.section.removed_at);
-  if (!usable.length && !cases.length && !passages.length && !procedures?.length) {
+  const usable = allowed(recipe, "law", statutes.filter((s) => !s.section.removed_at), statuteNames);
+  const cases = allowed(recipe, "cases", trainingCases, caseNames);
+  const forms = allowed(recipe, "forms", (allForms ?? []) as Row[], (f) => [f.name ?? ""]);
+  const procedures = allowed(recipe, "policy", (allProcedures ?? []) as Row[], (p) => [p.title ?? ""]);
+  if (!usable.length && !cases.length && !passages.length && !procedures.length) {
     throw new LessonWriterError("Your library has nothing to build scenarios from yet. Upload your policy and choose training statutes first.");
   }
   const eventRows = (events ?? []) as Row[];
@@ -141,14 +146,15 @@ export async function planScenarios(ctx: SearchContext, request: ScenarioRequest
       list("objectives", objectiveRows.map((o, i) => `O${i + 1}: ${o.code ? `${o.code} ` : ""}${o.title}`)),
       list("training_statutes", usable.slice(0, 300).map((s) => `${s.section.citation} ${s.section.heading}`)),
       list("training_cases", cases.slice(0, 100).map((c) => `${c.caseLaw.name}, ${caseCitation(c.caseLaw)}${c.caseLaw.treatment === "overruled" ? " [overruled]" : ""}${c.caseLaw.holding ? `: ${c.caseLaw.holding.slice(0, 300)}` : ""}`)),
-      list("forms", ((forms ?? []) as Row[]).map((f) => `${f.name}${f.code ? ` (${f.code})` : ""}${f.description ? `: ${f.description}` : ""}`)),
-      list("procedures", ((procedures ?? []) as Row[]).map((p) => `${p.title}${p.description ? `: ${p.description.slice(0, 200)}` : ""}`)),
-      list("law_passages", law.map((s) => `${s.label}${s.title ? ` ${s.title}` : ""}\n${s.text.slice(0, 1_800)}\n`)),
+      list("forms", forms.map((f) => `${f.name}${f.code ? ` (${f.code})` : ""}${f.description ? `: ${f.description}` : ""}`)),
+      list("procedures", procedures.map((p) => `${p.title}${p.description ? `: ${p.description.slice(0, 200)}` : ""}`)),
+      list("law_passages", law.filter((s) => !recipe || (s.kind === "case" ? cases.some((c) => c.case_id === s.id) : usable.some((u) => u.law_section_id === s.id))).map((s) => `${s.label}${s.title ? ` ${s.title}` : ""}\n${s.text.slice(0, 1_800)}\n`)),
       list("policy_passages", passages.map((p) => `${p.label}${p.title ? ` › ${p.title}` : ""}\n${p.text}\n`)),
-      list("existing_scenarios", existing.map((s) => `${s.title}${briefOf(s) ? `: ${briefOf(s).slice(0, 250)}` : ""}`)),
+      list("existing_scenarios", existing.map((s) => `${s.title}${briefOf(s) ? `: ${withoutRecipe(briefOf(s)).slice(0, 250)}` : ""}`)),
       list("lessons", ((lessons ?? []) as Row[]).map((l) => `${l.title}${l.summary ? `: ${l.summary.slice(0, 150)}` : ""}`)),
       `Plan ${request.count === 1 ? "one scenario" : `${request.count} scenarios`}. Tasks to choose from: ${request.tasks.join(", ")}. Use them all unless one makes no sense for the situation.`,
       request.tasks.includes("report") ? reportKind(request.report) : "",
+      recipe ? planningRulesForTest(recipe) : "",
       request.difficulty ? `Make ${request.count === 1 ? "it" : "them all"} ${DIFFICULTY_LABELS[request.difficulty].toLowerCase()}.` : "Mix the difficulty.",
     ]
       .filter(Boolean)
@@ -158,7 +164,7 @@ export async function planScenarios(ctx: SearchContext, request: ScenarioRequest
   if (!plan.scenarios.length) {
     throw new LessonWriterError(plan.gaps.length ? `The AI couldn't plan this from your library. ${plan.gaps.slice(0, 3).join(" ")}` : "The AI couldn't plan this from your library. Say more about what trainees should be tested on.");
   }
-  return plan;
+  return recipe ? { ...plan, scenarios: plan.scenarios.map((s) => ({ ...s, brief: withRecipe(recipe, s.brief) })) } : plan;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -184,14 +190,16 @@ const formRef = (formId: string): Block => ({ id: formId, type: "form_practice",
 const procedureRef = (procedureId: string): Block => ({ id: procedureId, type: "procedure", title: "", procedureId, note: "" });
 
 /** The library's parts this scenario can use, found the way they are for a lesson. */
-function gather(ctx: SearchContext, b: ScenarioBrief, extra: string, formIds: string[]): Promise<SourcePack> {
+async function gather(ctx: SearchContext, b: ScenarioBrief, extra: string, formIds: string[]): Promise<SourcePack> {
   const plan = {
     module: { title: b.title, description: b.brief, category_id: b.categoryId } as LearnModule,
     lesson: { id: "", title: b.title, summary: b.events.join(", "), brief: b.brief } as Lesson,
     siblings: [],
     objectives: b.objectives,
   };
-  return gatherPack(ctx, plan, extra, [...new Set([...b.requiredFormIds, ...formIds])].map(formRef).concat(b.requiredProcedureIds.map(procedureRef)));
+  const pack = await gatherPack(ctx, plan, extra, [...new Set([...b.requiredFormIds, ...formIds])].map(formRef).concat(b.requiredProcedureIds.map(procedureRef)));
+  // The scenario's own copy of its report is given with the report task.
+  return { ...pack, report: null };
 }
 
 const describeFacts = (scenario: Scenario) => factTexts(scenario).map((t) => inTag("facts", t.text, ` from="${attr(t.label)}"`)).join("\n\n");

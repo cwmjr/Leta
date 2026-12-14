@@ -14,10 +14,10 @@ describe("buildSteps", () => {
     expect(states({ policyDocs: 1, statutes: 3, reportTypes: 2, videos: 1 })).toEqual(["policy:done", "laws:done", "standards:done", "materials:done", "training:next"]);
   });
 
-  it("counts lessons and tests done once both have something published", () => {
+  it("counts lessons and tests done once a lesson is published, since a test is optional", () => {
     const base = { policyDocs: 1, statutes: 1, reportTypes: 1 };
-    expect(readyToAssign(buildSteps({ ...none, ...base, modules: 2, publishedModules: 1, tests: 1 }))).toBe(false);
-    expect(readyToAssign(buildSteps({ ...none, ...base, modules: 2, publishedModules: 1, tests: 1, publishedTests: 1 }))).toBe(true);
+    expect(readyToAssign(buildSteps({ ...none, ...base, modules: 2, tests: 1, publishedTests: 1 }))).toBe(false);
+    expect(readyToAssign(buildSteps({ ...none, ...base, modules: 2, publishedModules: 1 }))).toBe(true);
   });
 
   it("says what's there in words", () => {

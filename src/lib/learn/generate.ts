@@ -7,6 +7,7 @@ import { MODELS, estimateCostUsd } from "@/lib/ai/models";
 import { isBlank, normalizeText, parseDate, parseNumber, parseTime } from "@/lib/forms/grade-field";
 import type { FormField, ProcedureStep } from "@/lib/library/types";
 import { keepCitations, makeRef, parseRef, type TutorSource } from "@/lib/tutor/refs";
+import { PARTS, type Part } from "./recipe";
 import { newBlockId, requiredBlocks, tidyContent, type Block, type BlockKey, type BlockType, type FormFieldKey, type LessonContent, type LessonKeys } from "./blocks";
 
 export const MAX_INTENT_CHARS = 2_000;
@@ -21,7 +22,9 @@ export const BLOCK_COST = estimateCostUsd(MODELS.lessonWriter, { inputTokens: 25
 /** What the writer may use, gathered from the agency's library. */
 export type PackForm = { ref: string; formId: string; versionId: string; name: string; description: string; fields: FormField[] };
 export type PackProcedure = { ref: string; id: string; title: string; description: string; steps: ProcedureStep[] };
-export type SourcePack = { sources: TutorSource[]; forms: PackForm[]; procedures: PackProcedure[] };
+/** The agency's own report that the lesson has trainees write: its sections and what it's scored on. */
+export type PackReport = { name: string; description: string; sections: { title: string; guidance: string }[]; criteria: { title: string; description: string }[] };
+export type SourcePack = { sources: TutorSource[]; forms: PackForm[]; procedures: PackProcedure[]; report?: PackReport | null };
 
 // ---------------------------------------------------------------------------------------------
 // Planning a module
@@ -39,6 +42,9 @@ export const planOutputSchema = z.object({
         .describe(
           "Instructions for whoever writes the lesson: what to teach and in what order, which statutes, cases, policy passages, forms and procedures to use (by name, only from the lists), what the trainee practices, and what to leave to other lessons. 80 to 200 words.",
         ),
+      parts: z
+        .array(z.enum(PARTS))
+        .describe("What goes in this lesson: law (statutes), cases, policy (and procedures), scenario (one call worked through), report (writing one), forms (filling one in). Only what its brief asks for."),
       objectives: z.array(z.string()).describe("Refs of the listed objectives this lesson teaches, e.g. O4. Empty if none fit."),
     }),
   ),
@@ -53,7 +59,7 @@ export type ModulePlan = {
   title: string;
   description: string;
   categoryId: string | null;
-  lessons: { title: string; summary: string; brief: string; objectiveIds: string[] }[];
+  lessons: { title: string; summary: string; brief: string; parts: Part[]; objectiveIds: string[] }[];
   gaps: string[];
 };
 
@@ -68,6 +74,7 @@ export function toPlan(output: PlanOutput, categories: ReadonlyMap<string, strin
         title: oneLine(l.title, 160),
         summary: clip(l.summary, 1000),
         brief: clip(l.brief, 6000),
+        parts: PARTS.filter((p) => l.parts.includes(p)),
         objectiveIds: [...new Set(l.objectives.flatMap((o) => objectives.get(o.trim().toUpperCase()) ?? []))],
       }))
       .filter((l) => l.title)

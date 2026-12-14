@@ -10,7 +10,8 @@ import { libraryProblems } from "@/lib/learn/check";
 import { MAX_INSTRUCTION_CHARS, MAX_INTENT_CHARS, type PackForm } from "@/lib/learn/generate";
 import { citableSources } from "@/lib/learn/library";
 import { lessonSources } from "@/lib/learn/sources";
-import { isUuid, mayPublish } from "@/lib/learn/store";
+import { mergeRecipes, readRecipe } from "@/lib/learn/recipe";
+import { isUuid, listLessons, mayPublish } from "@/lib/learn/store";
 import type { LessonForm } from "@/lib/learn/types";
 import { LessonWriterError } from "@/lib/learn/write";
 import { requirementsFor } from "@/lib/policy/rules";
@@ -298,7 +299,9 @@ export async function planScenariosWithAi(slug: string, input: PlanRequest): Pro
   let plan;
   try {
     const report = parsed.data.reportTypeId ? ((await listReportTypes(agency.id)).find((t) => t.id === parsed.data.reportTypeId) ?? null) : null;
-    plan = await planScenarios({ supabase, agency, userId: user.id }, { ...parsed.data, report });
+    // A test made for a topic keeps to what went in its lessons.
+    const lessons = parsed.data.moduleId ? (await listLessons(agency.id, parsed.data.moduleId)).filter((l) => !l.archived_at) : [];
+    plan = await planScenarios({ supabase, agency, userId: user.id }, { ...parsed.data, report, recipe: mergeRecipes(lessons.map((l) => readRecipe(l.brief))) });
   } catch (error) {
     return { ok: false, message: writerMessage(error) };
   }

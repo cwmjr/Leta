@@ -216,14 +216,14 @@ describe("planning", () => {
       {
         title: "  Impounds ", description: "", category: "c2", gaps: [" "],
         lessons: [
-          { title: "One", summary: "", brief: "Teach it", objectives: ["O1", "o1", "O9"] },
-          { title: " ", summary: "", brief: "", objectives: [] },
+          { title: "One", summary: "", brief: "Teach it", parts: ["report", "law", "law"], objectives: ["O1", "o1", "O9"] },
+          { title: " ", summary: "", brief: "", parts: [], objectives: [] },
         ],
       },
       new Map([["C2", "cat"]]),
       new Map([["O1", "obj"]]),
     );
-    expect(plan).toMatchObject({ title: "Impounds", categoryId: "cat", gaps: [], lessons: [{ title: "One", objectiveIds: ["obj"] }] });
+    expect(plan).toMatchObject({ title: "Impounds", categoryId: "cat", gaps: [], lessons: [{ title: "One", parts: ["law", "report"], objectiveIds: ["obj"] }] });
     expect(plan.lessons).toHaveLength(1);
   });
 });
