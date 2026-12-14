@@ -17,6 +17,8 @@ import { citableSources, loadLessonLibrary } from "@/lib/learn/library";
 import { lessonSources } from "@/lib/learn/sources";
 import { getLesson, getModule, getStaffKeys, getVersion, isUuid, lessonObjectives, listDrafts, listLessons, listSources, mayPublish } from "@/lib/learn/store";
 import type { LessonForm, ModuleStatus } from "@/lib/learn/types";
+import { findForLesson, nameRecipe, type FoundParts } from "@/lib/learn/choose";
+import { SIZES, recipeInput, withoutPicks } from "@/lib/learn/recipe";
 import { LessonWriterError, planModule, rewriteBlock, writeLesson, type LessonPlan } from "@/lib/learn/write";
 import { mapLimit } from "@/lib/map-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -384,6 +386,19 @@ export async function findSources(slug: string, query: string, where: "law" | "p
   }
 }
 
+/** What in the library fits a lesson, part by part, best matches first, for choosing what it uses. */
+export async function findLessonParts(slug: string, query: string): Promise<{ found?: FoundParts; message?: string }> {
+  const { agency, user } = await requireBuilder(slug);
+  const parsed = z.string().trim().max(MAX_INTENT_CHARS).safeParse(query);
+  if (!parsed.success) return { message: "Search for a few words." };
+  try {
+    return { found: await findForLesson({ supabase: await createClient(), agency, userId: user.id }, parsed.data) };
+  } catch (error) {
+    console.error("Searching the library for a lesson failed", error);
+    return { message: "The search didn't work. Try again." };
+  }
+}
+
 /** A published form with its page images and cells, for filling in answers. */
 export async function loadForm(slug: string, formId: string): Promise<LessonForm | null> {
   const { agency } = await requireBuilder(slug);
@@ -413,16 +428,24 @@ async function freeTitle(agencyId: string, wanted: string): Promise<{ title: str
 export type PlanState = ActionState & { moduleId?: string; lessons?: number; gaps?: string[] };
 
 /** Plans a module with AI and creates it as a draft: lessons with a written plan each, and no content yet. */
-export async function planModuleWithAi(slug: string, input: { intent: string; categoryId: string | null }): Promise<PlanState> {
+const planInput = z.object({
+  intent: z.string().trim().min(10, "Say a little more about what trainees should learn.").max(MAX_INTENT_CHARS, "That's too long. Keep it to the main points."),
+  categoryId: z.uuid().nullable(),
+  /** From Build: how many lessons, and what goes in them. Without it, AI decides both. */
+  made: z.object({ count: z.enum(SIZES), recipe: recipeInput }).optional(),
+});
+export type PlanInput = z.input<typeof planInput>;
+
+export async function planModuleWithAi(slug: string, input: PlanInput): Promise<PlanState> {
   const { agency, user } = await requireBuilder(slug);
-  const parsed = z
-    .object({ intent: z.string().trim().min(10, "Say a little more about what trainees should learn.").max(MAX_INTENT_CHARS, "That's too long. Keep it to the main points."), categoryId: z.uuid().nullable() })
-    .safeParse(input);
+  const parsed = planInput.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message };
   const supabase = await createClient();
+  const { intent, categoryId, made } = parsed.data;
   let plan;
   try {
-    plan = await planModule({ supabase, agency, userId: user.id }, parsed.data.intent, parsed.data.categoryId);
+    const ctx = { supabase, agency, userId: user.id };
+    plan = await planModule(ctx, intent, categoryId, made && { count: made.count, recipe: await nameRecipe(ctx, made.recipe) });
   } catch (error) {
     return { ok: false, message: writerMessage(error) };
   }
@@ -545,7 +568,7 @@ export async function copyDemoModule(slug: string, demoModuleId: string): Promis
 
   const { data: lessons, error: lessonError } = await supabase
     .from("lessons")
-    .insert(demo.lessons.map((l, i) => ({ agency_id: agency.id, module_id: created.id, title: l.title, summary: l.summary, brief: l.brief, sort_order: i, created_by: user.id })))
+    .insert(demo.lessons.map((l, i) => ({ agency_id: agency.id, module_id: created.id, title: l.title, summary: l.summary, brief: withoutPicks(l.brief), sort_order: i, created_by: user.id })))
     .select("id, sort_order");
   const problems = lessonError
     ? [lessonError.message]

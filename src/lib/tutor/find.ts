@@ -106,17 +106,36 @@ export async function findLaw(ctx: SearchContext, query: string, opts: { trainin
 export const passageLabel = (title: string, from: number | null, to: number | null) =>
   `${title}${from == null ? "" : `, p. ${from}${to != null && to !== from ? `–${to}` : ""}`}`;
 
-export async function findPolicy(ctx: SearchContext, query: string, count: number): Promise<TutorSource[]> {
-  const { hits } = await searchDocuments(ctx.supabase, ctx.agency, ctx.userId, query, { count });
-  return hits.map((h) => ({
-    ref: makeRef("policy", h.id),
-    kind: "policy",
-    id: h.id,
-    label: passageLabel(h.document_title, h.page_from, h.page_to),
-    title: h.heading,
-    text: h.content.slice(0, EXCERPT_CHARS),
-    partial: h.content.length > EXCERPT_CHARS,
-    in_training: true,
-    warnings: [],
-  }));
+type Passage = { id: string; document_title: string; heading: string; content: string; page_from: number | null; page_to: number | null };
+const policySource = (h: Passage): TutorSource => ({
+  ref: makeRef("policy", h.id),
+  kind: "policy",
+  id: h.id,
+  label: passageLabel(h.document_title, h.page_from, h.page_to),
+  title: h.heading,
+  text: h.content.slice(0, EXCERPT_CHARS),
+  partial: h.content.length > EXCERPT_CHARS,
+  in_training: true,
+  warnings: [],
+});
+
+export async function findPolicy(ctx: SearchContext, query: string, count: number, documentIds?: string[]): Promise<TutorSource[]> {
+  const { hits } = await searchDocuments(ctx.supabase, ctx.agency, ctx.userId, query, { count, documentIds });
+  return hits.map(policySource);
+}
+
+/** Every passage of one section of a document, in order, with the sections under it. */
+export async function policySection(ctx: SearchContext, document: { id: string; title: string }, heading: string, count: number): Promise<TutorSource[]> {
+  // Any character may stand for one that means something in a pattern, or that a plan writes differently.
+  const pattern = heading.replace(/[%_\\,;*]/g, "_");
+  const { data, error } = await ctx.supabase
+    .from("standards_chunks")
+    .select("id, heading, content, page_from, page_to")
+    .eq("agency_id", ctx.agency.id)
+    .eq("document_id", document.id)
+    .ilike("heading", `%${pattern}%`)
+    .order("ordinal")
+    .limit(count);
+  if (error) throw new Error(`Couldn't read that section: ${error.message}`);
+  return ((data ?? []) as Omit<Passage, "document_title">[]).map((p) => policySource({ ...p, document_title: document.title }));
 }

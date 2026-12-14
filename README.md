@@ -314,9 +314,11 @@ An agency's admin can let one platform admin look into their agency for up to se
 
 ## Build
 
-An admin's home is **Build** (`/a/[agency]/build`): what needs them, then five steps from an empty library to
-training trainees can do. Each step is a page of its own, with every step across its top and **Next** at its
-bottom; the first step not done is amber, steps done are green (`src/lib/build/steps.ts`).
+An admin's home is **Build** (`/a/[agency]/build`). While the library is empty it's five steps, from uploading policy
+to training trainees can do. Each step is a page of its own, with every step across its top and **Next** at its
+bottom; the first step not done is amber, steps done are green (`src/lib/build/steps.ts`). Once there's policy or law
+to teach from, **Make a Lesson** comes first on the page, then the newest lessons, with the library's steps smaller
+underneath.
 
 1. **Policy.** Upload the policy manual and general orders. Once a document is read, AI suggests categories, events,
    objectives, procedures and policy rules from it, and they're **accepted straight away**, in the order the library
@@ -328,15 +330,41 @@ bottom; the first step not done is amber, steps done are green (`src/lib/build/s
    supplemental reports from it, a request each, and any other kind is a button (`buildReportType` in
    `src/app/a/[agency]/build/actions.ts`). Without AI, or if AI can't, the ready-made template is used.
 4. **Footage and forms** (optional). Upload body-cam footage and forms.
-5. **Lessons and tests.** Say what to teach once. AI plans a **topic** (a module) and a test to match, linked by
-   `scenarios.module_id` (`20261214000100_scenario_module.sql`), then writes each lesson and the test, checking each
-   against law and policy, from the browser so each is saved as it's done. A test can be built on footage: AI can't
-   watch video, so the admin gives what happens in it, starting from the footage's notes. The topic's page shows its
-   lessons and test to read, and one button for what's next: finish writing, make the test, publish everything (each
-   the way its own page would, a serious finding keeping it a draft), then **Assign to trainees**, which opens a new
-   assignment with the topic's lessons first, then its test. The Report Writing Basics starter is offered here too.
+5. **Lessons and tests.** Make a lesson, described below, and every lesson made. The Report Writing Basics starter is
+   offered here too. It's done once a lesson is published; a test is optional.
 
 FTOs who may build training get **Create training**, which is step 5 alone; the library is an admin's.
+
+### Make a lesson
+
+One card (`src/app/a/[agency]/build/lesson-builder.tsx`), and one lesson that brings everything together: "a traffic stop
+for failure to maintain lane that ends in a tow, the reasons we can tow, and how to document it".
+
+- **What to teach**, in a sentence or two, or one of the examples.
+- **What goes in it**: tick any of law, case law, policy, a scenario, report writing and forms. A scenario is one call
+  that runs through the whole lesson. Report writing uses one of the agency's report types, its sections and what it's
+  scored on. A part the library has nothing for says what to add.
+- **What it uses** is up to AI, or chosen: the lists show the best matches for the lesson first (`src/lib/learn/choose.ts`),
+  down to a section of the policy manual. Anything ticked in a list is all the lesson uses from it.
+- **How much**: one lesson, or a few for a bigger subject. **A graded test** can be added then or later, on the same
+  parts and sources, and on footage if there is some: AI can't watch video, so the admin gives what happens in it,
+  starting from the footage's notes.
+
+The choices are kept as the first lines of each lesson's plan ("Goes in: Law; Policy; Scenario", "Statutes to use: …";
+`src/lib/learn/recipe.ts`), so staff can read and change them in the lesson's details, and finishing or rewriting a lesson
+keeps to them. The writer is only given what they allow. Asking for something else when rewriting still works. A plan
+without those lines, like one planned in the Studio, may use anything.
+
+A new lesson is held to what was ticked (`missingParts`): if AI comes back without the report or form to fill in, that
+exercise is written in a call of its own, and anything still without a block is noted for staff. What the library didn't
+have ("no statute on failing to maintain a lane"), and where its sources disagree, is kept in the plan and shown under
+**Read Before You Publish** on the topic's page with the check's findings. Trainees never see it.
+
+AI plans a **topic** (a module) with the lesson in it, writes it and checks it against law and policy, then does the
+same for the test, which is linked by `scenarios.module_id` (`20261214000100_scenario_module.sql`). It runs from the
+browser, so each part is saved as it's done. The topic's page shows what goes in it, its lessons and test to read, and
+one main button for what's next: finish writing, publish everything (each the way its own page would, a serious finding
+keeping it a draft), then **Assign to trainees**, which opens a new assignment with the lessons first, then any test.
 
 ## Look
 

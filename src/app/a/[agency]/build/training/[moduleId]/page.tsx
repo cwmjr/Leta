@@ -10,8 +10,9 @@ import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { availableTasks } from "@/lib/build/store";
 import { listCheckOverview } from "@/lib/compliance/store";
-import { getModule, listDrafts, listLessons, mayPublish } from "@/lib/learn/store";
-import { listReportTypes } from "@/lib/scenarios/store";
+import { PARTS, PART_LABELS, mergeRecipes, readRecipe, tasksFor, type Part as LessonPart } from "@/lib/learn/recipe";
+import { getModule, getStaffKeys, listDrafts, listLessons, mayPublish } from "@/lib/learn/store";
+import { getScenarioKeys, listReportTypes } from "@/lib/scenarios/store";
 import { createClient } from "@/lib/supabase/server";
 import { requireBuilder } from "@/lib/tenant/guards";
 import { cn } from "@/lib/utils";
@@ -59,14 +60,35 @@ async function Content({ params }: Pick<Props, "params">) {
   const tests = (testRows ?? []) as { id: string; title: string; current_version_id: string | null }[];
   const [drafts, { data: testDrafts }] = await Promise.all([
     listDrafts(agency.id, own.map((l) => l.id)),
-    tests.length ? supabase.from("scenario_versions").select("scenario_id, content").eq("agency_id", agency.id).eq("status", "draft").in("scenario_id", tests.map((t) => t.id)) : { data: [] },
+    tests.length ? supabase.from("scenario_versions").select("id, scenario_id, content").eq("agency_id", agency.id).eq("status", "draft").in("scenario_id", tests.map((t) => t.id)) : { data: [] },
   ]);
-  const testDraft = new Map(((testDrafts ?? []) as { scenario_id: string; content: { tasks?: unknown[] } }[]).map((d) => [d.scenario_id, (d.content?.tasks ?? []).length]));
+  const testDraftRows = (testDrafts ?? []) as { id: string; scenario_id: string; content: { tasks?: unknown[] } }[];
+  const testDraft = new Map(testDraftRows.map((d) => [d.scenario_id, (d.content?.tasks ?? []).length]));
   const stateOf = (live: boolean, draftSize: number | undefined): PartState => (draftSize ? (live ? "changed" : "draft") : live ? "live" : "unwritten");
   const serious = (id: string) => Math.max(0, ...checks.filter((c) => c.content_id === id).map((c) => c.high));
 
   const lessonParts: Part[] = own.map((l) => ({ id: l.id, title: l.title, state: stateOf(l.current_version_id !== null, drafts.get(l.id)?.blocks.length) }));
   const testParts: Part[] = tests.map((t) => ({ id: t.id, title: t.title, state: stateOf(t.current_version_id !== null, testDraft.get(t.id)) }));
+  // What AI noticed while writing each draft, and what its check found that isn't serious, to read before publishing.
+  const waiting = (
+    await Promise.all([
+      ...lessonParts.map(async (p) => ({ ...p, href: `/a/${slug}/studio/lessons/${p.id}`, notes: drafts.has(p.id) ? (await getStaffKeys(agency.id, drafts.get(p.id)!.id)).reviewNotes : [] })),
+      ...testParts.map(async (p) => {
+        const draft = testDraftRows.find((d) => d.scenario_id === p.id);
+        return { ...p, href: `/a/${slug}/studio/scenarios/${p.id}`, notes: draft ? (await getScenarioKeys(agency.id, draft.id)).reviewNotes : [] };
+      }),
+    ])
+  )
+    .map((p) => {
+      const check = checks.find((c) => c.content_id === p.id && c.version_status === "draft");
+      return { ...p, found: (check?.high ?? 0) + (check?.medium ?? 0) + (check?.low ?? 0) };
+    })
+    .filter((p) => (p.state === "draft" || p.state === "changed") && (p.notes.length > 0 || p.found > 0));
+  // What went in the lessons decides what a test on them asks. One made another way may be tested on anything.
+  const recipe = mergeRecipes(own.map((l) => readRecipe(l.brief)));
+  const parts: LessonPart[] = recipe?.parts ?? [...PARTS];
+  const reports = reportTypes.filter((t) => !t.archived_at);
+  const report = parts.includes("report") ? (reports.find((t) => t.name === recipe?.report) ?? reports[0]) : undefined;
   const base = `/a/${slug}`;
   const assign = `${base}/test/assignments/new?module=${topic.id}${tests[0] ? `&scenario=${tests[0].id}` : ""}`;
 
@@ -102,6 +124,15 @@ async function Content({ params }: Pick<Props, "params">) {
         </Link>
       </p>
       <PageHeader title={topic.title} description={topic.description || undefined} />
+      {recipe && (
+        <ul aria-label="What goes in it" className="-mt-2 mb-6 flex flex-wrap gap-1.5">
+          {recipe.parts.map((p) => (
+            <li key={p}>
+              <Badge variant="secondary">{PART_LABELS[p]}</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="space-y-6">
         <StepCard id="next-title" title="Next">
           <TopicActions
@@ -112,7 +143,7 @@ async function Content({ params }: Pick<Props, "params">) {
             canPublish={mayPublish(agency, membership.role)}
             aiReady={isAiConfigured()}
             assignHref={assign}
-            newTest={{ intent: `${topic.title}. ${topic.description}`.slice(0, 1_000), tasks, reportTypeId: reportTypes.find((t) => !t.archived_at)?.id ?? null }}
+            newTest={{ intent: `${topic.title}. ${topic.description}`.slice(0, 1_000), tasks: tasksFor(parts, tasks), reportTypeId: report?.id ?? null }}
             writeLesson={writeLessonWithAi.bind(null, slug)}
             writeTest={writeScenarioWithAi.bind(null, slug)}
             check={async (kind: "lesson" | "scenario", id: string, why: "written" | "publish") => {
@@ -126,7 +157,34 @@ async function Content({ params }: Pick<Props, "params">) {
           />
         </StepCard>
 
-        <StepCard id="lessons-title" title={`Lessons (${own.length})`} note="Open one to read it and change anything. Trainees take them in this order.">
+        {waiting.length > 0 && (
+          <StepCard id="waiting-title" title="Read Before You Publish">
+            <ul className="space-y-4">
+              {waiting.map((p) => (
+                <li key={p.id} className="space-y-2 rounded-lg border border-next-fill p-4 text-sm">
+                  <p className="font-medium">{p.title}</p>
+                  {p.notes.length > 0 && (
+                    <ul className="list-disc space-y-1 pl-5">
+                      {p.notes.map((n) => (
+                        <li key={n}>{n}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {p.found > 0 && (
+                    <p>
+                      The check against your law and policy found {p.found === 1 ? "1 thing" : `${p.found} things`} to look at.{" "}
+                      <Link href={p.href} className="font-medium underline">
+                        See {p.found === 1 ? "it" : "them"}
+                      </Link>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </StepCard>
+        )}
+
+        <StepCard id="lessons-title" title={own.length === 1 ? "Lesson" : `Lessons (${own.length})`} note={own.length === 1 ? "Open it to read it and change anything." : "Open one to read it and change anything. Trainees take them in this order."}>
           {own.length === 0 ? (
             <p className="text-sm text-muted-foreground">No lessons yet.</p>
           ) : (
@@ -136,7 +194,7 @@ async function Content({ params }: Pick<Props, "params">) {
 
         <StepCard id="test-title" title="Test" note="What trainees work through after the lessons. Try it as a trainee would before you publish it.">
           {tests.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No test yet.</p>
+            <p className="text-sm text-muted-foreground">None. Trainees can be assigned the {own.length === 1 ? "lesson" : "lessons"} without one.</p>
           ) : (
             <ul className="divide-y rounded-lg border">{testParts.map((t) => row(t, `${base}/studio/scenarios/${t.id}`, `${base}/studio/scenarios/${t.id}/preview`))}</ul>
           )}

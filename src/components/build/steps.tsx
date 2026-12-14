@@ -53,6 +53,29 @@ export function BuildStepList({ base, steps }: { base: string; steps: BuildStep[
   );
 }
 
+/** The steps that fill the library, smaller, for once there's enough in it to make lessons: what's there, and what's next. */
+export function LibrarySteps({ base, steps }: { base: string; steps: BuildStep[] }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {steps.map((s, i) => (
+        <li key={s.key}>
+          <Link href={`${base}${s.path}`} className={cn("flex h-full items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-ring", s.state === "next" && "border-next-fill ring-2 ring-next-fill/30")}>
+            <StepMark n={i + 1} state={s.state} size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">
+                {s.title}
+                <span className="sr-only"> ({STATE_LABELS[s.state]})</span>
+              </span>
+              <span className={cn("block text-xs", s.state === "next" ? "font-medium text-next" : "text-muted-foreground")}>{s.summary ?? (s.state === "next" ? "Do this next" : s.state === "optional" ? "Optional" : "None yet")}</span>
+            </span>
+            <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Across the top of a step's page: every step, this one picked out, each a link. */
 export function StepBar({ base, steps, current }: { base: string; steps: BuildStep[]; current: BuildStep["key"] }) {
   return (

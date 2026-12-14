@@ -79,8 +79,8 @@ const STEPS: { key: StepKey; path: string; title: string; about: string; optiona
     key: "training",
     path: "/build/training",
     title: "Lessons and tests",
-    about: "Say what to teach. AI writes the lessons and a test to match, for you to check and publish.",
-    done: (c) => c.publishedModules > 0 && c.publishedTests > 0,
+    about: "Say what to teach and tick what goes in: law, case law, policy, a scenario, report writing. AI writes it for you to check and publish.",
+    done: (c) => c.publishedModules > 0,
     summary: (c) => list([c.modules && `${n(c.modules, "topic")}${c.publishedModules ? ` (${c.publishedModules} published)` : ""}`, c.tests && `${n(c.tests, "test")}${c.publishedTests ? ` (${c.publishedTests} published)` : ""}`]),
   },
 ];
