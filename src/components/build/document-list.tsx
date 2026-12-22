@@ -1,12 +1,24 @@
 import { CheckCircle2Icon, Loader2Icon, TriangleAlertIcon } from "lucide-react";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
-import type { IngestStatus } from "@/lib/library/types";
+import { EditDocumentDialog } from "@/app/a/[agency]/admin/library/documents/edit-document";
+import { describeDetails } from "@/lib/library/document-details";
+import type { StandardsDocument } from "@/lib/library/types";
 import type { ActionState } from "@/lib/types";
 
-export type ListedDocument = { id: string; title: string; ingest_status: IngestStatus };
+export type ListedDocument = Pick<StandardsDocument, "id" | "title" | "version_label" | "effective_on" | "revised_on" | "ingest_status">;
+export const LISTED_DOCUMENT = "id, title, version_label, effective_on, revised_on, ingest_status";
 
-/** Uploaded documents, each with whether it's been read, and a way to take it out. */
-export function DocumentList({ documents, remove, removing, empty }: { documents: ListedDocument[]; remove: (id: string) => Promise<ActionState>; /** What goes with a document, and what stays. */ removing: string; empty: string }) {
+type Props = {
+  documents: ListedDocument[];
+  edit: (id: string, prev: ActionState, formData: FormData) => Promise<ActionState>;
+  remove: (id: string) => Promise<ActionState>;
+  /** What goes with a document, and what stays. */
+  removing: string;
+  empty: string;
+};
+
+/** Uploaded documents, each with whether it's been read and what was read from it, to correct or take out. */
+export function DocumentList({ documents, edit, remove, removing, empty }: Props) {
   if (!documents.length) return <p className="rounded-lg border border-dashed px-4 py-5 text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul className="divide-y rounded-lg border">
@@ -19,8 +31,12 @@ export function DocumentList({ documents, remove, removing, empty }: { documents
           ) : (
             <Loader2Icon className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label="Being read" />
           )}
-          <span className="min-w-0 flex-1 truncate font-medium">{d.title}</span>
+          <div className="min-w-0 flex-1 wrap-anywhere">
+            <p className="font-medium">{d.title}</p>
+            {d.ingest_status === "ready" && <p className="text-xs text-muted-foreground">{describeDetails(d) || "No version or dates found in it."}</p>}
+          </div>
           {d.ingest_status === "failed" && <span className="text-xs text-destructive">Couldn&apos;t be read. Remove it and upload it again.</span>}
+          {d.ingest_status === "ready" && <EditDocumentDialog document={d} action={edit} />}
           <ConfirmActionButton label={`Remove ${d.title}`} confirm={`Remove "${d.title}"? Lessons and the tutor stop using it. ${removing}`} action={remove.bind(null, d.id)} />
         </li>
       ))}

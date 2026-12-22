@@ -33,7 +33,7 @@ export function UploadDocumentForm({
   record: (input: DocumentInput) => Promise<ActionState>;
   /** Indexes the document for search straight after it's recorded. */
   index: (id: string) => Promise<ActionState>;
-  /** Every document uploaded here is of this kind: the choice isn't shown, and title, version and date are tucked away. */
+  /** Every document uploaded here is of this kind: the choice isn't shown. */
   docType?: StandardsDocType;
   /** What happens once it's been read, like AI setting up the library from it, and what to say meanwhile. */
   after?: { doing: string; run: (id: string) => Promise<ActionState> };
@@ -69,10 +69,7 @@ export function UploadDocumentForm({
       }
       const result = await record({
         id,
-        title: String(form.get("title") ?? "") || file.name.replace(/\.[^.]+$/, ""),
         docType: docType ?? (String(form.get("docType")) as StandardsDocType),
-        versionLabel: String(form.get("versionLabel") ?? ""),
-        effectiveOn: String(form.get("effectiveOn") ?? "") || null,
         fileName: file.name,
         mimeType: mimeType as DocumentInput["mimeType"],
         sizeBytes: file.size,
@@ -95,56 +92,23 @@ export function UploadDocumentForm({
     });
   }
 
-  const details = (
-    // Build gives the form half a page, so the title has a row of its own there.
-    <div className={docType ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 md:grid-cols-[2fr_1fr_1fr]"}>
-      <div className={docType ? "space-y-2 sm:col-span-2" : "space-y-2"}>
-        <Label htmlFor="doc-title">Title</Label>
-        <Input id="doc-title" name="title" placeholder="Defaults to the file name" disabled={pending} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="doc-version">Version (optional)</Label>
-        <Input id="doc-version" name="versionLabel" placeholder="Rev. 2026-03" disabled={pending} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="doc-effective">Effective date (optional)</Label>
-        <Input id="doc-effective" name="effectiveOn" type="date" disabled={pending} />
-      </div>
-    </div>
-  );
-
   return (
     // In Build it sits in a card of its own already.
     <form ref={formRef} onSubmit={onSubmit} className={docType ? "space-y-4" : "space-y-4 rounded-xl border bg-card p-4"}>
-      {docType ? (
-        <>
-          <div className="space-y-2">
-            <Label htmlFor="doc-file">File</Label>
-            <Input id="doc-file" name="file" type="file" accept={ACCEPT} required disabled={pending} />
-            <p className="text-xs text-muted-foreground">PDF, Word (.docx) or plain text, up to 50 MB.</p>
-          </div>
-          <details className="text-sm">
-            <summary className="cursor-pointer text-muted-foreground">Title, version and date (optional)</summary>
-            <div className="mt-3">{details}</div>
-          </details>
-        </>
-      ) : (
-        <>
-          <div className="space-y-2">
-            <Label htmlFor="doc-file">File</Label>
-            <Input id="doc-file" name="file" type="file" accept={ACCEPT} required disabled={pending} />
-            <p className="text-xs text-muted-foreground">PDF, Word (.docx) or plain text, up to 50 MB.</p>
-          </div>
-          <ChoiceGroup
-            legend="What it is"
-            name="docType"
-            defaultValue="policy"
-            disabled={pending}
-            className="grid-cols-2 sm:grid-cols-4"
-            choices={(Object.keys(DOC_TYPE_LABELS) as StandardsDocType[]).map((t) => ({ value: t, label: DOC_TYPE_LABELS[t] }))}
-          />
-          {details}
-        </>
+      <div className="space-y-2">
+        <Label htmlFor="doc-file">File</Label>
+        <Input id="doc-file" name="file" type="file" accept={ACCEPT} required disabled={pending} />
+        <p className="text-xs text-muted-foreground">PDF, Word (.docx) or plain text, up to 50 MB. Its title, version and dates are read from it.</p>
+      </div>
+      {!docType && (
+        <ChoiceGroup
+          legend="What it is"
+          name="docType"
+          defaultValue="policy"
+          disabled={pending}
+          className="grid-cols-2 sm:grid-cols-4"
+          choices={(Object.keys(DOC_TYPE_LABELS) as StandardsDocType[]).map((t) => ({ value: t, label: DOC_TYPE_LABELS[t] }))}
+        />
       )}
       <FormMessage state={state} />
       <Button type="submit" disabled={pending}>

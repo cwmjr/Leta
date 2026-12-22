@@ -4,20 +4,18 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
+import { MAX_TITLE, MAX_VERSION, titleFromFileName } from "@/lib/library/document-details";
 import { findingsNote, removeDocumentFindings } from "@/lib/library/document-findings";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES, documentPath } from "@/lib/library/storage";
 import { ExtractionError, READ_FAILED } from "@/lib/ingest/extract";
 import { indexDocument, searchDocuments, type SearchHit } from "@/lib/ingest/ingest";
 import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
 import type { ActionState } from "@/lib/types";
-import { dbErrorMessage, invalid } from "@/lib/validation";
+import { dbErrorMessage, emptyToNull, invalid } from "@/lib/validation";
 
 const schema = z.object({
   id: z.uuid(),
-  title: z.string().trim().min(1, "Give the document a title.").max(200),
   docType: z.enum(["report_manual", "policy", "procedure", "other"]),
-  versionLabel: z.string().trim().max(60),
-  effectiveOn: z.iso.date().nullable(),
   fileName: z.string().min(1).max(255),
   mimeType: z.enum(DOCUMENT_MIME_TYPES, "Upload a PDF, Word (.docx) or plain-text file."),
   sizeBytes: z.number().int().positive().max(MAX_UPLOAD_BYTES, "Files can be up to 50 MB."),
@@ -34,6 +32,8 @@ export async function recordDocument(slug: string, input: DocumentInput): Promis
   const parsed = schema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const d = parsed.data;
+  // Until it's read, when the document's own title takes its place.
+  const title = titleFromFileName(d.fileName);
   const storagePath = documentPath(agency.id, d.id, d.fileName);
 
   const supabase = await createClient();
@@ -47,14 +47,12 @@ export async function recordDocument(slug: string, input: DocumentInput): Promis
   const { error } = await supabase.from("standards_documents").insert({
     id: d.id,
     agency_id: agency.id,
-    title: d.title,
+    title,
     doc_type: d.docType,
     storage_path: storagePath,
     file_name: d.fileName,
     mime_type: d.mimeType,
     size_bytes: d.sizeBytes,
-    version_label: d.versionLabel,
-    effective_on: d.effectiveOn,
     uploaded_by: user.id,
   });
   if (error) {
@@ -62,7 +60,7 @@ export async function recordDocument(slug: string, input: DocumentInput): Promis
     return { ok: false, message: dbErrorMessage(error, "Couldn't save the document.") };
   }
   revalidatePath(`/a/${slug}`, "layout");
-  return { ok: true, message: `Uploaded "${d.title}".` };
+  return { ok: true, message: `Uploaded "${title}".` };
 }
 
 /** Reads the document's text, splits it into sections and indexes them for search. */
@@ -85,6 +83,37 @@ export async function indexDocumentNow(slug: string, id: string): Promise<Action
     revalidatePath(`/a/${slug}`, "layout");
     return { ok: false, message: error instanceof ExtractionError ? error.message : READ_FAILED };
   }
+}
+
+const detailsSchema = z.object({
+  title: z.string().trim().min(1, "Give the document a title.").max(MAX_TITLE),
+  versionLabel: z.string().trim().max(MAX_VERSION, `Keep the version to ${MAX_VERSION} characters.`),
+  effectiveOn: z.iso.date("Enter a full date.").nullable(),
+  revisedOn: z.iso.date("Enter a full date.").nullable(),
+});
+
+/** Saves an admin's corrections to what was read from a document. */
+export async function updateDocument(slug: string, id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { agency } = await requireMembership(slug, ["admin"]);
+  const parsed = detailsSchema.safeParse({
+    title: formData.get("title") ?? "",
+    versionLabel: formData.get("versionLabel") ?? "",
+    effectiveOn: emptyToNull(formData.get("effectiveOn")),
+    revisedOn: emptyToNull(formData.get("revisedOn")),
+  });
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("standards_documents")
+    .update({ title: d.title, version_label: d.versionLabel, effective_on: d.effectiveOn, revised_on: d.revisedOn })
+    .eq("id", id)
+    .eq("agency_id", agency.id)
+    .select("id");
+  if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't save the details.") };
+  if (!data?.length) return { ok: false, message: "That document no longer exists." };
+  revalidatePath(`/a/${slug}`, "layout");
+  return { ok: true, message: "Details saved." };
 }
 
 const searchSchema = z.string().trim().min(2, "Type at least two characters.").max(500);

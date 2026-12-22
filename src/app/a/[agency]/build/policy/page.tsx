@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DocumentList, type ListedDocument } from "@/components/build/document-list";
+import { DocumentList, LISTED_DOCUMENT, type ListedDocument } from "@/components/build/document-list";
 import { StepCard, StepPage } from "@/components/build/step-page";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
-import { deleteDocument, indexDocumentNow, recordDocument } from "../../admin/library/documents/actions";
+import { deleteDocument, indexDocumentNow, recordDocument, updateDocument } from "../../admin/library/documents/actions";
 import { acceptAllPending, proposeSetup } from "../../admin/library/proposal-actions";
 import { loadRules } from "../../admin/library/policy-rules/rules";
 import { UploadAndSetUp } from "./policy-upload";
@@ -32,7 +32,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/policy">, "
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
   const [{ data: docs }, { data: categories }, { data: objectives }, { data: procedures }, { rows: rules, options }, { count: waiting }] = await Promise.all([
-    supabase.from("standards_documents").select("id, title, ingest_status").eq("agency_id", agency.id).neq("doc_type", "report_manual").order("created_at"),
+    supabase.from("standards_documents").select(LISTED_DOCUMENT).eq("agency_id", agency.id).neq("doc_type", "report_manual").order("created_at"),
     supabase.from("categories").select("id, name, description").eq("agency_id", agency.id).is("archived_at", null).order("sort_order").order("name"),
     supabase.from("objectives").select("id, agency_id, category_id, code, title, description, kind, sort_order, archived_at").eq("agency_id", agency.id).order("code"),
     supabase.from("procedures").select("id, title, steps, category_id").eq("agency_id", agency.id).order("title"),
@@ -79,7 +79,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/policy">, "
         </StepCard>
         <div className="space-y-6">
           <StepCard id="docs-title" title="Your Documents">
-            <DocumentList documents={(docs ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} removing="What we found in it is removed too, except what your lessons, tests or the rest of your library use. This can't be undone." empty="Nothing uploaded yet." />
+            <DocumentList documents={(docs ?? []) as ListedDocument[]} edit={updateDocument.bind(null, slug)} remove={deleteDocument.bind(null, slug)} removing="What we found in it is removed too, except what your lessons, tests or the rest of your library use. This can't be undone." empty="Nothing uploaded yet." />
           </StepCard>
           <StepCard id="setup-title" title="What We Found" note="From your documents. Open one to check or change it.">
             <WhatWeFound slug={slug} found={found} />

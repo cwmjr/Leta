@@ -2,6 +2,8 @@ import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import { embedQuery, embedTexts } from "@/lib/ai/embed";
 import { aiErrorMessage, isAiConfigured } from "@/lib/ai/gateway";
+import { isFileTitle } from "@/lib/library/document-details";
+import { readDocumentDetails } from "@/lib/library/read-details";
 import { LIBRARY_BUCKET } from "@/lib/library/storage";
 import { chunkDocument, type DocumentChunk } from "./chunk";
 import { ExtractionError, READ_FAILED, extractText } from "./extract";
@@ -26,7 +28,7 @@ export type IndexResult = { chunks: number; pages: number | null; embedded: bool
 export async function indexDocument(supabase: Db, agency: AgencyRef, userId: string, documentId: string): Promise<IndexResult> {
   const { data: doc } = await supabase
     .from("standards_documents")
-    .select("id, title, storage_path, mime_type")
+    .select("id, title, file_name, storage_path, mime_type, version_label, effective_on, revised_on")
     .eq("id", documentId)
     .eq("agency_id", agency.id)
     .maybeSingle();
@@ -44,11 +46,17 @@ export async function indexDocument(supabase: Db, agency: AgencyRef, userId: str
     const chunks = chunkDocument(pages);
     if (chunks.length === 0) throw new ExtractionError("This document has no text to read.");
 
+    // From the pages as they are: chunking drops running headers and footers, where the dates often are. Only while
+    // there are none, so reading a document again doesn't undo an admin's corrections.
+    const unknown = !doc.version_label && !doc.effective_on && !doc.revised_on;
+    const details = unknown ? await readDocumentDetails(agency, userId, doc.file_name, pages) : null;
+    const title = details?.title && isFileTitle(doc.title, doc.file_name) ? details.title : doc.title;
+
     let embeddings: number[][] | null = null;
     let costUsd = 0;
     let warning: string | null = null;
     if (isAiConfigured()) {
-      const values = chunks.map((c) => embeddingInput(doc.title, c));
+      const values = chunks.map((c) => embeddingInput(title, c));
       try {
         ({ embeddings, costUsd } = await embedTexts(agency, userId, "document_indexing", values));
       } catch (error) {
@@ -81,6 +89,8 @@ export async function indexDocument(supabase: Db, agency: AgencyRef, userId: str
     await supabase
       .from("standards_documents")
       .update({
+        title,
+        ...(details && { version_label: details.versionLabel, effective_on: details.effectiveOn, revised_on: details.revisedOn }),
         ingest_status: "ready",
         // On a ready document this holds a warning, e.g. that only keyword search works.
         ingest_error: warning,

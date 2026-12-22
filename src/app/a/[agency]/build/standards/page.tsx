@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRightIcon } from "lucide-react";
-import { DocumentList, type ListedDocument } from "@/components/build/document-list";
+import { DocumentList, LISTED_DOCUMENT, type ListedDocument } from "@/components/build/document-list";
 import { StepCard, StepPage } from "@/components/build/step-page";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
@@ -10,7 +10,7 @@ import { DEFAULT_REPORTS } from "@/lib/build/steps";
 import { REPORT_TEMPLATES } from "@/lib/scenarios/report-templates";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
-import { deleteDocument, indexDocumentNow, recordDocument } from "../../admin/library/documents/actions";
+import { deleteDocument, indexDocumentNow, recordDocument, updateDocument } from "../../admin/library/documents/actions";
 import { buildReportType } from "../actions";
 import { UploadAndSetUp } from "../policy/policy-upload";
 import { ReportTypeButtons } from "./report-buttons";
@@ -34,7 +34,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/standards">
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
   const [{ data: manuals }, { data: types }] = await Promise.all([
-    supabase.from("standards_documents").select("id, title, ingest_status").eq("agency_id", agency.id).eq("doc_type", "report_manual").order("created_at"),
+    supabase.from("standards_documents").select(LISTED_DOCUMENT).eq("agency_id", agency.id).eq("doc_type", "report_manual").order("created_at"),
     supabase.from("report_types").select("id, name, sections, criteria").eq("agency_id", agency.id).is("archived_at", null).order("name"),
   ]);
   const built = (types ?? []) as ReportTypeRow[];
@@ -59,7 +59,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/standards">
           index={indexDocumentNow.bind(null, slug)}
           ai={defaults.length ? { doing: "Setting up your reports…", steps: defaults.map((id) => build.bind(null, id)) } : undefined}
         />
-        <DocumentList documents={(manuals ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} removing="The report types set up from it stay." empty="No report manual uploaded yet." />
+        <DocumentList documents={(manuals ?? []) as ListedDocument[]} edit={updateDocument.bind(null, slug)} remove={deleteDocument.bind(null, slug)} removing="The report types set up from it stay." empty="No report manual uploaded yet." />
       </StepCard>
 
       <StepCard id="types-title" title="Your Report Types" note="Each report's sections, and what trainees are scored on when they write it. Open one to change it.">

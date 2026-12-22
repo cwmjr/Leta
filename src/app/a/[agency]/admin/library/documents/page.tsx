@@ -6,10 +6,12 @@ import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
+import { describeDetails } from "@/lib/library/document-details";
 import { formatBytes } from "@/lib/library/storage";
 import { DOC_TYPE_LABELS, type StandardsDocument } from "@/lib/library/types";
-import { deleteDocument, indexDocumentNow, recordDocument, searchLibrary } from "./actions";
+import { deleteDocument, indexDocumentNow, recordDocument, searchLibrary, updateDocument } from "./actions";
 import { DocumentSearch } from "./document-search";
+import { EditDocumentDialog } from "./edit-document";
 import { UploadDocumentForm } from "./upload-document";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
@@ -55,7 +57,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
   const { data } = await supabase
     .from("standards_documents")
     .select(
-      "id, agency_id, title, doc_type, storage_path, file_name, mime_type, size_bytes, version_label, effective_on, ingest_status, ingest_error, page_count, chunk_count, ingested_at, created_at",
+      "id, agency_id, title, doc_type, storage_path, file_name, mime_type, size_bytes, version_label, effective_on, revised_on, ingest_status, ingest_error, page_count, chunk_count, ingested_at, created_at",
     )
     .eq("agency_id", agency.id)
     .order("doc_type")
@@ -90,8 +92,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
                   <p className="truncate text-xs text-muted-foreground">
                     {d.file_name} · {formatBytes(d.size_bytes)}
                     {d.page_count ? ` · ${d.page_count} page${d.page_count === 1 ? "" : "s"}` : ""}
-                    {d.version_label && ` · ${d.version_label}`}
-                    {d.effective_on && ` · effective ${new Date(`${d.effective_on}T00:00:00`).toLocaleDateString("en-US", { dateStyle: "medium" })}`}
+                    {describeDetails(d) && ` · ${describeDetails(d)}`}
                   </p>
                   {d.ingest_status === "failed" && d.ingest_error && (
                     <p className="mt-1 text-xs text-destructive">{d.ingest_error}</p>
@@ -114,6 +115,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
                     {d.ingest_status === "ready" ? "Re-index" : d.ingest_status === "failed" ? "Retry" : "Index"}
                   </ConfirmActionButton>
                 )}
+                {d.ingest_status === "ready" && <EditDocumentDialog document={d} action={updateDocument.bind(null, slug)} />}
                 <a
                   href={`/a/${slug}/admin/library/documents/${d.id}/download`}
                   className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
