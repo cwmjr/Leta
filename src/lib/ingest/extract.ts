@@ -8,6 +8,10 @@ export class ExtractionError extends Error {
   readonly name = "ExtractionError";
 }
 
+/** What to say when reading a file fails for a reason that isn't the file, so nobody uploads it again for nothing. */
+export const READ_FAILED =
+  "Something went wrong on our side while reading this file, so you don't need to upload it again. Retry in a few minutes, and if it still fails, tell your platform administrator.";
+
 /** Fewer characters than this per page means the PDF is a scan with no text layer. */
 const MIN_CHARS_PER_PAGE = 40;
 
@@ -56,6 +60,12 @@ async function extractPdf(data: Uint8Array): Promise<ExtractedText> {
       );
     }
     return { pages, pageCount: doc.numPages };
+  } catch (error) {
+    // These two are about the file itself, so they say what to do about it.
+    const name = error instanceof Error ? error.name : "";
+    if (name === "PasswordException") throw new ExtractionError("This PDF is locked with a password. Save a copy without one and upload that.");
+    if (name === "InvalidPDFException") throw new ExtractionError("This PDF is damaged and can't be opened. Export it again and upload the new copy.");
+    throw error;
   } finally {
     await task.destroy();
   }

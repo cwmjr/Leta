@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { embedTexts } from "@/lib/ai/embed";
 import { aiErrorMessage, isAiConfigured } from "@/lib/ai/gateway";
-import { ExtractionError, extractText } from "@/lib/ingest/extract";
+import { ExtractionError, READ_FAILED, extractText } from "@/lib/ingest/extract";
 import { LIBRARY_BUCKET } from "@/lib/library/storage";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatCitation } from "./citations";
@@ -145,7 +145,7 @@ export async function indexLawSource(supabase: Db, owner: LawOwner, sourceId: st
       .from("law_sources")
       .update({
         ingest_status: "failed",
-        ingest_error: expected ? error.message : "Reading the file failed. Try again, and if it keeps failing, upload it again.",
+        ingest_error: expected ? error.message : READ_FAILED,
       })
       .eq("id", sourceId);
     throw error;

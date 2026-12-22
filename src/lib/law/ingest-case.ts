@@ -3,7 +3,7 @@ import { embedTexts } from "@/lib/ai/embed";
 import { aiErrorMessage, isAiConfigured } from "@/lib/ai/gateway";
 import { roughTokens } from "@/lib/ai/models";
 import { chunkDocument } from "@/lib/ingest/chunk";
-import { ExtractionError, extractText } from "@/lib/ingest/extract";
+import { ExtractionError, READ_FAILED, extractText } from "@/lib/ingest/extract";
 import { LIBRARY_BUCKET } from "@/lib/library/storage";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { ownedBy, type Db, type LawOwner } from "./owner";
@@ -126,7 +126,7 @@ export async function indexCase(supabase: Db, owner: LawOwner, caseId: string): 
       .from("case_law")
       .update({
         ingest_status: "failed",
-        ingest_error: expected ? error.message : "Reading the opinion failed. Try again, and if it keeps failing, upload it again.",
+        ingest_error: expected ? error.message : READ_FAILED,
       })
       .eq("id", caseId);
     throw error;

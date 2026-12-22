@@ -8,7 +8,7 @@ import { z } from "zod";
 import { aiErrorMessage } from "@/lib/ai/gateway";
 import { recordAudit } from "@/lib/audit";
 import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
-import { ExtractionError } from "@/lib/ingest/extract";
+import { ExtractionError, READ_FAILED } from "@/lib/ingest/extract";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES } from "@/lib/library/storage";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/lib/types";
@@ -178,7 +178,7 @@ export async function readLawSource(slug: LibrarySlug, id: string): Promise<Acti
   } catch (error) {
     refresh(slug);
     if (error instanceof StatuteParseError || error instanceof ExtractionError) return { ok: false, message: error.message };
-    return { ok: false, message: "Reading the file failed. Try again." };
+    return { ok: false, message: READ_FAILED };
   }
 }
 
@@ -333,7 +333,7 @@ export async function readCase(slug: LibrarySlug, id: string): Promise<ActionSta
     return { ok: true, message: `Read the opinion (${r.passages} passage${r.passages === 1 ? "" : "s"}).${r.warning ? ` ${r.warning}` : ""}` };
   } catch (error) {
     refresh(slug);
-    return { ok: false, message: error instanceof ExtractionError ? error.message : "Reading the opinion failed. Try again." };
+    return { ok: false, message: error instanceof ExtractionError ? error.message : READ_FAILED };
   }
 }
 
