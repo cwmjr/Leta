@@ -156,3 +156,23 @@ A. Any person who commits an assault against a family member is guilty of a Clas
     expect(splitHeading("Crimes against U.S. mail. (a) Text")).toMatchObject({ heading: "Crimes against U.S. mail", body: "(a) Text" });
   });
 });
+
+describe("numbering seen in real codes", () => {
+  it("reads whole and decimal numbers side by side, as in the Louisiana Revised Statutes", () => {
+    const text = [
+      "TITLE 14. CRIMINAL LAW", "", "§1. Method of citation", "This Chapter shall be known as the Criminal Code.", "", "§14. Insanity", "The offender is exempt from criminal responsibility.", "",
+      "§30.1. Second degree murder", "A. Second degree murder is the killing of a human being.", "Acts 1973, No. 111, §1; Acts 2006, No. 53, §1.", "", "§35. Simple battery", "A. Simple battery is a battery.", "",
+      "§35.3. Domestic abuse battery", "A. Domestic abuse battery is the intentional use of force.",
+    ].join("\n");
+    const { sections } = parseStatutes([{ page: null, text }]);
+    expect(sections.map((s) => s.number)).toEqual(["1", "14", "30.1", "35", "35.3"]);
+    expect(sections[2].body).toContain("Acts 2006, No. 53, §1.");
+  });
+
+  it("reads title:section numbers and leaves the page footers out, as in the Baton Rouge code", () => {
+    const pages = [1, 2, 3, 4].map((n) => ({ page: n, text: `Sec. 13:${n}0${n}. - Offense ${n}.\nIt shall be unlawful to do thing ${"abcd"[n - 1]}.\nSupp. No. 142     CD13:${n}` }));
+    const { sections } = parseStatutes(pages);
+    expect(sections.map((s) => s.number)).toEqual(["13:101", "13:202", "13:303", "13:404"]);
+    expect(sections.map((s) => s.body).join(" ")).not.toContain("Supp.");
+  });
+});

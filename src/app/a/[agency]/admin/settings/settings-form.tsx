@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { placeName } from "@/lib/law/places";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -14,7 +16,7 @@ export function SettingsForm({
   agency,
   action,
 }: {
-  agency: Pick<Agency, "name" | "jurisdiction" | "primary_color" | "settings" | "slug" | "state">;
+  agency: Pick<Agency, "name" | "jurisdiction" | "primary_color" | "settings" | "slug" | "state" | "county" | "city">;
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
 }) {
   const [state, form] = useActionForm(action);
@@ -41,8 +43,11 @@ export function SettingsForm({
             placeholder="City of Springfield"
           />
           <p className="text-xs text-muted-foreground">
-            State: {agency.state ?? "not set"} · Address: /a/{agency.slug}. Ask a platform admin to change
-            these.
+            In {placeName({ jurisdiction: agency.state, county: agency.county, city: agency.city }) || "no state yet"}. Change that under{" "}
+            <Link href={`/a/${agency.slug}/build/laws`} className="underline">
+              Laws
+            </Link>
+            . Your address is /a/{agency.slug}; a platform admin can change it.
           </p>
         </div>
         <div className="space-y-2">

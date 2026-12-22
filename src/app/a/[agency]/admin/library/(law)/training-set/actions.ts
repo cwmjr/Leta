@@ -7,9 +7,11 @@ import { recordAudit } from "@/lib/audit";
 import { MAX_ELEMENTS_BATCH, editedDegreesSchema, editedElementsSchema, toDegrees, toElements } from "@/lib/law/analysis";
 import { LawAnalysisError, draftElements } from "@/lib/law/analyze";
 import { parseCitationList } from "@/lib/law/citations";
+import { reaches, type LawPlace } from "@/lib/law/places";
 import { suggestTraining, type TrainingSuggestion } from "@/lib/law/suggest";
 import type { LawDegree, LawElement } from "@/lib/law/types";
 import { mapLimit } from "@/lib/map-limit";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import type { ActionState } from "@/lib/types";
@@ -30,23 +32,41 @@ export async function addStatutes(slug: string, sectionIds: string[]): Promise<A
   const ids = idList.safeParse(sectionIds);
   if (!ids.success) return { ok: false, message: ids.error.issues[0]?.message };
   const supabase = await createClient();
+  const { added, error } = await insertStatutes(supabase, agency.id, user.id, ids.data);
+  refresh(slug);
+  if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't add those sections.") };
+  return { ok: true, message: added ? `Added ${plural(added, "section")} to your training set.` : "Those are already in your training set." };
+}
+
+/** Adds every section of a code or ordinance book. */
+export async function addWholeSource(slug: string, sourceId: string): Promise<ActionState> {
+  const { agency, user } = await requireMembership(slug, ["admin"]);
+  if (!z.uuid().safeParse(sourceId).success) return { ok: false, message: "Reload the page and try again." };
+  const supabase = await createClient();
+  const sections = await fetchAll<{ id: string }>((from, to) => supabase.from("law_sections").select("id").eq("source_id", sourceId).is("removed_at", null).order("id").range(from, to));
+  if (!sections.length) return { ok: false, message: "That book has no sections to add yet." };
+  const { added, error } = await insertStatutes(supabase, agency.id, user.id, sections.map((s) => s.id));
+  refresh(slug);
+  if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't add those sections.") };
+  return { ok: true, message: added ? `Added ${plural(added, "section")} to your training set.` : "Those are already in your training set." };
+}
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+
+async function insertStatutes(supabase: Db, agencyId: string, userId: string, ids: string[]) {
   let added = 0;
-  for (let i = 0; i < ids.data.length; i += BATCH) {
+  for (let i = 0; i < ids.length; i += BATCH) {
     const { data, error } = await supabase
       .from("agency_training_statutes")
       .upsert(
-        ids.data.slice(i, i + BATCH).map((id) => ({ agency_id: agency.id, law_section_id: id, selected_by: user.id })),
+        ids.slice(i, i + BATCH).map((id) => ({ agency_id: agencyId, law_section_id: id, selected_by: userId })),
         { onConflict: "agency_id,law_section_id", ignoreDuplicates: true },
       )
       .select("id");
-    if (error) {
-      refresh(slug);
-      return { ok: false, message: dbErrorMessage(error, "Couldn't add those sections.") };
-    }
+    if (error) return { added, error };
     added += data?.length ?? 0;
   }
-  refresh(slug);
-  return { ok: true, message: added ? `Added ${plural(added, "section")} to your training set.` : "Those are already in your training set." };
+  return { added, error: null };
 }
 
 export async function addCase(slug: string, caseId: string): Promise<ActionState> {
@@ -117,19 +137,18 @@ export async function addByCitation(slug: string, text: string): Promise<Citatio
   if (keys.length > 500) return { ok: false, message: "That's more than 500 citations. Paste them in parts." };
 
   const supabase = await createClient();
-  const states = ["US", ...(agency.state ? [agency.state] : [])];
   const found: FoundSection[] = [];
   for (let i = 0; i < keys.length; i += 100) {
     const { data, error } = await supabase
       .from("law_sections")
-      .select("id, agency_id, number_key, citation, heading, source:law_sources!inner(title, jurisdiction, archived_at)")
+      .select("id, agency_id, number_key, citation, heading, source:law_sources!inner(title, level, jurisdiction, county, city, archived_at)")
       .in("number_key", keys.slice(i, i + 100))
       .is("removed_at", null)
       .is("source.archived_at", null)
       .limit(1000);
     if (error) return { ok: false, message: "Couldn't look those up. Try again." };
-    for (const row of (data ?? []) as unknown as (FoundSection & { agency_id: string | null; source: { title: string; jurisdiction: string } })[]) {
-      if (row.agency_id === agency.id || (row.agency_id === null && states.includes(row.source.jurisdiction))) found.push(row);
+    for (const row of (data ?? []) as unknown as (FoundSection & { agency_id: string | null; source: { title: string } & LawPlace })[]) {
+      if (row.agency_id === agency.id || (row.agency_id === null && reaches(row.source, agency))) found.push(row);
     }
   }
 

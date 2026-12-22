@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES } from "@/lib/library/storage";
 import type { UploadInput } from "@/lib/law/actions";
 
-const ACCEPT = ".pdf,.docx,.txt," + DOCUMENT_MIME_TYPES.join(",");
+export const ACCEPT = ".pdf,.docx,.txt," + DOCUMENT_MIME_TYPES.join(",");
 
 /** Upload a file, or paste text (which is then stored as a plain-text file). */
 export function FileOrText({ id, fileLabel, textLabel, placeholder, disabled }: { id: string; fileLabel: string; textLabel: string; placeholder: string; disabled: boolean }) {
@@ -54,7 +54,11 @@ export function readFileOrText(form: FormData): File | string {
     const text = String(form.get("text") ?? "").trim();
     return text ? new File([text], "pasted-text.txt", { type: "text/plain" }) : "Paste the text first.";
   }
-  const file = form.get("file");
+  return checkFile(form.get("file"));
+}
+
+/** The file, ready to upload, or a message saying why it can't be. */
+export function checkFile(file: FormDataEntryValue | null): File | string {
   if (!(file instanceof File) || file.size === 0) return "Choose a file to upload.";
   if (file.size > MAX_UPLOAD_BYTES) return "Files can be up to 50 MB.";
   const type = file.type || (file.name.toLowerCase().endsWith(".txt") ? "text/plain" : "");

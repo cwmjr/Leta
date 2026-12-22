@@ -39,6 +39,9 @@ const MARKER = String.raw`(?:§+\s*|(?:sec(?:tion|\.)?|art(?:icle|\.)?)\s+)`;
 /** Any plausible section number: two or more parts, or one part after a marker. */
 const ANY_NUMBER = String.raw`\d+[A-Za-z]{0,2}(?:[-.:/]\d+[A-Za-z]{0,2})+`;
 
+/** A number on its own after a marker, with or without a decimal: Louisiana prints "§14." and "§30.1." side by side. */
+const MARKED_LINE = new RegExp(String.raw`^${MARKER}(\d+[A-Za-z]{0,2}(?:\.\d+[A-Za-z]{0,2})*)(?![\w-]|[:/]\d)(.*)$`, "i");
+
 const LEVELS = ["title", "subtitle", "division", "chapter", "subchapter", "article", "part", "subpart"] as const;
 const HIERARCHY = new RegExp(String.raw`^(${LEVELS.join("|")})\s+([0-9]+[0-9A-Za-z.-]*|[IVXLC]+|[A-Z])(?=$|[\s.:—–-])[\s.:—–-]*(.*)$`, "i");
 
@@ -87,6 +90,8 @@ export function splitHeading(rest: string): { heading: string; body: string; ope
 function detectPattern(lines: string[]): string | null {
   const probe = new RegExp(`^(?:${MARKER})?(${ANY_NUMBER})(.*)$`, "i");
   const shapes = new Map<string, { count: number; example: string }>();
+  let marked = 0;
+  let whole = 0;
   let previous = "";
   for (const line of lines) {
     if (line) {
@@ -98,22 +103,27 @@ function detectPattern(lines: string[]): string | null {
         s.count++;
         shapes.set(numberShape(number), s);
       }
+      const single = readSectionLine(line, MARKED_LINE, previous);
+      if (single) {
+        marked++;
+        if (!single.number.includes(".")) whole++;
+      }
     }
     previous = line;
   }
   const best = [...shapes.values()].sort((a, b) => b.count - a.count)[0];
-  if (best) return numberPatternFrom(best.example);
-
-  // No numbers with separators: a code that numbers sections 1, 2, 3 … with a § or "Section".
-  const marked = lines.some((l) => new RegExp(`^${MARKER}\\d+[A-Za-z]{0,2}\\b`, "i").test(l));
-  return marked ? "MARKED" : null;
+  // A code that numbers its sections 1, 2, 2.1, 3 … after a § or "Section". Going by the decimal ones alone would lose
+  // every whole number.
+  if (whole > 0 && marked > (best?.count ?? 0)) return "MARKED";
+  return best ? numberPatternFrom(best.example) : null;
 }
 
 type Draft = { number: string; heading: string; headingOpen: boolean; path: string[]; lines: string[] };
 
 export function parseStatutes(pages: PageText[], opts: { sectionExample?: string } = {}): ParsedCode {
-  // Keep digits when looking for running headers: a section number alone on its line isn't one.
-  const lines = cleanLines(pages, (line) => line.toLowerCase().replace(/\bpage \d+(?: of \d+)?\b/g, "page #")).map((l) => l.text);
+  // Keep digits when looking for running headers: a section number alone on its line isn't one. Page numbers are the
+  // exception: "Page 12 of 90", and "Supp. No. 142 CD13:45" at the foot of ordinance books.
+  const lines = cleanLines(pages, (line) => line.toLowerCase().replace(/\bpage \d+(?: of \d+)?\b/g, "page #").replace(/\bcd ?\d+(?:[:.]\d+)*\b/g, "cd#")).map((l) => l.text);
 
   const example = opts.sectionExample?.trim();
   let source: string | null;
@@ -128,7 +138,7 @@ export function parseStatutes(pages: PageText[], opts: { sectionExample?: string
   }
   const pattern =
     source === "MARKED"
-      ? new RegExp(`^${MARKER}(\\d+[A-Za-z]{0,2})(?![\\w-])(.*)$`, "i")
+      ? MARKED_LINE
       : new RegExp(`^(?:${MARKER})?(${source})(?![\\w]|[-.:/]\\w)(.*)$`, "i");
 
   const drafts: Draft[] = [];

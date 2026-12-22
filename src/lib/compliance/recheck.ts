@@ -25,7 +25,7 @@ export async function recheckOutdated({ agencyId, timeLimitMs }: { agencyId?: st
   if (error) throw new Error(`Couldn't list what to check again: ${error.message}`);
   const due = (data ?? []) as { agency_id: string; lesson_version_id: string | null; scenario_version_id: string | null }[];
   if (!due.length) return result;
-  const { data: agencies } = await admin.from("agencies").select("id, name, slug, state, jurisdiction, logo_path, primary_color, settings, status, is_demo, ai_monthly_budget_usd, created_at").in("id", [...new Set(due.map((d) => d.agency_id))]);
+  const { data: agencies } = await admin.from("agencies").select("id, name, slug, state, county, city, jurisdiction, logo_path, primary_color, settings, status, is_demo, ai_monthly_budget_usd, created_at").in("id", [...new Set(due.map((d) => d.agency_id))]);
   const byId = new Map(((agencies ?? []) as Agency[]).map((a) => [a.id, a]));
   const broke = new Set<string>();
 

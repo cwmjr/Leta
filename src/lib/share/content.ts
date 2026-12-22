@@ -31,7 +31,7 @@ export const getShared = cache(async (token: string, lessonId?: string): Promise
 export async function sharingAgency(token: string): Promise<Agency> {
   const { data, error } = await createAdminClient()
     .from("public_share_links")
-    .select("agency:agencies!inner(id, name, slug, state, jurisdiction, logo_path, primary_color, settings, status, is_demo, ai_monthly_budget_usd, created_at)")
+    .select("agency:agencies!inner(id, name, slug, state, county, city, jurisdiction, logo_path, primary_color, settings, status, is_demo, ai_monthly_budget_usd, created_at)")
     .eq("token", token)
     .eq("agency.is_demo", true)
     .maybeSingle();
