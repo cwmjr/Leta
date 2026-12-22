@@ -9,7 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import { deleteDocument, indexDocumentNow, recordDocument } from "../../admin/library/documents/actions";
 import { acceptAllPending, proposeSetup } from "../../admin/library/proposal-actions";
+import { loadRules } from "../../admin/library/policy-rules/rules";
 import { UploadAndSetUp } from "./policy-upload";
+import { WhatWeFound, type Found } from "./what-we-found";
 
 export const metadata: Metadata = { title: "Policy" };
 // AI reads a manual in one request, which can take a few minutes.
@@ -29,23 +31,17 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/policy">, "
   const { agency: slug } = await params;
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
-  const head = { count: "exact", head: true } as const;
-  const [{ data: docs }, { count: categories }, { count: objectives }, { count: procedures }, { count: rules }, { count: waiting }] = await Promise.all([
+  const [{ data: docs }, { data: categories }, { data: objectives }, { data: procedures }, { rows: rules, options }, { count: waiting }] = await Promise.all([
     supabase.from("standards_documents").select("id, title, ingest_status").eq("agency_id", agency.id).neq("doc_type", "report_manual").order("created_at"),
-    supabase.from("categories").select("id", head).eq("agency_id", agency.id).is("archived_at", null),
-    supabase.from("objectives").select("id", head).eq("agency_id", agency.id),
-    supabase.from("procedures").select("id", head).eq("agency_id", agency.id),
-    supabase.from("policy_rules").select("id", head).eq("agency_id", agency.id),
-    supabase.from("ai_proposals").select("id", head).eq("agency_id", agency.id).eq("status", "pending"),
+    supabase.from("categories").select("id, name, description").eq("agency_id", agency.id).is("archived_at", null).order("sort_order").order("name"),
+    supabase.from("objectives").select("id, agency_id, category_id, code, title, description, kind, sort_order, archived_at").eq("agency_id", agency.id).order("code"),
+    supabase.from("procedures").select("id, title, steps, category_id").eq("agency_id", agency.id).order("title"),
+    loadRules(agency.id),
+    supabase.from("ai_proposals").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("status", "pending"),
   ]);
   const aiReady = isAiConfigured();
   const library = `/a/${slug}/admin/library`;
-  const setUp = [
-    { count: categories ?? 0, words: ["category", "categories"] as const, path: "/categories" },
-    { count: objectives ?? 0, words: ["objective", "objectives"] as const, path: "/objectives" },
-    { count: procedures ?? 0, words: ["procedure", "procedures"] as const, path: "/procedures" },
-    { count: rules ?? 0, words: ["policy rule", "policy rules"] as const, path: "/policy-rules" },
-  ];
+  const found = { categories: categories ?? [], objectives: objectives ?? [], procedures: procedures ?? [], rules, options } as Found;
 
   return (
     <StepPage
@@ -54,56 +50,49 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/policy">, "
       current="policy"
       description="Upload your policy manual and general orders. Everything AI writes for you is based on them, and AI reads them to set up the rest of your library."
     >
-      <StepCard id="upload-title" title="Upload a Document" note={aiReady ? "After it's read, AI sets up your categories, objectives, procedures and policy rules from it. You can change anything later." : "AI isn't connected yet, so the document is kept for search, and the rest is set up by hand under More settings."}>
-        <UploadAndSetUp
-          agencyId={agency.id}
-          docType="policy"
-          label="Upload and set up"
-          record={recordDocument.bind(null, slug)}
-          index={indexDocumentNow.bind(null, slug)}
-          ai={
-            aiReady
-              ? {
-                  doing: "AI is setting up your library…",
-                  steps: [
-                    async (id: string) => {
-                      "use server";
-                      return proposeSetup(slug, [id]);
-                    },
-                    async () => {
-                      "use server";
-                      return acceptAllPending(slug);
-                    },
-                  ],
-                }
-              : undefined
-          }
-        />
-      </StepCard>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <StepCard id="docs-title" title="Your Documents">
-          <DocumentList documents={(docs ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} empty="Nothing uploaded yet." />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <StepCard id="upload-title" title="Upload a Document" note={aiReady ? "After it's read, AI sets up your categories, objectives, procedures and policy rules from it. You can change anything later." : "AI isn't connected yet, so the document is kept for search, and the rest is set up by hand under More settings."}>
+          <UploadAndSetUp
+            agencyId={agency.id}
+            docType="policy"
+            label="Upload and set up"
+            record={recordDocument.bind(null, slug)}
+            index={indexDocumentNow.bind(null, slug)}
+            ai={
+              aiReady
+                ? {
+                    doing: "AI is setting up your library…",
+                    steps: [
+                      async (id: string) => {
+                        "use server";
+                        return proposeSetup(slug, [id]);
+                      },
+                      async () => {
+                        "use server";
+                        return acceptAllPending(slug);
+                      },
+                    ],
+                  }
+                : undefined
+            }
+          />
         </StepCard>
-        <StepCard id="setup-title" title="What AI Set Up" note="From your documents. Open one to check or change it.">
-          <ul className="grid grid-cols-2 gap-2">
-            {setUp.map((x) => (
-              <li key={x.path}>
-                <Link href={`${library}${x.path}`} className="block rounded-lg border px-3 py-2 hover:bg-accent/40">
-                  <span className="block text-2xl font-semibold tabular-nums">{x.count}</span>
-                  <span className="text-sm text-muted-foreground">{x.count === 1 ? x.words[0] : x.words[1]}</span>
+        <div className="space-y-6">
+          <StepCard id="docs-title" title="Your Documents">
+            <DocumentList documents={(docs ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} empty="Nothing uploaded yet." />
+          </StepCard>
+          <StepCard id="setup-title" title="What We Found" note="From your documents. Open one to check or change it.">
+            <WhatWeFound slug={slug} found={found} />
+            {(waiting ?? 0) > 0 && (
+              <p className="rounded-lg border-l-4 border-next-fill bg-next-fill/10 px-3 py-2 text-sm">
+                {n(waiting ?? 0, "suggestion needs", "suggestions need")} a look before {waiting === 1 ? "it's" : "they're"} added.{" "}
+                <Link href={`${library}/suggestions`} className="font-medium underline">
+                  Check {waiting === 1 ? "it" : "them"}
                 </Link>
-              </li>
-            ))}
-          </ul>
-          {(waiting ?? 0) > 0 && (
-            <p className="rounded-lg border-l-4 border-next-fill bg-next-fill/10 px-3 py-2 text-sm">
-              {n(waiting ?? 0, "suggestion needs", "suggestions need")} a look before {waiting === 1 ? "it's" : "they're"} added.{" "}
-              <Link href={`${library}/suggestions`} className="font-medium underline">
-                Check {waiting === 1 ? "it" : "them"}
-              </Link>
-            </p>
-          )}
-        </StepCard>
+              </p>
+            )}
+          </StepCard>
+        </div>
       </div>
     </StepPage>
   );

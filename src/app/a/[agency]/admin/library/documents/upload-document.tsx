@@ -96,8 +96,9 @@ export function UploadDocumentForm({
   }
 
   const details = (
-    <div className="grid gap-4 md:grid-cols-[2fr_1fr_1fr]">
-      <div className="space-y-2">
+    // Build gives the form half a page, so the title has a row of its own there.
+    <div className={docType ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 md:grid-cols-[2fr_1fr_1fr]"}>
+      <div className={docType ? "space-y-2 sm:col-span-2" : "space-y-2"}>
         <Label htmlFor="doc-title">Title</Label>
         <Input id="doc-title" name="title" placeholder="Defaults to the file name" disabled={pending} />
       </div>

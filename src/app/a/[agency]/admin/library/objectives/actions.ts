@@ -27,7 +27,6 @@ const read = (formData: FormData) =>
     categoryId: formData.get("categoryId") || null,
   });
 
-const path = (slug: string) => `/a/${slug}/admin/library/objectives`;
 
 export async function createObjective(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { agency } = await requireMembership(slug, ["admin"]);
@@ -41,7 +40,7 @@ export async function createObjective(slug: string, _prev: ActionState, formData
   if (error) {
     return { ok: false, message: error.code === "23505" ? `The code ${code} is already used.` : dbErrorMessage(error, "Couldn't add the objective.") };
   }
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: `Added ${code}.` };
 }
 
@@ -64,7 +63,7 @@ export async function updateObjective(
   if (error) {
     return { ok: false, message: error.code === "23505" ? `The code ${code} is already used.` : dbErrorMessage(error, "Couldn't save the objective.") };
   }
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: "Saved." };
 }
 
@@ -73,6 +72,6 @@ export async function deleteObjective(slug: string, id: string): Promise<ActionS
   const supabase = await createClient();
   const { error } = await supabase.from("objectives").delete().eq("id", id).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the objective.") };
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: "Objective deleted." };
 }
