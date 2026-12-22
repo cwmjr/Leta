@@ -5,8 +5,7 @@ import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES, documentPath } from "@/lib/library/storage";
-import { aiErrorMessage } from "@/lib/ai/gateway";
-import { ExtractionError } from "@/lib/ingest/extract";
+import { ExtractionError, READ_FAILED } from "@/lib/ingest/extract";
 import { indexDocument, searchDocuments, type SearchHit } from "@/lib/ingest/ingest";
 import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
 import type { ActionState } from "@/lib/types";
@@ -83,7 +82,7 @@ export async function indexDocumentNow(slug: string, id: string): Promise<Action
     };
   } catch (error) {
     revalidatePath(`/a/${slug}`, "layout");
-    return { ok: false, message: error instanceof ExtractionError ? error.message : aiErrorMessage(error, "Indexing failed. Try again.") };
+    return { ok: false, message: error instanceof ExtractionError ? error.message : READ_FAILED };
   }
 }
 

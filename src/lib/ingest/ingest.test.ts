@@ -115,6 +115,10 @@ describe("indexing the sample policy manual", () => {
     expect(flat.pages[0].text).toContain("VEHICLE STORAGE / IMPOUND REPORT");
     await expect(extractText(new TextEncoder().encode("   "), "text/plain")).rejects.toThrow("no text");
   });
+
+  it("says so when the PDF itself is damaged", async () => {
+    await expect(extractText(new TextEncoder().encode("not a pdf"), "application/pdf")).rejects.toThrow("damaged");
+  });
 });
 
 describe("cost estimates", () => {

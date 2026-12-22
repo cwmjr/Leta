@@ -4,7 +4,7 @@ import { embedQuery, embedTexts } from "@/lib/ai/embed";
 import { aiErrorMessage, isAiConfigured } from "@/lib/ai/gateway";
 import { LIBRARY_BUCKET } from "@/lib/library/storage";
 import { chunkDocument, type DocumentChunk } from "./chunk";
-import { ExtractionError, extractText } from "./extract";
+import { ExtractionError, READ_FAILED, extractText } from "./extract";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 type AgencyRef = { id: string; ai_monthly_budget_usd: number };
@@ -92,8 +92,7 @@ export async function indexDocument(supabase: Db, agency: AgencyRef, userId: str
       .eq("id", documentId);
     return { chunks: chunks.length, pages: pageCount, embedded: embeddings !== null, costUsd, warning };
   } catch (error) {
-    const message =
-      error instanceof ExtractionError ? error.message : "Indexing failed. Try again, and if it keeps failing, re-upload the file.";
+    const message = error instanceof ExtractionError ? error.message : READ_FAILED;
     if (!(error instanceof ExtractionError)) console.error("indexDocument failed", error);
     await supabase.from("standards_documents").update({ ingest_status: "failed", ingest_error: message }).eq("id", documentId);
     throw error;
