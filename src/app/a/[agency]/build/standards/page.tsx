@@ -59,7 +59,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/standards">
           index={indexDocumentNow.bind(null, slug)}
           ai={defaults.length ? { doing: "Setting up your reports…", steps: defaults.map((id) => build.bind(null, id)) } : undefined}
         />
-        <DocumentList documents={(manuals ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} empty="No report manual uploaded yet." />
+        <DocumentList documents={(manuals ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} removing="The report types set up from it stay." empty="No report manual uploaded yet." />
       </StepCard>
 
       <StepCard id="types-title" title="Your Report Types" note="Each report's sections, and what trainees are scored on when they write it. Open one to change it.">

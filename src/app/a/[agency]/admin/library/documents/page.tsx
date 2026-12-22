@@ -123,7 +123,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
                 </a>
                 <ConfirmActionButton
                   label={`Delete ${d.title}`}
-                  confirm={`Delete "${d.title}"? Forms, procedures and rules that cite it keep working but lose the link.`}
+                  confirm={`Delete "${d.title}"? What AI found in it is deleted too, except what your lessons, tests or the rest of your library use. This can't be undone.`}
                   action={deleteDocument.bind(null, slug, d.id)}
                 />
               </li>
