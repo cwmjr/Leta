@@ -11,7 +11,7 @@ type Props = Omit<React.ComponentProps<typeof Button>, "onClick" | "action"> & {
   action: () => Promise<ActionState>;
   /** Asked first, as "Question? What follows from it."; omit to run straight away. */
   confirm?: string;
-  /** The button in that dialog that goes ahead. Defaults to the label. */
+  /** The button in that dialog that goes ahead. Defaults to the label, or its verb alone on an icon button: the question already has the name. */
   confirmLabel?: string;
   label: string;
   /** Icon-only trash button when no children are given. */
@@ -31,7 +31,7 @@ export function ConfirmActionButton({ action, confirm, confirmLabel, label, chil
       disabled={pending || props.disabled}
       onClick={async () => {
         if (confirm) {
-          const sure = await ask({ ...splitQuestion(confirm), confirm: confirmLabel ?? label, destructive: !children || /^(delete|remove|discard|dismiss)/i.test(label) });
+          const sure = await ask({ ...splitQuestion(confirm), confirm: confirmLabel ?? (children ? label : label.split(" ")[0]), destructive: !children || /^(delete|remove|discard|dismiss)/i.test(label) });
           if (!sure) return;
         }
         startTransition(async () => {
