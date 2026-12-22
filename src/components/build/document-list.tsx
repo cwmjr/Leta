@@ -6,7 +6,7 @@ import type { ActionState } from "@/lib/types";
 export type ListedDocument = { id: string; title: string; ingest_status: IngestStatus };
 
 /** Uploaded documents, each with whether it's been read, and a way to take it out. */
-export function DocumentList({ documents, remove, empty }: { documents: ListedDocument[]; remove: (id: string) => Promise<ActionState>; empty: string }) {
+export function DocumentList({ documents, remove, removing, empty }: { documents: ListedDocument[]; remove: (id: string) => Promise<ActionState>; /** What goes with a document, and what stays. */ removing: string; empty: string }) {
   if (!documents.length) return <p className="rounded-lg border border-dashed px-4 py-5 text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul className="divide-y rounded-lg border">
@@ -21,7 +21,7 @@ export function DocumentList({ documents, remove, empty }: { documents: ListedDo
           )}
           <span className="min-w-0 flex-1 truncate font-medium">{d.title}</span>
           {d.ingest_status === "failed" && <span className="text-xs text-destructive">Couldn&apos;t be read. Remove it and upload it again.</span>}
-          <ConfirmActionButton label={`Remove ${d.title}`} confirm={`Remove "${d.title}"? Lessons and the tutor stop using it. What AI set up from it stays.`} action={remove.bind(null, d.id)} />
+          <ConfirmActionButton label={`Remove ${d.title}`} confirm={`Remove "${d.title}"? Lessons and the tutor stop using it. ${removing}`} action={remove.bind(null, d.id)} />
         </li>
       ))}
     </ul>

@@ -79,7 +79,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/policy">, "
         </StepCard>
         <div className="space-y-6">
           <StepCard id="docs-title" title="Your Documents">
-            <DocumentList documents={(docs ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} empty="Nothing uploaded yet." />
+            <DocumentList documents={(docs ?? []) as ListedDocument[]} remove={deleteDocument.bind(null, slug)} removing="What we found in it is removed too, except what your lessons, tests or the rest of your library use. This can't be undone." empty="Nothing uploaded yet." />
           </StepCard>
           <StepCard id="setup-title" title="What We Found" note="From your documents. Open one to check or change it.">
             <WhatWeFound slug={slug} found={found} />

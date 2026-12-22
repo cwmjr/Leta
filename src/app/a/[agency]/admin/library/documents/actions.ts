@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
+import { findingsNote, removeDocumentFindings } from "@/lib/library/document-findings";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES, documentPath } from "@/lib/library/storage";
 import { ExtractionError, READ_FAILED } from "@/lib/ingest/extract";
 import { indexDocument, searchDocuments, type SearchHit } from "@/lib/ingest/ingest";
@@ -105,6 +106,7 @@ export async function searchLibrary(slug: string, query: string): Promise<Search
   }
 }
 
+/** Deletes a document along with what AI added to the library from it, except what's in use elsewhere. */
 export async function deleteDocument(slug: string, id: string): Promise<ActionState> {
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
@@ -116,10 +118,20 @@ export async function deleteDocument(slug: string, id: string): Promise<ActionSt
     .maybeSingle();
   if (!doc) return { ok: false, message: "That document no longer exists." };
 
+  // First, while the document still says what came from it. If this fails the document stays, to try again.
+  let note: string;
+  try {
+    note = findingsNote(await removeDocumentFindings(supabase, agency.id, id));
+  } catch (error) {
+    console.error("removeDocumentFindings failed", error);
+    revalidatePath(`/a/${slug}`, "layout");
+    return { ok: false, message: "Couldn't remove everything found in this document, so it's still here. Try again." };
+  }
+
   const { error } = await supabase.from("standards_documents").delete().eq("id", id).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the document.") };
   recheckAfter(agency.id);
   await supabase.storage.from(LIBRARY_BUCKET).remove([doc.storage_path]);
   revalidatePath(`/a/${slug}`, "layout");
-  return { ok: true, message: `Document deleted.${recheckNote()}` };
+  return { ok: true, message: `Document deleted.${note && ` ${note}`}${recheckNote()}` };
 }
