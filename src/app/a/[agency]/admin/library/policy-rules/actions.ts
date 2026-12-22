@@ -21,7 +21,6 @@ const schema = z.object({
 });
 export type RuleInput = z.input<typeof schema>;
 
-const path = (slug: string) => `/a/${slug}/admin/library/policy-rules`;
 
 export async function saveRule(slug: string, ruleId: string | null, input: RuleInput): Promise<ActionState> {
   const { agency } = await requireMembership(slug, ["admin"]);
@@ -45,7 +44,7 @@ export async function saveRule(slug: string, ruleId: string | null, input: RuleI
   if (error) {
     return { ok: false, message: error.code === "23505" ? "A rule with that name already exists." : dbErrorMessage(error, "Couldn't save the rule.") };
   }
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: ruleId ? "Rule saved." : `Added "${r.name}".` };
 }
 
@@ -54,7 +53,7 @@ export async function setRuleActive(slug: string, ruleId: string, active: boolea
   const supabase = await createClient();
   const { error } = await supabase.from("policy_rules").update({ active }).eq("id", ruleId).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't update the rule.") };
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: active ? "Rule turned on." : "Rule turned off." };
 }
 
@@ -63,6 +62,6 @@ export async function deleteRule(slug: string, ruleId: string): Promise<ActionSt
   const supabase = await createClient();
   const { error } = await supabase.from("policy_rules").delete().eq("id", ruleId).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the rule.") };
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: "Rule deleted." };
 }

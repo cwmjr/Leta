@@ -23,7 +23,6 @@ const tagSchema = z.object({
   description: z.string().trim().max(1000),
 });
 
-const path = (slug: string) => `/a/${slug}/admin/library/categories`;
 
 export async function createCategory(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { agency } = await requireMembership(slug, ["admin"]);
@@ -32,7 +31,7 @@ export async function createCategory(slug: string, _prev: ActionState, formData:
   const supabase = await createClient();
   const { error } = await supabase.from("categories").insert({ agency_id: agency.id, ...parsed.data });
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't add the category.") };
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: `Added "${parsed.data.name}".` };
 }
 
@@ -48,7 +47,7 @@ export async function updateCategory(
   const supabase = await createClient();
   const { error } = await supabase.from("categories").update(parsed.data).eq("id", id).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't save the category.") };
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: "Saved." };
 }
 
@@ -57,7 +56,7 @@ export async function deleteCategory(slug: string, id: string): Promise<ActionSt
   const supabase = await createClient();
   const { error } = await supabase.from("categories").delete().eq("id", id).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the category.") };
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: "Category deleted." };
 }
 
@@ -80,7 +79,7 @@ export async function createEventTag(slug: string, _prev: ActionState, formData:
       message: error.code === "23505" ? `An event with the key "${key}" already exists.` : dbErrorMessage(error, "Couldn't add the event."),
     };
   }
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: `Added "${parsed.data.label}".` };
 }
 
@@ -89,6 +88,6 @@ export async function deleteEventTag(slug: string, id: string): Promise<ActionSt
   const supabase = await createClient();
   const { error } = await supabase.from("event_tags").delete().eq("id", id).eq("agency_id", agency.id);
   if (error) return { ok: false, message: dbErrorMessage(error, "Couldn't delete the event.") };
-  revalidatePath(path(slug));
+  revalidatePath(`/a/${slug}`, "layout");
   return { ok: true, message: "Event deleted." };
 }
