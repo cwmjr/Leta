@@ -17,6 +17,10 @@ export type Agency = {
   name: string;
   slug: string;
   state: string | null;
+  /** County or parish, or empty. */
+  county: string;
+  /** Empty for an agency that serves a whole county. */
+  city: string;
   jurisdiction: string | null;
   logo_path: string | null;
   primary_color: string | null;

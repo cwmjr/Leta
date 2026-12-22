@@ -40,13 +40,13 @@ export function textFromPdfItems(items: PdfTextItem[]): string {
   return text;
 }
 
-async function extractPdf(data: Uint8Array): Promise<ExtractedText> {
+async function extractPdf(data: Uint8Array, firstPages?: number): Promise<ExtractedText> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({ data, verbosity: 0, disableFontFace: true, useSystemFonts: false });
   try {
     const doc = await task.promise;
     const pages: PageText[] = [];
-    for (let n = 1; n <= doc.numPages; n++) {
+    for (let n = 1; n <= Math.min(doc.numPages, firstPages ?? doc.numPages); n++) {
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
       const items = content.items.filter((i) => "str" in i) as PdfTextItem[];
@@ -54,7 +54,8 @@ async function extractPdf(data: Uint8Array): Promise<ExtractedText> {
       page.cleanup();
     }
     const chars = pages.reduce((sum, p) => sum + p.text.trim().length, 0);
-    if (chars < Math.max(1, doc.numPages) * MIN_CHARS_PER_PAGE) {
+    // A cover can be a picture, so only a whole file is judged to be a scan.
+    if (!firstPages && chars < Math.max(1, doc.numPages) * MIN_CHARS_PER_PAGE) {
       throw new ExtractionError(
         "This PDF has little or no selectable text, so it's probably a scan. Upload a PDF exported from the original document (File › Save as PDF), or a Word file.",
       );
@@ -77,13 +78,14 @@ async function extractDocx(data: Uint8Array): Promise<ExtractedText> {
   return { pages: [{ page: null, text: value }], pageCount: null };
 }
 
-export async function extractText(data: Uint8Array, mimeType: string): Promise<ExtractedText> {
+/** Reads a file's text. `firstPages` stops a PDF there, to see what a long one is without reading it all. */
+export async function extractText(data: Uint8Array, mimeType: string, { firstPages }: { firstPages?: number } = {}): Promise<ExtractedText> {
   let result: ExtractedText;
-  if (mimeType === "application/pdf") result = await extractPdf(data);
+  if (mimeType === "application/pdf") result = await extractPdf(data, firstPages);
   else if (mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") result = await extractDocx(data);
   else if (mimeType === "text/plain") result = { pages: [{ page: null, text: new TextDecoder("utf-8").decode(data) }], pageCount: null };
   else throw new ExtractionError("Elassan can read PDF, Word (.docx) and plain-text documents.");
 
-  if (!result.pages.some((p) => p.text.trim())) throw new ExtractionError("This document has no text to read.");
+  if (!firstPages && !result.pages.some((p) => p.text.trim())) throw new ExtractionError("This document has no text to read.");
   return result;
 }

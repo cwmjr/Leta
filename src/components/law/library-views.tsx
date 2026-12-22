@@ -9,6 +9,7 @@ import { getMonthSpend } from "@/lib/ai/usage";
 import { deleteCase, deleteLawSource, readCase, readLawSource, setCaseArchived, setLawSourceArchived } from "@/lib/law/actions";
 import { isCourtListenerConfigured } from "@/lib/law/courtlistener";
 import { loadOpinionText } from "@/lib/law/ingest-case";
+import { placeName } from "@/lib/law/places";
 import { lawPaths } from "@/lib/law/paths";
 import { getCase, getLawSource, listCases, listLawSources, listSections } from "@/lib/law/queries";
 import { LAW_LEVEL_LABELS, caseCitation, jurisdictionName, type CaseLaw, type LawSource } from "@/lib/law/types";
@@ -17,6 +18,7 @@ import type { Agency, ActionState } from "@/lib/types";
 import { notFound } from "next/navigation";
 import { ReadBadge, ReadNote, ReviewBadge, TreatmentBadge } from "./badges";
 import { AddCaseForm, CaseBriefEditor, EditCaseDialog, TreatmentForm } from "./case-forms";
+import { BulkLawUpload } from "./bulk-law-upload";
 import { AddLawSourceForm, EditLawSourceDialog, NewVersionDialog } from "./law-source-forms";
 import { OpinionText } from "./law-text";
 import { SectionOutline } from "./section-outline";
@@ -34,7 +36,7 @@ async function SharedLibrarySpend() {
   return <p className="text-sm text-muted-foreground">AI for the shared library this month: {formatUsd(await getMonthSpend(null))}</p>;
 }
 
-export function SourceRow({ source, href }: { source: LawSource; href: string }) {
+export function SourceRow({ source, href, actions }: { source: LawSource; href: string; actions?: React.ReactNode }) {
   return (
     <li className="space-y-1 px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -43,7 +45,7 @@ export function SourceRow({ source, href }: { source: LawSource; href: string })
             {source.title}
           </Link>
           <p className="text-xs text-muted-foreground">
-            {jurisdictionName(source.jurisdiction)}
+            {placeName(source)}
             {source.level !== "federal" && source.level !== "state" && ` · ${LAW_LEVEL_LABELS[source.level]}`}
             {source.version_label && ` · ${source.version_label}`}
             {source.effective_on && ` · current through ${formatDate(source.effective_on)}`}
@@ -51,6 +53,7 @@ export function SourceRow({ source, href }: { source: LawSource; href: string })
         </div>
         {source.archived_at && <Badge variant="secondary">Archived</Badge>}
         <ReadBadge status={source.ingest_status} ready={`${source.section_count.toLocaleString("en-US")} section${source.section_count === 1 ? "" : "s"}`} />
+        {actions}
       </div>
       <ReadNote status={source.ingest_status} message={source.ingest_error} />
     </li>
@@ -69,7 +72,7 @@ export async function LawSourcesView({ agency, slug }: Scope) {
         description={
           agency
             ? "Statutes your trainees can be taught and tested on. Open one to choose the sections you train on."
-            : "Statutes every agency in the state can use. Upload each code once; agencies choose the sections they train on."
+            : "State law reaches every agency in the state; a city's or county's reaches the agencies there. Upload each code once; agencies choose the sections they train on."
         }
         actions={!agency && <SharedLibrarySpend />}
       />
@@ -112,10 +115,11 @@ export async function LawSourcesView({ agency, slug }: Scope) {
               </EmptyState>
             )
           )}
+          <BulkLawUpload slug={slug} agencyId={agency?.id ?? null} />
           <AddLawSourceForm
             slug={slug}
             agencyId={agency?.id ?? null}
-            defaults={agency ? { level: "municipal", jurisdiction: agency.state ?? undefined } : { level: "state" }}
+            defaults={agency ? { level: "municipal", jurisdiction: agency.state ?? undefined, county: agency.county, city: agency.city } : { level: "state" }}
           />
         </section>
       </div>
@@ -139,7 +143,7 @@ export async function LawSourceView({ agency, slug, id, training, addToTraining 
       <PageHeader
         title={source.title}
         description={[
-          jurisdictionName(source.jurisdiction),
+          placeName(source),
           source.agency_id ? "private to your agency" : agency ? "shared library" : null,
           source.version_label,
           source.effective_on && `current through ${formatDate(source.effective_on)}`,

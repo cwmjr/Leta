@@ -1,5 +1,6 @@
 "use server";
 
+import { reaches, type AgencyPlace, type LawPlace } from "@/lib/law/places";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -535,17 +536,17 @@ export async function rewriteBlockWithAi(slug: string, lessonId: string, input: 
 // Demo modules
 // ---------------------------------------------------------------------------------------------
 /** Refs of the shared or own law and cases in these blocks that this agency can use: its state's and federal. */
-async function usableLaw(agency: { id: string; state: string | null }, lessons: DemoLesson[]): Promise<Set<string>> {
+async function usableLaw(agency: { id: string } & AgencyPlace, lessons: DemoLesson[]): Promise<Set<string>> {
   const supabase = await createClient();
   const { sources } = await lessonSources(supabase, agency.id, lessons.flatMap((l) => l.blocks), []);
   const laws = sources.flatMap((s) => s.law_section_id ?? []);
   const cases = sources.flatMap((s) => s.case_id ?? []);
   const places = ["US", ...(agency.state ? [agency.state] : [])];
   const [{ data: sections }, { data: opinions }] = await Promise.all([
-    laws.length ? supabase.from("law_sections").select("id, source:law_sources!inner(jurisdiction)").in("id", laws).is("removed_at", null).in("source.jurisdiction", places) : { data: [] },
+    laws.length ? supabase.from("law_sections").select("id, source:law_sources!inner(level, jurisdiction, county, city)").in("id", laws).is("removed_at", null).in("source.jurisdiction", places) : { data: [] },
     cases.length ? supabase.from("case_law").select("id").in("id", cases).in("jurisdiction", places) : { data: [] },
   ]);
-  return new Set([...(sections ?? []).map((s) => makeRef("law", s.id)), ...(opinions ?? []).map((c) => makeRef("case", c.id))]);
+  return new Set([...((sections ?? []) as unknown as { id: string; source: LawPlace }[]).filter((s) => reaches(s.source, agency)).map((s) => makeRef("law", s.id)), ...(opinions ?? []).map((c) => makeRef("case", c.id))]);
 }
 
 /** Copies one of the demo agency's published modules into this agency as drafts to adapt. */

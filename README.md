@@ -143,7 +143,8 @@ render worker can crash.
 
 - **Shared and private.** Law and cases with no `agency_id` are the shared library: platform admins
   manage it under **Platform admin → Shared law**, and every agency sees its own
-  state's and federal law. Agency admins add private law and cases under **Library → Statutes and cases**.
+  state's and federal law, plus the ordinances of its own city and county or parish (`src/lib/law/places.ts`, and
+  `private.law_reaches` in the database). An agency that serves a whole county sees every city's in it. Agency admins add private law and cases under **Library → Statutes and cases**.
 - **Reading a code.** `src/lib/law/parse-statutes.ts` splits a file into numbered sections and works
   out what its numbers look like. If it splits a file wrongly, enter an example section number on the
   source and read it again. Uploading a new version matches sections by number, so training sets
@@ -326,8 +327,10 @@ underneath.
    objectives, procedures and policy rules from it, and they're **accepted straight away**, in the order the library
    needs them. Suggestions whose quote wasn't found in the document wait for a person under AI suggestions. Each upload
    runs as separate requests from the browser (read, suggest, accept), so a long manual doesn't run out of time.
-2. **Laws.** If the agency's state code is in the shared library, it's ticked from there, by AI suggestion or by
-   pasted citations; if it isn't, the same page uploads it.
+2. **Laws.** The admin says where the agency is, then trains on whole books from the shared library or ticks parts of
+   them, by hand, by AI suggestion or by pasted citations. What's missing is uploaded, any number of files at once
+   (`src/components/law/bulk-law-upload.tsx`): each is named from its first pages, split into sections, and made
+   searchable by meaning 500 sections a request, so a whole city code doesn't run out of time.
 3. **Report standards.** Upload the report-writing manual. Once it's read, AI sets up the incident, arrest and
    supplemental reports from it, a request each, and any other kind is a button (`buildReportType` in
    `src/app/a/[agency]/build/actions.ts`). Without AI, or if AI can't, the ready-made template is used.

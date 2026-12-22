@@ -43,13 +43,15 @@ const readDetails = (form: FormData): LawSourceDetails => ({
   title: String(form.get("title") ?? ""),
   level: String(form.get("level")) as LawLevel,
   jurisdiction: String(form.get("jurisdiction")),
+  county: String(form.get("county") ?? ""),
+  city: String(form.get("city") ?? ""),
   citationPrefix: String(form.get("citationPrefix") ?? ""),
   sectionExample: String(form.get("sectionExample") ?? ""),
   versionLabel: String(form.get("versionLabel") ?? ""),
   effectiveOn: String(form.get("effectiveOn") ?? "") || null,
 });
 
-type Defaults = Partial<Pick<LawSource, "title" | "level" | "jurisdiction" | "citation_prefix" | "section_example" | "version_label" | "effective_on">>;
+type Defaults = Partial<Pick<LawSource, "title" | "level" | "jurisdiction" | "county" | "city" | "citation_prefix" | "section_example" | "version_label" | "effective_on">>;
 
 function DetailFields({ idPrefix, defaults, state, disabled, withVersion }: { idPrefix: string; defaults: Defaults; state: ActionState; disabled: boolean; withVersion: boolean }) {
   const [level, setLevel] = useState<LawLevel>(defaults.level ?? "state");
@@ -91,6 +93,22 @@ function DetailFields({ idPrefix, defaults, state, disabled, withVersion }: { id
           <FieldError state={state} name="jurisdiction" />
         </div>
       </div>
+      {(level === "county" || level === "municipal") && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor={id("county")}>County or parish</Label>
+            <Input id={id("county")} name="county" defaultValue={defaults.county} maxLength={80} disabled={disabled} />
+            <FieldError state={state} name="county" />
+          </div>
+          {level === "municipal" && (
+            <div className="space-y-2">
+              <Label htmlFor={id("city")}>City or town</Label>
+              <Input id={id("city")} name="city" defaultValue={defaults.city} maxLength={80} disabled={disabled} />
+              <FieldError state={state} name="city" />
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor={id("prefix")}>Citation starts with</Label>

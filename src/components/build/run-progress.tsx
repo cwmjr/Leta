@@ -1,7 +1,7 @@
 import { CheckIcon, CircleIcon, Loader2Icon, TriangleAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type RunItem = { key: string; label: string; state: "waiting" | "doing" | "done" | "failed"; message?: string };
+export type RunItem = { key: string; label: string; state: "waiting" | "doing" | "done" | "failed"; message?: string; /** A button or link for this line. */ action?: React.ReactNode };
 
 /** A long AI run, a line per part: gray while waiting, amber while it's being done, green when it's done. */
 export function RunProgress({ items, label }: { items: RunItem[]; label: string }) {
@@ -18,10 +18,11 @@ export function RunProgress({ items, label }: { items: RunItem[]; label: string 
           ) : (
             <CircleIcon className="mt-0.5 size-4 shrink-0 text-later" aria-label="Waiting" />
           )}
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1 wrap-anywhere">
             <span className={cn(item.state === "doing" && "font-medium", item.state === "waiting" && "text-muted-foreground")}>{item.label}</span>
             {item.message && <span className={cn("block text-xs", item.state === "failed" ? "text-destructive" : "text-muted-foreground")}>{item.message}</span>}
           </span>
+          {item.action}
         </li>
       ))}
     </ol>

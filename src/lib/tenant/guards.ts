@@ -24,7 +24,7 @@ export const getAgencyContext = cache(async (slug: string): Promise<AgencyContex
   const { data: agency } = await supabase
     .from("agencies")
     .select(
-      "id, name, slug, state, jurisdiction, logo_path, primary_color, settings, status, is_demo, ai_monthly_budget_usd, created_at",
+      "id, name, slug, state, county, city, jurisdiction, logo_path, primary_color, settings, status, is_demo, ai_monthly_budget_usd, created_at",
     )
     .eq("slug", slug)
     .maybeSingle();

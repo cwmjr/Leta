@@ -10,7 +10,7 @@ export type ElementsOrigin = "ai" | "manual" | "shared";
 export const LAW_LEVEL_LABELS: Record<LawLevel, string> = {
   federal: "Federal",
   state: "State",
-  county: "County",
+  county: "County or parish",
   municipal: "City or town",
 };
 
@@ -27,6 +27,8 @@ export type LawSource = {
   title: string;
   level: LawLevel;
   jurisdiction: string;
+  county: string;
+  city: string;
   citation_prefix: string;
   section_example: string;
   version_label: string;

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { aiErrorMessage } from "@/lib/ai/gateway";
 import { recordAudit } from "@/lib/audit";
 import { recheckAfter, recheckNote } from "@/lib/compliance/recheck";
-import { ExtractionError, READ_FAILED } from "@/lib/ingest/extract";
+import { ExtractionError, READ_FAILED, extractText } from "@/lib/ingest/extract";
 import { DOCUMENT_MIME_TYPES, LIBRARY_BUCKET, MAX_UPLOAD_BYTES } from "@/lib/library/storage";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/lib/types";
@@ -18,7 +18,9 @@ import { LawAnalysisError, draftCaseBrief } from "./analyze";
 import { caseCitationKey } from "./citations";
 import { CourtListenerError, fetchCourtName, fetchOpinionText, lookupCitation, type CaseMatch } from "./courtlistener";
 import { indexCase, loadOpinionText, refreshCaseSummary } from "./ingest-case";
-import { indexLawSource } from "./ingest-law";
+import { embedLawSections, indexLawSource } from "./ingest-law";
+import { LAW_DETAIL_PAGES } from "./law-details";
+import { readLawDetails } from "./read-law-details";
 import { ownedBy, requireLawOwner, type Db, type LawOwner } from "./owner";
 import { StatuteParseError } from "./parse-statutes";
 import { caseFilePath, lawFilePath } from "./paths";
@@ -60,6 +62,8 @@ const sourceDetails = z
     title: z.string().trim().min(1, "Give it a title.").max(200),
     level: z.enum(["federal", "state", "county", "municipal"]),
     jurisdiction,
+    county: z.string().trim().max(80).default(""),
+    city: z.string().trim().max(80).default(""),
     citationPrefix: z.string().trim().max(60),
     sectionExample: z.string().trim().max(40),
     versionLabel: z.string().trim().max(60),
@@ -75,6 +79,9 @@ const detailColumns = (d: z.infer<typeof sourceDetails>) => ({
   title: d.title,
   level: d.level,
   jurisdiction: d.jurisdiction,
+  // State and federal law belong to no one place in the state.
+  county: d.level === "county" || d.level === "municipal" ? d.county : "",
+  city: d.level === "municipal" ? d.city : "",
   citation_prefix: d.citationPrefix,
   section_example: d.sectionExample,
   version_label: d.versionLabel,
@@ -92,6 +99,8 @@ export async function recordLawSource(slug: LibrarySlug, id: string, details: La
   const f = parsedFile.data;
   const path = lawFilePath(owner.agencyId, parsedId.data, f.uploadId, f.fileName);
 
+  const problem = missingPlace(owner, parsedDetails.data);
+  if (problem) return problem;
   const supabase = await createClient();
   if (!(await uploaded(supabase, path))) return { ok: false, message: "The upload didn't finish. Try again." };
   const { error } = await supabase.from("law_sources").insert({
@@ -116,6 +125,8 @@ export async function updateLawSource(slug: LibrarySlug, id: string, details: La
   const owner = await requireLawOwner(slug);
   const parsed = sourceDetails.safeParse(details);
   if (!parsed.success) return invalid(parsed.error);
+  const problem = missingPlace(owner, parsed.data);
+  if (problem) return problem;
   const supabase = await createClient();
   const { data, error } = await ownedBy(supabase.from("law_sources").update(detailColumns(parsed.data)).eq("id", id), owner).select("id");
   if (error) {
@@ -161,6 +172,96 @@ export async function replaceLawFile(slug: LibrarySlug, id: string, file: Upload
   return { ok: true, message: "Uploaded the new version." };
 }
 
+/** Shared local law has to say where it applies, or it would reach no one. */
+function missingPlace(owner: LawOwner, d: { level: string; county?: string; city?: string }): ActionState | null {
+  if (owner.agencyId !== null) return null;
+  if (d.level === "municipal" && !d.city?.trim()) return { ok: false, fieldErrors: { city: "Say which city's law this is." }, message: "Say which city's law this is." };
+  if (d.level === "county" && !d.county?.trim()) return { ok: false, fieldErrors: { county: "Say which county's or parish's law this is." }, message: "Say which county's or parish's law this is." };
+  return null;
+}
+
+/** Records a law file from a bulk upload. What it is (title, whose law, how it's cited) is read from its first pages. */
+export async function addLawFile(slug: LibrarySlug, id: string, file: UploadInput): Promise<ActionState & { title?: string }> {
+  const owner = await requireLawOwner(slug);
+  const parsedId = z.uuid().safeParse(id);
+  const parsed = uploadSchema.safeParse(file);
+  if (!parsedId.success || !parsed.success) return { ok: false, message: parsed.error?.issues[0]?.message ?? "Reload the page and try again." };
+  const f = parsed.data;
+  const path = lawFilePath(owner.agencyId, parsedId.data, f.uploadId, f.fileName);
+  const supabase = await createClient();
+  const drop = () => supabase.storage.from(LIBRARY_BUCKET).remove([path]);
+  if (!(await uploaded(supabase, path))) return { ok: false, message: "The upload didn't finish. Try again." };
+
+  let d;
+  try {
+    const { data: blob, error } = await supabase.storage.from(LIBRARY_BUCKET).download(path);
+    if (error || !blob) throw new Error(`Couldn't read the file from storage: ${error?.message ?? "missing"}`);
+    const { pages } = await extractText(new Uint8Array(await blob.arrayBuffer()), f.mimeType, { firstPages: LAW_DETAIL_PAGES });
+    d = await readLawDetails(owner, f.fileName, pages);
+  } catch (error) {
+    await drop();
+    if (error instanceof ExtractionError) return { ok: false, message: error.message };
+    console.error("addLawFile failed", error);
+    return { ok: false, message: READ_FAILED };
+  }
+  const details = sourceDetails.safeParse({ ...d, sectionExample: "" });
+  const problem = details.success ? missingPlace(owner, details.data) : { ok: false, message: "It isn't clear whose law this is. Add it with its details filled in instead." };
+  if (!details.success || problem) {
+    await drop();
+    return problem!;
+  }
+  const { error } = await supabase.from("law_sources").insert({
+    id: parsedId.data,
+    agency_id: owner.agencyId,
+    ...detailColumns(details.data),
+    storage_path: path,
+    file_name: f.fileName,
+    mime_type: f.mimeType,
+    size_bytes: f.sizeBytes,
+    uploaded_by: owner.user.id,
+  });
+  if (error) {
+    await drop();
+    return { ok: false, message: error.code === "23505" ? `"${d.title}" is already here. To replace it, open it and choose New version.` : dbErrorMessage(error, "Couldn't save the file.") };
+  }
+  return { ok: true, title: d.title };
+}
+
+export type SplitState = ActionState & { samples?: { citation: string; heading: string }[]; check?: string | null; toEmbed?: number };
+
+/** Splits a law file into its sections. Search by meaning is added after, with finishLawSource. */
+export async function splitLawSource(slug: LibrarySlug, id: string): Promise<SplitState> {
+  const owner = await requireLawOwner(slug);
+  const supabase = await createClient();
+  try {
+    const startedAt = Date.now();
+    const r = await indexLawSource(supabase, owner, id);
+    if (r.changed > 0 || r.keptRemoved > 0) recheckAfter(owner.agencyId, startedAt);
+    refresh(slug);
+    return { ok: true, message: `${r.sections.toLocaleString("en-US")} ${r.sections === 1 ? "section" : "sections"}`, samples: r.samples, check: r.check, toEmbed: r.toEmbed };
+  } catch (error) {
+    refresh(slug);
+    if (error instanceof StatuteParseError || error instanceof ExtractionError) return { ok: false, message: error.message };
+    return { ok: false, message: READ_FAILED };
+  }
+}
+
+/** Adds search by meaning to the next few hundred sections. Call it until none are left. */
+export async function finishLawSource(slug: LibrarySlug, id: string): Promise<ActionState & { left: number }> {
+  const owner = await requireLawOwner(slug);
+  try {
+    const { left, warning } = await embedLawSections(await createClient(), owner, id);
+    if (left === 0) refresh(slug);
+    return { ok: true, left, message: warning ?? undefined };
+  } catch (error) {
+    console.error("finishLawSource failed", error);
+    return { ok: false, left: 0, message: "Search by meaning isn't finished. Keyword search works; read the file again to finish it." };
+  }
+}
+
+/** How long one request keeps adding search by meaning before leaving the rest for another. The limit is 300 seconds. */
+const EMBED_UNTIL_MS = 180_000;
+
 /** Reads the source's file and stores its sections. */
 export async function readLawSource(slug: LibrarySlug, id: string): Promise<ActionState> {
   const owner = await requireLawOwner(slug);
@@ -168,13 +269,22 @@ export async function readLawSource(slug: LibrarySlug, id: string): Promise<Acti
   try {
     const startedAt = Date.now();
     const r = await indexLawSource(supabase, owner, id);
+    // Reading again also finishes a book whose search by meaning was left part done.
+    let warning: string | null = null;
+    for (let left = r.toEmbed; left > 0; ) {
+      if (Date.now() - startedAt > EMBED_UNTIL_MS) {
+        warning = "Search by meaning isn't finished yet. Read it again to finish.";
+        break;
+      }
+      ({ left, warning } = await embedLawSections(supabase, owner, id));
+    }
     const changed = r.changed > 0 || r.keptRemoved > 0;
     if (changed) recheckAfter(owner.agencyId, startedAt);
     refresh(slug);
     const parts = [`Read ${r.sections.toLocaleString("en-US")} section${r.sections === 1 ? "" : "s"}`];
     if (r.added < r.sections) parts.push(`${r.added} new, ${r.changed} changed`);
     if (r.keptRemoved) parts.push(`${r.keptRemoved} no longer in the file but kept because training uses ${r.keptRemoved === 1 ? "it" : "them"}`);
-    return { ok: true, message: `${parts.join(" · ")}.${r.warning ? ` ${r.warning}` : ""}${changed ? recheckNote() : ""}` };
+    return { ok: true, message: `${parts.join(" · ")}.${warning ? ` ${warning}` : ""}${changed ? recheckNote() : ""}` };
   } catch (error) {
     refresh(slug);
     if (error instanceof StatuteParseError || error instanceof ExtractionError) return { ok: false, message: error.message };
