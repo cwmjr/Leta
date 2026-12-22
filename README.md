@@ -320,7 +320,9 @@ bottom; the first step not done is amber, steps done are green (`src/lib/build/s
 to teach from, **Make a Lesson** comes first on the page, then the newest lessons, with the library's steps smaller
 underneath.
 
-1. **Policy.** Upload the policy manual and general orders. Once a document is read, AI suggests categories, events,
+1. **Policy.** Upload the policy manual and general orders. A document's title, version, effective date and revised
+   date are read from its first and last pages (`src/lib/library/read-details.ts`), and a date that isn't in the text is
+   dropped; an admin corrects them with the pencil in the list. Then AI suggests categories, events,
    objectives, procedures and policy rules from it, and they're **accepted straight away**, in the order the library
    needs them. Suggestions whose quote wasn't found in the document wait for a person under AI suggestions. Each upload
    runs as separate requests from the browser (read, suggest, accept), so a long manual doesn't run out of time.

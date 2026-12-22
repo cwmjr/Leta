@@ -61,6 +61,7 @@ export type StandardsDocument = {
   size_bytes: number;
   version_label: string;
   effective_on: string | null;
+  revised_on: string | null;
   ingest_status: IngestStatus;
   ingest_error?: string | null;
   page_count?: number | null;

@@ -108,6 +108,7 @@ const FEATURES: Record<string, string> = {
   share_feedback: "Feedback for visitors on public links",
   practice_scoring: "Scoring practice",
   test_scoring: "Scoring and reading tests",
+  document_details: "Reading documents' titles and dates",
   document_indexing: "Indexing and searching the library",
   document_search: "Indexing and searching the library",
   law_indexing: "Indexing and searching the library",
