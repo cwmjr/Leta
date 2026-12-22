@@ -152,7 +152,22 @@ export function toObjectiveCode(code: string): string {
     .slice(0, 24);
 }
 
-export function buildProposalRows(output: ProposalOutput, ctx: LibraryContext): ProposalRow[] {
+/** The next free number for a code that's taken: DV-04 becomes DV-05, or DV-12 when it's taken up to 11. */
+export function freeCode(code: string, taken: ReadonlySet<string>): string {
+  const m = /^(.*?)(\d*)$/.exec(code)!;
+  const stem = (m[1] || "OBJ-").slice(0, 19);
+  const width = Math.max(2, m[2].length);
+  for (let n = Number(m[2] || 0) + 1; ; n++) {
+    const next = `${stem}${String(n).padStart(width, "0")}`;
+    if (!taken.has(next)) return next;
+  }
+}
+
+/**
+ * `renumber` gives an objective whose code is taken the next free one instead of dropping it. Parts of a manual are read
+ * at the same time, so two can start a subject at 01.
+ */
+export function buildProposalRows(output: ProposalOutput, ctx: LibraryContext, { renumber = false }: { renumber?: boolean } = {}): ProposalRow[] {
   const rows: ProposalRow[] = [];
   const docs = new Map(ctx.documents.map((d) => [d.id, d]));
 
@@ -196,8 +211,9 @@ export function buildProposalRows(output: ProposalOutput, ctx: LibraryContext): 
   const codes = new Set(ctx.objectives.map((o) => o.code.toUpperCase()));
   const objectiveTitles = new Set(ctx.objectives.map((o) => lower(o.title)));
   for (const o of output.objectives) {
-    const code = toObjectiveCode(o.code);
     const title = clip(o.title, 200);
+    let code = toObjectiveCode(o.code);
+    if (renumber && code && codes.has(code)) code = freeCode(code, codes);
     if (!code || !title || codes.has(code) || objectiveTitles.has(lower(title))) continue;
     codes.add(code);
     objectiveTitles.add(lower(title));
@@ -272,6 +288,19 @@ export function buildProposalRows(output: ProposalOutput, ctx: LibraryContext): 
   }
 
   return rows;
+}
+
+/** The library as it will be once these are accepted, so what's read next builds on them. */
+export function withRows(ctx: LibraryContext, rows: Pick<ProposalRow, "kind" | "payload">[]): LibraryContext {
+  const of = (kind: ProposalKind) => rows.filter((r) => r.kind === kind).map((r) => r.payload as Record<string, string>);
+  return {
+    ...ctx,
+    categories: [...ctx.categories, ...of("category").map((p) => ({ id: "", name: p.name }))],
+    events: [...ctx.events, ...of("event_tag").map((p) => ({ id: "", key: p.key, label: p.label }))],
+    objectives: [...ctx.objectives, ...of("objective").map((p) => ({ code: p.code, title: p.title }))],
+    procedures: [...ctx.procedures, ...of("procedure").map((p) => ({ id: "", title: p.title }))],
+    ruleNames: [...ctx.ruleNames, ...of("policy_rule").map((p) => p.name)],
+  };
 }
 
 const attr = (s: string) => s.replace(/["<>\n]/g, " ").trim();

@@ -65,7 +65,7 @@ export function RunProposalsForm({ documents, run }: { documents: Doc[]; run: (i
         </Button>
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {tooLong
-            ? "That's too much to read in one run. Choose fewer documents."
+            ? "That's too much to read together. Choose fewer, or set up a long manual on its own under Build, Policy."
             : pending
               ? "This usually takes one to three minutes. You can leave this page open."
               : `About ${formatUsd(estimate)} with ${MODELS.libraryProposals.split("/")[1]}. Nothing changes until you accept a suggestion.`}

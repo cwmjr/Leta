@@ -36,12 +36,13 @@ export function UploadDocumentForm({
   /** Every document uploaded here is of this kind: the choice isn't shown. */
   docType?: StandardsDocType;
   /** What happens once it's been read, like AI setting up the library from it, and what to say meanwhile. */
-  after?: { doing: string; run: (id: string) => Promise<ActionState> };
+  after?: { doing: string; run: (id: string, say: (doing: string) => void) => Promise<ActionState> };
   label?: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<"upload" | "index" | "after">("upload");
+  const [doing, setDoing] = useState<string | null>(null);
   const [state, setState] = useState<ActionState>({ ok: false });
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -86,7 +87,8 @@ export function UploadDocumentForm({
       if (!indexed.ok) return setState({ ok: false, message: `Uploaded, but indexing didn't finish: ${indexed.message ?? "try again from the list."}` });
       if (!after) return void toast.success(indexed.message ?? "Indexed.");
       setStep("after");
-      const done = await after.run(id).catch((): ActionState => ({ ok: false, message: "The connection was lost. Reload the page to see what was done." }));
+      setDoing(null);
+      const done = await after.run(id, setDoing).catch((): ActionState => ({ ok: false, message: "The connection was lost. Reload the page to see what was done." }));
       if (done.ok) toast.success(done.message ?? "Done.");
       else setState({ ok: false, message: done.message ?? "That didn't finish. Try again." });
     });
@@ -113,9 +115,9 @@ export function UploadDocumentForm({
       <FormMessage state={state} />
       <Button type="submit" disabled={pending}>
         {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
-        {pending ? (step === "after" && after ? after.doing : step === "index" ? "Reading it…" : "Uploading…") : label}
+        {pending ? (step === "after" && after ? (doing ?? after.doing) : step === "index" ? "Reading it…" : "Uploading…") : label}
       </Button>
-      {pending && step === "after" && <p className="text-xs text-muted-foreground" aria-live="polite">This usually takes one to three minutes. Keep this page open.</p>}
+      {pending && step === "after" && <p className="text-xs text-muted-foreground" aria-live="polite">A short document takes a minute or two, and a long manual can take twenty or more. Keep this page open. If you leave, you can carry on from where it stopped.</p>}
     </form>
   );
 }
