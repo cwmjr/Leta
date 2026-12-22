@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireMembership } from "@/lib/tenant/guards";
 import { acceptAllPending, dismissAllPending } from "../proposal-actions";
 
-export const metadata: Metadata = { title: "AI Suggestions" };
+export const metadata: Metadata = { title: "Suggestions" };
 // Accepting many suggestions writes each to the library in turn.
 export const maxDuration = 120;
 
@@ -36,12 +36,12 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/library/sug
   return (
     <>
       <PageHeader
-        title="AI Suggestions"
-        description="What AI found in your documents for the library, each with the passage it's based on. Nothing is added until you accept it, and you can change anything afterwards."
+        title="Suggestions"
+        description="What was found in your documents for the library, each with the passage it's based on. Nothing is added until you accept it, and you can change anything afterwards."
         actions={
           waiting.length > 0 && (
             <>
-              <ConfirmActionButton label="Dismiss all" variant="ghost" action={dismissAllPending.bind(null, slug)} confirm={`Dismiss All ${waiting.length} Suggestions? You can ask AI for new ones from the Library's overview.`}>
+              <ConfirmActionButton label="Dismiss all" variant="ghost" action={dismissAllPending.bind(null, slug)} confirm={`Dismiss All ${waiting.length} Suggestions? You can ask for new ones from the Library's overview.`}>
                 Dismiss all
               </ConfirmActionButton>
               {ready > 0 && (
@@ -61,7 +61,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin/library/sug
       {waiting.length === 0 ? (
         <p className="flex items-center gap-2 rounded-xl border p-4 text-sm">
           <CheckCircle2Icon className="size-4 text-emerald-600" aria-hidden />
-          Nothing is waiting. Ask AI to read your documents again from the{" "}
+          Nothing is waiting. Have your documents read again from the{" "}
           <Link href={base} className="underline">
             overview
           </Link>

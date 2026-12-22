@@ -29,7 +29,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/training">,
   const ctx = await requireBuilder(slug);
   const modules = await listModules(ctx.agency.id);
   const starters = STARTER_MODULES.filter((s) => !modules.some((m) => m.title === s.title));
-  const description = "Say what to teach and tick what goes in. AI writes it from your library; you read it, publish it and assign it.";
+  const description = "Say what to teach and tick what goes in. Elassan writes it from your library; you read it, publish it and assign it.";
   const body = (
     <>
       <MakeLesson ctx={ctx} />
@@ -37,7 +37,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/training">,
       {starters.map((s) => (
         <div key={s.key} className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
           <p className="min-w-60 flex-1">
-            <span className="font-medium">Ready-made: {s.title}.</span> {s.lessons.length} lessons on report writing that work in any state. No AI needed.
+            <span className="font-medium">Ready-made: {s.title}.</span> {s.lessons.length} lessons on report writing that work in any state.
           </p>
           <ConfirmActionButton label={`Add ${s.title}`} action={addStarterModule.bind(null, slug, s.key)}>
             <PlusIcon aria-hidden />

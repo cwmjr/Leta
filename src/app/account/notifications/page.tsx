@@ -44,7 +44,7 @@ async function Choices() {
   const choices: NoticeChoice[] = [
     ...(roles.has("trainee") ? [{ name: "new_work" as const, label: "New work and reviews", hint: "When someone assigns you work, and when a reviewer approves your test or sends it back.", on: saved?.new_work ?? true }] : []),
     ...(roles.has("fto") || roles.has("admin") ? [{ name: "reviews" as const, label: "Tests to review", hint: "Each morning that tests are waiting for you, a list of them.", on: saved?.reviews ?? true }] : []),
-    ...(roles.has("admin") ? [{ name: "summary" as const, label: "Weekly summary", hint: "On Mondays: tests handed in and reviewed, what's waiting, and AI spending.", on: saved?.summary ?? true }] : []),
+    ...(roles.has("admin") ? [{ name: "summary" as const, label: "Weekly summary", hint: "On Mondays: tests handed in and reviewed, and what's waiting.", on: saved?.summary ?? true }] : []),
   ];
   const back = memberships.length === 1 ? `/a/${memberships[0].agency.slug}` : "/select-agency";
   return (

@@ -42,7 +42,7 @@ function menuFor(base: string, role: MemberRole, agency: Pick<Agency, "settings"
         { href: `${base}/review`, label: "Review", icon: "review" },
         { href: `${base}/trainees`, label: "Results", icon: "results", also: [`${base}/test`] },
       ],
-      secondary: [law, preview, { href: `${base}/admin`, label: "More settings", icon: "settings", exact: true, also: [`${base}/admin/settings`, `${base}/admin/ai`, `${base}/admin/activity`] }],
+      secondary: [law, preview, { href: `${base}/admin`, label: "More settings", icon: "settings", exact: true, also: [`${base}/admin/settings`, `${base}/admin/activity`] }],
     };
   }
   if (role === "fto") {

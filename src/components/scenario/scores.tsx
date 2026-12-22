@@ -29,7 +29,7 @@ export function Points({ row: r }: { row: ScoreRow }) {
   return (
     <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
       {r.status === "review" ? `${points(r.max_score)} to score` : `${points(r.score)} of ${points(r.max_score)}`}
-      {r.scored_by === "ai" && <span className="block">by AI</span>}
+      {r.scored_by === "ai" && <span className="block">automatic</span>}
       {r.scored_by === "reviewer" && <span className="block">by {people[r.reviewed_by ?? ""] ?? "a reviewer"}</span>}
     </span>
   );
@@ -99,7 +99,7 @@ export function ScoreControls({ row: r, children }: { row: ScoreRow; children?: 
           {waiting && r.suggested_score !== null && !open && (
             <div className="space-y-1 rounded-md border border-dashed px-3 py-2">
               <p className="flex items-center gap-1 text-xs font-medium">
-                <SparklesIcon className="size-3" aria-hidden /> AI suggests {points(r.suggested_score)} of {points(r.max_score)}
+                <SparklesIcon className="size-3" aria-hidden /> Suggested: {points(r.suggested_score)} of {points(r.max_score)}
               </p>
               <p className="whitespace-pre-line">{r.suggested_note}</p>
             </div>
@@ -119,7 +119,7 @@ export function ScoreControls({ row: r, children }: { row: ScoreRow; children?: 
               </Button>
               {r.scored_by === "reviewer" && (
                 <Button type="button" size="xs" variant="ghost" disabled={pending} onClick={() => run(() => desk.score(r, null, ""))}>
-                  {r.original_status === "review" ? "Take it back" : `Back to ${points(r.suggested_score ?? 0)}, as ${r.suggested_by === "ai" ? "AI" : "the answers"} had it`}
+                  {r.original_status === "review" ? "Take it back" : `Back to the ${r.suggested_by === "ai" ? "suggested " : ""}${points(r.suggested_score ?? 0)}`}
                 </Button>
               )}
               {children}

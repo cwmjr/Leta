@@ -26,9 +26,9 @@ async function LibraryNav({ params }: { params: Promise<{ agency: string }> }) {
   const groups: NavGroup[] = [
     {
       items: [
-        { href: base, label: "Overview", exact: true, also: [`${base}/ai-setup`] },
-        // Everything AI suggested from the documents, to accept in one place. Only while some are waiting.
-        ...((count ?? 0) > 0 ? [{ href: `${base}/suggestions`, label: `AI suggestions (${count})` }] : []),
+        { href: base, label: "Overview", exact: true },
+        // Everything suggested from the documents, to accept in one place. Only while some are waiting.
+        ...((count ?? 0) > 0 ? [{ href: `${base}/suggestions`, label: `Suggestions (${count})` }] : []),
       ],
     },
     ...LIBRARY_GROUPS.map((g) => ({

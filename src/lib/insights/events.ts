@@ -2,7 +2,7 @@
 
 const ACTIONS: Record<string, string> = {
   "agency.created": "Created the agency",
-  "agency.updated": "Changed the agency's details or AI budget",
+  "agency.updated": "Changed the agency's details",
   "agency.settings_updated": "Changed the settings",
   "member.invited": "Invited someone",
   "member.invites_resent": "Sent everyone's invitations again",

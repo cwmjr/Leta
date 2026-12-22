@@ -3,8 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { requireMembership } from "@/lib/tenant/guards";
 import { getForm, getVersionWithFields } from "@/lib/library/forms";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { MODELS, estimateCostUsd, formatUsd } from "@/lib/ai/models";
-import { DETECTION_TOKENS_PER_PAGE } from "@/lib/forms/detect-fields";
 import { detectFieldsWithAi, publishVersion, saveLayout } from "../../../actions";
 import { LayoutEditor } from "./layout-editor";
 import { Suspense } from "react";
@@ -32,12 +30,6 @@ async function EditVersionPageContent({ params }: Pick<PageProps<"/a/[agency]/ad
   const base = `/a/${slug}/admin/library/forms/${form.id}`;
   if (data.version.status !== "draft") redirect(`${base}/versions/${versionId}/preview`);
 
-  const pageCount = data.pages.length;
-  const estimate = estimateCostUsd(MODELS.formVision, {
-    inputTokens: DETECTION_TOKENS_PER_PAGE.inputTokens * pageCount,
-    outputTokens: DETECTION_TOKENS_PER_PAGE.outputTokens * pageCount,
-  });
-
   return (
     <LayoutEditor
       // Remount when the saved layout changes underneath (AI detection replaces it).
@@ -51,7 +43,7 @@ async function EditVersionPageContent({ params }: Pick<PageProps<"/a/[agency]/ad
       publish={publishVersion.bind(null, slug, form.id, versionId)}
       detect={
         isAiConfigured()
-          ? { run: detectFieldsWithAi.bind(null, slug, form.id, versionId), estimate: formatUsd(estimate) }
+          ? { run: detectFieldsWithAi.bind(null, slug, form.id, versionId) }
           : undefined
       }
     />

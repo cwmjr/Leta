@@ -414,7 +414,7 @@ export async function loadForm(slug: string, formId: string): Promise<LessonForm
 // ---------------------------------------------------------------------------------------------
 // AI
 // ---------------------------------------------------------------------------------------------
-const writerMessage = (error: unknown) => (error instanceof LessonWriterError ? error.message : aiErrorMessage(error, "The AI couldn't finish that. Try again."));
+const writerMessage = (error: unknown) => (error instanceof LessonWriterError ? error.message : aiErrorMessage(error, "That didn't finish. Try again."));
 
 /** A module name nobody in the agency has used, and the place after its last module. */
 async function freeTitle(agencyId: string, wanted: string): Promise<{ title: string; position: number }> {
@@ -507,7 +507,7 @@ export async function writeLessonWithAi(slug: string, lessonId: string, instruct
     return { ok: false, message: writerMessage(e) };
   }
   // Writing takes minutes. Don't overwrite what someone did in the meantime.
-  if ((await getVersion(agency.id, draft.id))?.updated_at !== draft.updated_at) return { ...CHANGED, message: "Someone changed this lesson while the AI was writing, so the AI's version wasn't saved." };
+  if ((await getVersion(agency.id, draft.id))?.updated_at !== draft.updated_at) return { ...CHANGED, message: "Someone changed this lesson while a new version was being written, so the new version wasn't saved." };
   const saved = await storeDraft(slug, draft.id, written.content, { fromAi: true, notes: written.notes });
   return saved.ok ? { ...saved, message: "Draft written. Review it before you publish it.", content: written.content, notes: written.notes } : saved;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { isUnavailable } from "@/lib/unavailable";
 import { useRef, useState } from "react";
 import { CheckIcon, Loader2Icon, TriangleAlertIcon } from "lucide-react";
 import type { ActionState } from "@/lib/types";
@@ -28,7 +29,7 @@ export function useBatchWrite(write: ((id: string) => Promise<ActionState & { no
         const result = await write(id);
         set(result.ok ? { state: "done", notes: result.notes?.length } : { state: "failed", message: result.message ?? "That didn't work." });
         // An empty budget or a missing connection would fail the others too.
-        if (!result.ok && /budget|credits|AI Gateway/i.test(result.message ?? "")) break;
+        if (!result.ok && isUnavailable(result.message)) break;
       } catch {
         set({ state: "failed", message: "The connection was lost while this was being written. Reload the page to see whether it was saved." });
         break;

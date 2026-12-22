@@ -18,7 +18,7 @@ export async function publishGate(agencyId: string, target: CheckTarget, note: s
   const { check } = await getContentCheck(agencyId, target);
   if (!check?.current) {
     // Without AI nobody could ever publish.
-    return isAiConfigured() ? { ok: false, needs: "check", message: "It has to be checked first." } : { ok: true, note: "Published without a compliance check: AI isn't connected." };
+    return isAiConfigured() ? { ok: false, needs: "check", message: "It has to be checked first." } : { ok: true, note: "Published without a compliance check: checks weren't available." };
   }
   const open = check.findings.filter(isBlocking).length;
   if (!open) return { ok: true, note: "" };

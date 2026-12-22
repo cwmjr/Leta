@@ -53,7 +53,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/materials">
                 <VideoIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0 flex-1 truncate font-medium">{v.title}</span>
                 {minutes(v.duration_seconds) && <span className="text-xs text-muted-foreground">{minutes(v.duration_seconds)}</span>}
-                {!v.ai_processing_allowed && <Badge variant="outline">Not for AI</Badge>}
+                {!v.ai_processing_allowed && <Badge variant="outline">Notes not used for drafting</Badge>}
               </li>
             ))}
           </ul>

@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
-import { aboutCost } from "@/lib/ai/models";
 import {
   briefCase,
   importCase,
@@ -24,7 +23,7 @@ import {
   type CaseDetails,
   type ImportState,
 } from "@/lib/law/actions";
-import { estimateCaseBriefCost, lawQuoteFinder } from "@/lib/law/analysis";
+import { lawQuoteFinder } from "@/lib/law/analysis";
 import { caseFilePath, lawPaths } from "@/lib/law/paths";
 import { TREATMENT_LABELS, type CaseLaw, type CaseTreatment } from "@/lib/law/types";
 import type { ActionState } from "@/lib/types";
@@ -272,7 +271,7 @@ export function TreatmentForm({ slug, caseLaw }: { slug: string | null; caseLaw:
     >
       <div className="space-y-1">
         <h2 className="font-medium">Is It Still Good Law?</h2>
-        <p className="text-sm text-muted-foreground">Check a citator such as Shepard&apos;s or KeyCite, or ask your prosecutor. AI can&apos;t tell from the opinion, so it never sets this.</p>
+        <p className="text-sm text-muted-foreground">Check a citator such as Shepard&apos;s or KeyCite, or ask your prosecutor. It can&apos;t be told from the opinion, so it&apos;s never set automatically.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -351,7 +350,7 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
             size="sm"
             disabled={pending}
             onClick={async () => {
-              if (hasContent && !(await confirmIt({ title: "Replace the Brief with a New AI Draft?", body: "It will need verifying again.", confirm: "Replace the brief" }))) return;
+              if (hasContent && !(await confirmIt({ title: "Replace the Brief with a New Draft?", body: "It will need verifying again.", confirm: "Replace the brief" }))) return;
               setDoing("ai");
               startTransition(async () => {
                 const result = await briefCase(slug, caseLaw.id);
@@ -361,7 +360,7 @@ export function CaseBriefEditor({ slug, caseLaw, opinion, aiReady }: { slug: str
             }}
           >
             {pending && doing === "ai" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            {pending && doing === "ai" ? "Reading the opinion…" : `Draft with AI${aboutCost(estimateCaseBriefCost(opinion.length))}`}
+            {pending && doing === "ai" ? "Reading the opinion…" : "Draft it for me"}
           </Button>
         )}
       </div>

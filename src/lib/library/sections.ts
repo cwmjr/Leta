@@ -4,9 +4,9 @@
 export type LibraryGroupId = "start" | "as_needed" | "organize";
 
 export const LIBRARY_GROUPS: { id: LibraryGroupId; title: string; note: string }[] = [
-  { id: "start", title: "Start Here", note: "Everything AI writes for your agency is based on these." },
+  { id: "start", title: "Start Here", note: "Everything written for your agency is based on these." },
   { id: "as_needed", title: "Add When You Need Them", note: "For practice on your own forms, procedures in scenarios, and body-cam scenarios." },
-  { id: "organize", title: "AI Can Suggest These", note: "Ways to group and track training. Let AI read your documents and suggest them." },
+  { id: "organize", title: "These Can Be Suggested", note: "Ways to group and track training. Have them suggested from your documents." },
 ];
 
 export type LibrarySection = {

@@ -160,7 +160,7 @@ export function UploadFootageForm({ agencyId, record }: { agencyId: string; reco
         <label className="flex items-start gap-2">
           <input type="checkbox" name="aiAllowed" disabled={pending} className="mt-0.5 size-4 accent-primary" />
           <span>
-            AI may read the transcript and notes we write for it, to draft tasks and answers. <span className="text-muted-foreground">The video itself is never sent to AI.</span>
+            The transcript and notes we write for it may be used to draft tasks and answers automatically. <span className="text-muted-foreground">The video itself is never used for that.</span>
           </span>
         </label>
       </fieldset>
@@ -203,7 +203,7 @@ export function FootageRow({ video, uses, overdue, save, remove, play }: RowProp
           <p className="text-xs text-muted-foreground">{facts.filter(Boolean).join(" · ")}</p>
         </div>
         {overdue && <Badge variant="destructive">Past its delete date</Badge>}
-        <Badge variant="outline">{video.ai_processing_allowed ? "AI may read its notes" : "Not for AI"}</Badge>
+        <Badge variant="outline">{video.ai_processing_allowed ? "Notes used for drafting" : "Notes not used for drafting"}</Badge>
         <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => (playing ? setPlaying(null) : startTransition(async () => setPlaying(await play())))}>
           {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <PlayIcon aria-hidden />}
           {playing ? "Close" : "Watch"}
@@ -245,7 +245,7 @@ export function FootageRow({ video, uses, overdue, save, remove, play }: RowProp
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="aiAllowed" defaultChecked={video.ai_processing_allowed} className="size-4 accent-primary" />
-            AI may read the transcript and notes we write for it
+            The transcript and notes we write for it may be used to draft tasks and answers automatically
           </label>
           <Button type="submit" size="sm" variant="outline" disabled={pending}>
             Save details

@@ -9,8 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormMessage } from "@/components/forms/form-message";
 import { LocalDate } from "@/components/shell/local-date";
-import { formatUsd } from "@/lib/ai/models";
-import { CHECK_COST } from "@/lib/compliance/cost";
 import { ASSISTIVE_NOTE, FINDING_KINDS, SEVERITIES, SEVERITY_LABELS, isBlocking, readable, type CheckReason, type CheckState, type Finding, type FindingStatus, type Severity } from "@/lib/compliance/types";
 import type { ActionState } from "@/lib/types";
 import type { PublishState } from "@/lib/compliance/gate";
@@ -282,7 +280,7 @@ export function CompliancePanel({ dirty = false, ...props }: ListProps & { /** U
         </p>
         {c.canCheck && !busy && (
           <Button type="button" size="sm" variant="outline" disabled={dirty} title={dirty ? "Save your draft first" : undefined} onClick={() => void c.run("asked")}>
-            {check ? "Check again" : "Check it now"} · {formatUsd(CHECK_COST)}
+            {check ? "Check again" : "Check it now"}
           </Button>
         )}
       </div>

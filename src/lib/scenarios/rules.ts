@@ -14,7 +14,7 @@ export const PRESETS: { id: string; label: string; hint: string; rules: Assignme
   {
     id: "practice",
     label: "Practice",
-    hint: "Open book, as many tries as they like, results and AI feedback right away",
+    hint: "Open book, as many tries as they like, results and feedback right away",
     rules: { forms_mode: "shown", library_open: true, tutor_allowed: true, time_limit_minutes: null, max_attempts: null, results: "immediate" },
   },
 ];

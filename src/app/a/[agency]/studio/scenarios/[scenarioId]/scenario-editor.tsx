@@ -14,14 +14,13 @@ import { CompliancePanel, PublishWithReason, showPart, useCompliance, usePublish
 import { EditorContext, type EditorOptions } from "@/components/studio/editor-context";
 import { MarkdownField } from "@/components/studio/markdown-field";
 import { RewriteDialog } from "@/components/studio/rewrite-dialog";
-import { formatUsd } from "@/lib/ai/models";
 import type { PublishState } from "@/lib/compliance/gate";
 import { fixScenario } from "@/lib/compliance/parts";
 import { isBlocking, type CheckState } from "@/lib/compliance/types";
 import { libraryProblems } from "@/lib/learn/check";
 import { SOURCE_CHANGED, type LessonForm } from "@/lib/learn/types";
 import { TASK_HINTS, TASK_LABELS, TASK_TYPES, asBlocks, emptyTask, scenarioMinutes, scenarioProblems, type FormAnswers, type Scenario, type Task, type TaskKey, type TaskType } from "@/lib/scenarios/content";
-import { SCENARIO_COST, factStrings } from "@/lib/scenarios/generate";
+import { factStrings } from "@/lib/scenarios/generate";
 import type { PlayableVideo } from "@/lib/scenarios/types";
 import { citedRefs, type TutorSource } from "@/lib/tutor/refs";
 import type { ActionState } from "@/lib/types";
@@ -260,10 +259,10 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
               }
             >
               {doing === "write" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-              {doing === "write" ? "Writing the scenario…" : content.media ? "Write the tasks and answers with AI" : "Write it with AI"}
+              {doing === "write" ? "Writing the scenario…" : content.media ? "Write the tasks and answers for me" : "Write it for me"}
             </Button>
             <p className="min-w-60 flex-1 text-xs text-muted-foreground" aria-live="polite">
-              {doing === "write" ? "This takes two to four minutes. Keep this page open." : `Writes a draft from the plan above and your library, for about ${formatUsd(SCENARIO_COST)}. For a video, add its transcript first. Or write it yourself below.`}
+              {doing === "write" ? "This takes two to four minutes. Keep this page open." : "Writes a draft from the plan above and your library. For a video, add its transcript first. Or write it yourself below."}
             </p>
           </section>
         )}
@@ -276,7 +275,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
             {notes.length > 0 && (
               <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
                 <div className="flex items-center gap-2">
-                  <p className="flex-1 font-medium">What AI noticed while writing it</p>
+                  <p className="flex-1 font-medium">Noticed While Writing It</p>
                   <Button
                     type="button"
                     variant="outline"
@@ -447,9 +446,8 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
                   Rewrite
                 </Button>
               }
-              title="Rewrite the Scenario with AI"
+              title="Rewrite the Scenario"
               description="Replaces the facts, the tasks and their answers. Your current draft is saved first but then overwritten, so this can't be undone."
-              cost={SCENARIO_COST}
               run={writeWithAi}
             />
           )}
@@ -497,7 +495,7 @@ export function ScenarioEditor({ slug, scenarioId, initial, updatedAt, sources: 
               size="sm"
               disabled={pending || compliance.checking || total > 0}
               onClick={async () => {
-                if (notes.length && !(await confirmIt({ title: "Publish Without Reading AI's Notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before You Publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
+                if (notes.length && !(await confirmIt({ title: "Publish Without Reading the Notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before You Publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
                 run("publish", async () => void ((await save()) && (await publishing.go())));
               }}
             >

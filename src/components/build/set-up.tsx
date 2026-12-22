@@ -55,8 +55,8 @@ export function SetUpFrom({ id, title, progress, next }: { id: string; title: st
         {pending
           ? "A long manual can take twenty minutes or more. Keep this page open."
           : begun
-            ? `AI has read ${progress.done} of ${progress.total} parts.`
-            : "AI hasn't set up your categories, objectives, procedures and policy rules from this yet."}
+            ? `Elassan has read ${progress.done} of ${progress.total} parts.`
+            : "Your categories, objectives, procedures and policy rules haven't been set up from this yet."}
       </p>
       {error && (
         <p role="alert" className="text-xs text-destructive">

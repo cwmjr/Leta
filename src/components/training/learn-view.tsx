@@ -117,7 +117,7 @@ export function LearnView({ slug, staff, builds, modules, completed, started, ca
             <h2 id="practice-title" className="text-lg font-semibold">
               Practice Scenarios
             </h2>
-            <p className="text-sm text-muted-foreground">Open book, with no time limit. You get your results and AI feedback as soon as you hand in, and you can try again.</p>
+            <p className="text-sm text-muted-foreground">Open book, with no time limit. You get your results and feedback as soon as you hand in, and you can try again.</p>
           </div>
           {byCategory(practice, (p) => p.scenario.category_id, categories).map((g) => (
             <div key={g.id || "other"} className="space-y-1.5">

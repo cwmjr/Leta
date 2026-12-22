@@ -14,11 +14,8 @@ import { useConfirm } from "@/components/ui/confirm";
 import { useActionForm } from "@/components/forms/use-action-form";
 import { WriteStatus, useBatchWrite } from "@/components/studio/batch-write";
 import { CheckBadge } from "@/components/studio/check-badge";
-import { formatUsd } from "@/lib/ai/models";
-import { CHECK_COST } from "@/lib/compliance/cost";
 import type { PublishState } from "@/lib/compliance/gate";
 import type { CheckOverview } from "@/lib/compliance/types";
-import { LESSON_COST } from "@/lib/learn/generate";
 import type { ActionState } from "@/lib/types";
 import type { WriteState } from "../../actions";
 import { OrderButtons, useOrder } from "../../order-buttons";
@@ -108,7 +105,7 @@ export function LessonList({ slug, lessons, reorder, write, check, publish }: Pr
       title: `Publish ${publish.module ? "the Module and " : ""}${n === 1 ? "1 Lesson" : `${n} Lessons`}?`,
       body: [
         publish.module ? "Trainees will see the module and its published lessons." : "Trainees will see the new versions.",
-        unchecked && publish.check ? `${unchecked === 1 ? "One hasn't" : `${unchecked} haven't`} been checked against your law and policy yet, so ${unchecked === 1 ? "it's" : "they're"} checked first (about ${formatUsd(CHECK_COST * unchecked)}).` : "",
+        unchecked && publish.check ? `${unchecked === 1 ? "One hasn't" : `${unchecked} haven't`} been checked against your law and policy yet, so ${unchecked === 1 ? "it's" : "they're"} checked first.` : "",
         "A lesson with a serious finding stays a draft for you to open and decide.",
       ]
         .filter(Boolean)
@@ -159,7 +156,7 @@ export function LessonList({ slug, lessons, reorder, write, check, publish }: Pr
         <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
           <Button type="button" disabled={running} onClick={() => start(toWrite.map((l) => l.id))}>
             {running ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            {running ? `Writing lesson ${writing + 1}…` : toWrite.length === 1 ? "Write the lesson with AI" : `Write all ${toWrite.length} lessons with AI`}
+            {running ? `Writing lesson ${writing + 1}…` : toWrite.length === 1 ? "Write the lesson for me" : `Write all ${toWrite.length} lessons for me`}
           </Button>
           {running && (
             <Button type="button" variant="outline" onClick={stop}>
@@ -169,7 +166,7 @@ export function LessonList({ slug, lessons, reorder, write, check, publish }: Pr
           <p className="min-w-60 flex-1 text-xs text-muted-foreground" aria-live="polite">
             {running
               ? "Each takes two to four minutes, with its check against your law and policy. Keep this page open."
-              : `About ${formatUsd((LESSON_COST + CHECK_COST) * toWrite.length)}, with a check of each against your law and policy. Read each lesson's plan first: that's what AI writes from. Every lesson stays a draft until someone publishes it.`}
+              : "Each is checked against your law and policy. Read each lesson's plan first: that's what each is written from. Every lesson stays a draft until someone publishes it."}
           </p>
         </div>
       )}

@@ -81,6 +81,6 @@ export async function draftReportType(slug: string, value: { name: string; descr
   try {
     return { ok: true, ...(await writeReportType({ supabase: await createClient(), agency, userId: user.id }, parsed.data.name, parsed.data.description)) };
   } catch (error) {
-    return { ok: false, message: error instanceof LessonWriterError ? error.message : aiErrorMessage(error, "The AI couldn't finish that. Try again.") };
+    return { ok: false, message: error instanceof LessonWriterError ? error.message : aiErrorMessage(error, "That didn't finish. Try again.") };
   }
 }

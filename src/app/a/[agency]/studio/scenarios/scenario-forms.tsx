@@ -13,10 +13,9 @@ import { ChoiceGroup } from "@/components/forms/choice-group";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useActionForm } from "@/components/forms/use-action-form";
-import { formatUsd } from "@/lib/ai/models";
 import { MAX_INTENT_CHARS } from "@/lib/learn/generate";
 import { TASK_LABELS, TASK_TYPES, type TaskType } from "@/lib/scenarios/content";
-import { MAX_PLANNED_SCENARIOS, PLAN_SCENARIOS_COST } from "@/lib/scenarios/generate";
+import { MAX_PLANNED_SCENARIOS } from "@/lib/scenarios/generate";
 import { DIFFICULTY_LABELS, type ScenarioDifficulty, type ScenarioPool } from "@/lib/scenarios/types";
 import type { ActionState } from "@/lib/types";
 import type { PlanRequest, ScenarioPlanState } from "./actions";
@@ -104,8 +103,8 @@ export function PlanScenariosForm({ plan, categories, reportTypes }: { plan: (in
       }}
     >
       <div className="space-y-1">
-        <h2 className="font-medium">Plan Scenarios with AI</h2>
-        <p className="text-sm text-muted-foreground">Say what to test. AI plans calls that cover it from your training set, policy, forms and procedures. You read the plans before anything is written.</p>
+        <h2 className="font-medium">Plan Scenarios</h2>
+        <p className="text-sm text-muted-foreground">Say what to test. Elassan plans calls that cover it from your training set, policy, forms and procedures. You read the plans before anything is written.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
         <div className="space-y-2">
@@ -151,7 +150,7 @@ export function PlanScenariosForm({ plan, categories, reportTypes }: { plan: (in
       {!state.ok && <FormMessage state={state} />}
       {state.ok && (
         <div role="status" className="space-y-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
-          <p>Planned {state.created === 1 ? "1 scenario" : `${state.created} scenarios`}. Read the plans below, change what you like, then have AI write them.</p>
+          <p>Planned {state.created === 1 ? "1 scenario" : `${state.created} scenarios`}. Read the plans below, change what you like, then have them written.</p>
           {!!state.gaps?.length && (
             <div>
               <p>Worth checking in your library, where it has gaps or contradicts itself:</p>
@@ -170,7 +169,7 @@ export function PlanScenariosForm({ plan, categories, reportTypes }: { plan: (in
           {pending ? "Planning…" : count === 1 ? "Plan the scenario" : `Plan ${count} scenarios`}
         </Button>
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          {pending ? "This usually takes about a minute." : `About ${formatUsd(PLAN_SCENARIOS_COST)}. It only makes drafts.`}
+          {pending ? "This usually takes about a minute." : "It only makes drafts."}
         </p>
       </div>
     </form>

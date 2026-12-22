@@ -26,13 +26,13 @@ export async function proposeSetup(slug: string, documentIds: string[]): Promise
     return {
       ok: true,
       message: result.total
-        ? `AI proposed ${result.total} item${result.total === 1 ? "" : "s"} for you to review.`
-        : "AI didn't find anything new to propose in those documents.",
+        ? `${result.total} ${result.total === 1 ? "suggestion" : "suggestions"} for you to review.`
+        : "Nothing new was found in those documents.",
     };
   } catch (error) {
     revalidatePath(libraryPath(slug), "layout");
     if (error instanceof ProposalInputError) return { ok: false, message: error.message };
-    return { ok: false, message: aiErrorMessage(error, "AI couldn't finish reading the documents. Try again, or choose fewer documents.") };
+    return { ok: false, message: aiErrorMessage(error, "Elassan couldn't finish reading the documents. Try again, or choose fewer documents.") };
   }
 }
 
@@ -52,7 +52,7 @@ export async function setUpNext(slug: string, documentId: string): Promise<SetUp
   } catch (error) {
     revalidatePath(`/a/${slug}`, "layout");
     if (error instanceof ProposalInputError) return { ok: false, message: error.message };
-    return { ok: false, message: aiErrorMessage(error, "AI couldn't finish reading the document. Try again to carry on from where it stopped.") };
+    return { ok: false, message: aiErrorMessage(error, "Elassan couldn't finish reading the document. Try again to carry on from where it stopped.") };
   }
   // What can't be added, a duplicate say, stays under AI suggestions; it doesn't stop the rest.
   const accepted = await acceptAllPending(slug);
@@ -326,7 +326,7 @@ export async function acceptAllPending(slug: string): Promise<ActionState> {
   const ready = rows.filter((r) => r.quote_verified).sort((a, b) => PROPOSAL_ORDER.indexOf(a.kind) - PROPOSAL_ORDER.indexOf(b.kind));
   const unchecked = rows.length - ready.length;
   // Not a failure: there's just nothing that can be accepted without a person looking first.
-  if (!ready.length) return { ok: true, message: unchecked ? `${unchecked === 1 ? "One suggestion has a quote" : `${unchecked} suggestions have quotes`} that wasn't found in the document. Check ${unchecked === 1 ? "it" : "them"} under AI suggestions.` : "Nothing new to add." };
+  if (!ready.length) return { ok: true, message: unchecked ? `${unchecked === 1 ? "One suggestion has a quote" : `${unchecked} suggestions have quotes`} that wasn't found in the document. Check ${unchecked === 1 ? "it" : "them"} under Suggestions.` : "Nothing new to add." };
 
   const added = new Map<ProposalKind, number>();
   const failed: string[] = [];

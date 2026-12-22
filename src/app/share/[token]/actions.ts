@@ -58,11 +58,11 @@ export async function submitShared(token: string, lessonId: string, blockId: str
         userId: null,
         feature: "share_feedback",
         mayAsk: async () => {
-          if (!shared.practice_ai) return "This is a demo without AI feedback. Compare your answer with the model answer.";
-          if (!(await looksHuman())) return "AI feedback isn't available right now. Compare your answer with the model answer.";
+          if (!shared.practice_ai) return "This is a demo without feedback on writing. Compare your answer with the model answer.";
+          if (!(await looksHuman())) return "Feedback isn't available right now. Compare your answer with the model answer.";
           const may = await recordShareEvent(token, lesson.id, "practice_ai");
-          if (may === "limit") return "You've used today's AI feedback for this demo. Compare your answer with the model answer.";
-          return may === "ok" ? null : "AI feedback isn't available right now. Compare your answer with the model answer.";
+          if (may === "limit") return "You've used today's feedback for this demo. Compare your answer with the model answer.";
+          return may === "ok" ? null : "Feedback isn't available right now. Compare your answer with the model answer.";
         },
       },
       { id: lesson.version_id, lesson_id: lesson.id, blocks: lesson.blocks },

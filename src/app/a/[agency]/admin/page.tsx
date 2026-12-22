@@ -29,7 +29,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin">, "params"
       title: "Your Library",
       note: "What Build set up, part by part.",
       places: [
-        { href: `${base}/admin/library`, label: "Library overview", about: "Every part, with what's in it, and AI's suggestions." },
+        { href: `${base}/admin/library`, label: "Library overview", about: "Every part, with what's in it, and what's suggested for it." },
         ...LIBRARY_SECTIONS.map((s) => ({ href: `${base}/admin/library${s.path}`, label: s.label, about: s.about })),
       ],
     },
@@ -48,7 +48,6 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/admin">, "params"
       note: "How Elassan works for your agency.",
       places: [
         { href: `${base}/admin/settings`, label: "Agency settings", about: "Name, menu color, what FTOs may do, and support access." },
-        { href: `${base}/admin/ai`, label: "AI use", about: "What AI has cost this month, and the budget." },
         { href: `${base}/admin/activity`, label: "Activity log", about: "Who changed what, and when." },
         { href: "/account/notifications", label: "Your email notices", about: "Which emails you get." },
       ],

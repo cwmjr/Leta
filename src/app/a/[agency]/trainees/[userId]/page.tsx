@@ -250,7 +250,7 @@ async function Content({ params }: Pick<Props, "params">) {
                           <p className="leading-relaxed whitespace-pre-line">{w.response.text}</p>
                           {feedback && (
                             <div className="space-y-1 border-l-2 pl-3 text-muted-foreground">
-                              <p>AI feedback: {feedback.strength}</p>
+                              <p>Automatic feedback: {feedback.strength}</p>
                               <p>To work on: {feedback.next}</p>
                             </div>
                           )}

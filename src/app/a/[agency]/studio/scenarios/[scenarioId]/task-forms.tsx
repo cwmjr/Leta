@@ -15,11 +15,9 @@ import { FormChooser, PracticeAnswers } from "@/components/studio/form-answers";
 import { MarkdownField } from "@/components/studio/markdown-field";
 import { QuestionForm } from "@/components/studio/question-form";
 import { CriteriaEditor, MoveButtons, SectionsEditor } from "@/components/studio/report-shape";
-import { formatUsd, aboutCost } from "@/lib/ai/models";
 import { newBlockId } from "@/lib/learn/blocks";
 import type { LessonForm } from "@/lib/learn/types";
 import { keyOf, type FormAnswers, type Question, type ScenarioKeys, type Task, type TaskKey, type TaskKeyOf, type TaskOf } from "@/lib/scenarios/content";
-import { FORM_ANSWERS_COST } from "@/lib/scenarios/generate";
 import type { ReportType } from "@/lib/scenarios/types";
 import type { FormAnswersState } from "../actions";
 
@@ -178,7 +176,6 @@ function FormsTaskForm({ task, answers, options, onChange, facts, draftAnswers, 
                       variant="outline"
                       size="sm"
                       disabled={pending}
-                      title={`About ${formatUsd(FORM_ANSWERS_COST)}`}
                       onClick={async () => {
                         if (f.fields.length && !(await confirmIt({ title: "Redraft This Form's Answers from the Facts?", confirm: "Replace the answers" }))) return;
                         setBusy(f.id);
@@ -193,7 +190,7 @@ function FormsTaskForm({ task, answers, options, onChange, facts, draftAnswers, 
                       }}
                     >
                       {busy === f.id ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-                      {busy === f.id ? "Drafting…" : `Draft the answers with AI${aboutCost(FORM_ANSWERS_COST)}`}
+                      {busy === f.id ? "Drafting…" : "Draft the answers for me"}
                     </Button>
                   )}
                   <RemoveButton label={`Remove ${form?.name ?? "this form"}`} onClick={() => set(answers.forms.filter((x) => x !== f))} />

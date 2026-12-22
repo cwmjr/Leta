@@ -133,12 +133,11 @@ export function waitingEmail(o: { to: string; agency: Agency; items: { trainee: 
 }
 
 /** Monday's summary for an agency admin. */
-export function summaryEmail(o: { to: string; agency: Agency; handedIn: number; reviewed: number; waiting: number; unpaired: number; aiSpent: string; aiBudget: string; site: string }): Email {
+export function summaryEmail(o: { to: string; agency: Agency; handedIn: number; reviewed: number; waiting: number; unpaired: number; site: string }): Email {
   const lines = [
     `${plural(o.handedIn, "test")} handed in, and ${plural(o.reviewed, "review")} finished.`,
     `${o.waiting === 0 ? "Nothing is" : `${plural(o.waiting, "test")} ${o.waiting === 1 ? "is" : "are"}`} waiting for review now.`,
     ...(o.unpaired ? [`${plural(o.unpaired, "trainee")} ${o.unpaired === 1 ? "has" : "have"} no FTO, so their tests come to admins.`] : []),
-    `AI this month: ${o.aiSpent} of ${o.aiBudget}.`,
   ];
   return email(
     `${o.agency.name}: your week in Elassan`,

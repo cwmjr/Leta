@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const POINTS = [
   "Lessons built from your own policy manual, forms and state law",
-  "Body-cam and written scenarios your FTOs score, with AI suggesting scores",
+  "Body-cam and written scenarios your FTOs score, with suggested scores",
   "Every lesson checked against your law and policy before trainees see it",
 ];
 

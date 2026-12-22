@@ -257,7 +257,7 @@ export function TutorChat({ slug, threadId: savedId, initialMessages, threads, s
               <ArrowUpIcon aria-hidden />
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">Training aid, not legal advice. AI can be wrong, so check the sources, and confirm with your legal advisor or prosecutor.</p>
+          <p className="text-xs text-muted-foreground">Training aid, not legal advice. These answers are automated and can be wrong, so check the sources, and confirm with your legal advisor or prosecutor.</p>
         </form>
       </div>
     </div>

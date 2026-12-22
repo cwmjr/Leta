@@ -172,8 +172,8 @@ async function runLesson(ctx: SearchContext, opts: Call<typeof lessonOutputSchem
   // A stream that's cut off never reports what it used, so count it roughly.
   await recordUsage({ agencyId: ctx.agency.id, userId: ctx.userId, feature: opts.feature, model: MODELS.lessonWriter, inputTokens, outputTokens: Math.ceil(roughTokens(JSON.stringify(latest ?? "")) * 1.3) });
   const blocks = finishedBlocks(latest);
-  if (!blocks.length) throw new LessonWriterError("The AI took too long to write this. Try again, or make the plan shorter.");
-  return { blocks, gaps: ["The AI ran out of time before the end of this lesson. Check what its plan asks for that's missing, and add it."] };
+  if (!blocks.length) throw new LessonWriterError("This took too long to write. Try again, or make the plan shorter.");
+  return { blocks, gaps: ["Writing ran out of time before the end of this lesson. Check what its plan asks for that's missing, and add it."] };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -252,7 +252,7 @@ export async function planModule(ctx: SearchContext, intent: string, categoryId:
   });
   const plan = toPlan(output, categoryRefs, objectiveRefs);
   if (!plan.lessons.length) {
-    throw new LessonWriterError(plan.gaps.length ? `The AI couldn't plan this from your library. ${plan.gaps.slice(0, 3).join(" ")}` : "The AI couldn't plan this from your library. Say more about what trainees should be able to do.");
+    throw new LessonWriterError(plan.gaps.length ? `Elassan couldn't plan this from your library. ${plan.gaps.slice(0, 3).join(" ")}` : "Elassan couldn't plan this from your library. Say more about what trainees should be able to do.");
   }
   const lessons = !made
     ? plan.lessons
@@ -569,7 +569,7 @@ export async function writeLesson(ctx: SearchContext, plan: LessonPlan, rewrite?
       .join("\n\n"),
   });
   const { content, notes } = buildLesson(output, pack);
-  if (!content.blocks.length) throw new LessonWriterError(notes.length ? `The AI couldn't write this lesson from your library. ${notes.slice(0, 3).join(" ")}` : "The AI came back with an empty lesson. Try again.");
+  if (!content.blocks.length) throw new LessonWriterError(notes.length ? `Elassan couldn't write this lesson from your library. ${notes.slice(0, 3).join(" ")}` : "The lesson came back empty. Try again.");
   // Someone rewriting a lesson may mean to take a part out, so only a new one is held to what was asked for.
   const recipe = rewrite ? null : readRecipe(plan.lesson.brief);
   if (!recipe) return { content, notes };
@@ -586,7 +586,7 @@ export async function rewriteBlock(
   instruction: string,
 ): Promise<{ block: Block; key?: BlockKey; notes: string[] }> {
   const block = content.blocks.find((b) => b.id === blockId);
-  if (!block || !canRewrite(block.type)) throw new LessonWriterError("That block can't be rewritten by AI.");
+  if (!block || !canRewrite(block.type)) throw new LessonWriterError("That block can't be rewritten automatically.");
   const pack = await gatherPack(ctx, plan, `${block.title} ${instruction}`, [block]);
   const blank = emptyBlock(block.type);
   const isEmpty = JSON.stringify({ ...block, id: "", title: "" }) === JSON.stringify({ ...blank.block, id: "", title: "" });
@@ -608,6 +608,6 @@ export async function rewriteBlock(
   });
   const notes = output.gaps.map((g) => g.trim()).filter(Boolean);
   const built = buildBlock({ ...output.block, type: block.type }, pack, notes);
-  if (!built || built.block.type !== block.type) throw new LessonWriterError(notes.length ? `The AI couldn't do that. ${notes.slice(0, 3).join(" ")}` : "The AI couldn't do that. Try saying it another way.");
+  if (!built || built.block.type !== block.type) throw new LessonWriterError(notes.length ? `Elassan couldn't do that. ${notes.slice(0, 3).join(" ")}` : "Elassan couldn't do that. Try saying it another way.");
   return { block: { ...built.block, id: block.id }, key: built.key, notes };
 }

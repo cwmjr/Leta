@@ -285,7 +285,7 @@ means nothing conflicts with what's uploaded.
 - **Where.** Home shows each person what to do next and how things stand; an admin's is Build. A trainee's Home is their to-do list too:
   the one thing to do next, then every assignment with its lessons and scenarios; their own figures are under
   **Results**. For staff, **Results** has the list, **Progress**, **Mastery** (people by objective) and, for admins,
-  **Review times**. **More settings** has **AI use** and **Activity**. **Platform admin → Agencies** shows people, files and
+  **Review times**. **More settings** has **Activity**. **Platform admin → Agencies** shows people, files and
   AI spending, and nothing about training.
 - **What counts.** Assigned tests that are handed in, once their results are out. If someone did a scenario more than
   once, the last time counts. An objective is judged by the tasks of its kind, or by the whole test when there are
@@ -299,8 +299,11 @@ means nothing conflicts with what's uploaded.
 
 A platform admin sets each agency's monthly budget. Every AI run is priced beforehand and refused if it would go over
 (`assertWithinBudget` in `src/lib/ai/usage.ts`), with a message that says what's used and what the run costs. What a
-run really cost is recorded afterwards, so runs that overlap can go slightly over. Pages that use AI say how much is
-left, and warn from 80%. Admins see the month by what it was used for and by who. The month is in UTC.
+run really cost is recorded afterwards, so runs that overlap can go slightly over. The month is in
+UTC. **People at agencies are never shown any of this:** screens, messages and emails don't mention AI, models, tokens,
+cost or the budget, because the subscription covers it, and `src/lib/wording.test.ts` fails if one does. They're still
+told when something was scored or drafted automatically and could be wrong. When the budget runs out they're told Elassan
+can't do it right now, and the reason is in the server log and on the platform's agency page.
 
 ## Support access
 

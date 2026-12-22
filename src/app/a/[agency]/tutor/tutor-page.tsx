@@ -67,7 +67,7 @@ export async function TutorPage({ slug, threadId, question }: { slug: string; th
       <>
         {header}
         <EmptyState icon={MessagesSquareIcon} title="Tutor Not Connected">
-          Your platform administrator needs to connect AI Gateway first.
+          The tutor isn&apos;t available yet. Contact Elassan support.
         </EmptyState>
       </>
     );

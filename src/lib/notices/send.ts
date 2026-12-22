@@ -1,6 +1,4 @@
 import "server-only";
-import { formatUsd } from "@/lib/ai/models";
-import { getMonthSpend } from "@/lib/ai/usage";
 import { siteUrl } from "@/lib/env";
 import { reviewQueue } from "@/lib/scenarios/review";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -158,10 +156,9 @@ export async function sendDailyNotices(now = Date.now()): Promise<{ agencies: nu
     // Monday's summary for admins, when there are trainees to sum up.
     if (monday && admins.length && trainees.length) {
       const since = new Date(now - 7 * DAY).toISOString();
-      const [{ count: handedIn }, { count: reviewed }, spent, who] = await Promise.all([
+      const [{ count: handedIn }, { count: reviewed }, who] = await Promise.all([
         db.from("submission_versions").select("id", { count: "exact", head: true }).eq("agency_id", agencyId).gte("submitted_at", since),
         db.from("submission_reviews").select("submission_version_id", { count: "exact", head: true }).eq("agency_id", agencyId).gte("decided_at", since),
-        getMonthSpend(agencyId),
         people(admins.map((a) => a.user_id)),
       ]);
       const unpaired = trainees.filter((t) => !pairings.has(t.user_id)).length;
@@ -169,7 +166,7 @@ export async function sendDailyNotices(now = Date.now()): Promise<{ agencies: nu
       for (const person of who.values()) {
         if (
           await deliver(person, agencyId, "summary", `${agencyId}:${week}`, (p) =>
-            summaryEmail({ to: p.name, agency, handedIn: handedIn ?? 0, reviewed: reviewed ?? 0, waiting: waiting.length, unpaired, aiSpent: formatUsd(spent), aiBudget: formatUsd(agency.budget), site: siteUrl() }),
+            summaryEmail({ to: p.name, agency, handedIn: handedIn ?? 0, reviewed: reviewed ?? 0, waiting: waiting.length, unpaired, site: siteUrl() }),
           )
         )
           out.summaries++;

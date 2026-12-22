@@ -45,11 +45,11 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/standards">
   const defaults = DEFAULT_REPORTS.filter((id) => more.some((t) => t.id === id));
 
   return (
-    <StepPage agencyId={agency.id} slug={slug} current="standards" description="Upload your report-writing manual. AI uses it to set up each kind of report you write, and what each is scored on.">
+    <StepPage agencyId={agency.id} slug={slug} current="standards" description="Upload your report-writing manual. Elassan uses it to set up each kind of report you write, and what each is scored on.">
       <StepCard
         id="manual-title"
         title="Upload Your Report-Writing Manual"
-        note={isAiConfigured() ? "Once it's read, AI sets up your incident, arrest and supplemental reports from it. You can add other kinds below." : "AI isn't connected yet, so report types start from ready-made templates you can change."}
+        note={isAiConfigured() ? "Once it's read, Elassan sets up your incident, arrest and supplemental reports from it. You can add other kinds below." : "Report types start from ready-made templates you can change."}
       >
         <UploadAndSetUp
           agencyId={agency.id}

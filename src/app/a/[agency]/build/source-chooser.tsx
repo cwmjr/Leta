@@ -25,7 +25,7 @@ type Props = {
 const nameOf = (part: SourcePart, item: Found) => (part === "law" && item.hint ? `${item.label} ${item.hint}` : item.label);
 
 /**
- * Which statutes, cases, policy and forms the lesson uses. Left alone, AI picks what fits. Opened, it lists what the
+ * Which statutes, cases, policy and forms the lesson uses. Left alone, Elassan picks what fits. Opened, it lists what the
  * library has, the best matches for the lesson first; anything ticked under a part is all the lesson uses of it.
  */
 export function SourceChooser({ parts, picks, onChange, intent, find, disabled }: Props) {
@@ -63,7 +63,7 @@ export function SourceChooser({ parts, picks, onChange, intent, find, disabled }
               </p>
             ))}
           {(open || free.length > 0) && (
-            <p className="text-muted-foreground">{open ? "Tick what the lesson should use." : chosen.length ? `AI picks the rest: ${free.map((p) => PART_LABELS[p].toLowerCase()).join(", ")}.` : "AI picks what fits."}</p>
+            <p className="text-muted-foreground">{open ? "Tick what the lesson should use." : chosen.length ? `Elassan picks the rest: ${free.map((p) => PART_LABELS[p].toLowerCase()).join(", ")}.` : "Elassan picks what fits."}</p>
           )}
         </div>
         <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={panel} onClick={toggle} disabled={disabled}>
@@ -94,7 +94,7 @@ export function SourceChooser({ parts, picks, onChange, intent, find, disabled }
           </Button>
         </div>
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          {pending ? "Looking through your library…" : (message ?? "Best matches come first. Tick anything in a list and the lesson uses only that from it. Leave a list alone and AI picks.")}
+          {pending ? "Looking through your library…" : (message ?? "Best matches come first. Tick anything in a list and the lesson uses only that from it. Leave a list alone and Elassan picks.")}
         </p>
         {found && (
           <div className={cn("grid items-start gap-4 md:grid-cols-2", pending && "opacity-60")}>
@@ -116,7 +116,7 @@ function PartList({ part, found, picks, onChange, disabled }: { part: SourcePart
     <fieldset className="space-y-1.5" disabled={disabled}>
       <legend className="text-sm font-medium">
         {PART_LABELS[part]}{" "}
-        <span className="text-xs font-normal text-muted-foreground">{picks.length === 0 ? "AI picks" : `only ${picks.length === 1 ? "the one" : `the ${picks.length}`} ticked${full ? ", the most it can use" : ""}`}</span>
+        <span className="text-xs font-normal text-muted-foreground">{picks.length === 0 ? "Elassan picks" : `only ${picks.length === 1 ? "the one" : `the ${picks.length}`} ticked${full ? ", the most it can use" : ""}`}</span>
       </legend>
       {items.length === 0 ? (
         <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">Nothing matches. Search for something else.</p>

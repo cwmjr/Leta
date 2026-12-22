@@ -50,10 +50,10 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/policy">, "
       agencyId={agency.id}
       slug={slug}
       current="policy"
-      description="Upload your policy manual and general orders. Everything AI writes for you is based on them, and AI reads them to set up the rest of your library."
+      description="Upload your policy manual and general orders. Everything written for you is based on them, and the rest of your library is set up from them."
     >
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-        <StepCard id="upload-title" title="Upload a Document" note={aiReady ? "After it's read, AI sets up your categories, objectives, procedures and policy rules from it. You can change anything later." : "AI isn't connected yet, so the document is kept for search, and the rest is set up by hand under More settings."}>
+        <StepCard id="upload-title" title="Upload a Document" note={aiReady ? "After it's read, Elassan sets up your categories, objectives, procedures and policy rules from it. You can change anything later." : "The document is kept for search. The rest is set up by hand under More settings for now."}>
           <UploadAndSetUp
             agencyId={agency.id}
             docType="policy"

@@ -100,7 +100,7 @@ function CommentItem({ comment: c, number, label, active }: { comment: Submissio
         {label && <span>{label}</span>}
         {c.suggested ? (
           <span className="flex items-center gap-1">
-            <SparklesIcon className="size-3" aria-hidden /> Suggested by AI. The trainee doesn&apos;t see it unless you keep it.
+            <SparklesIcon className="size-3" aria-hidden /> Suggested automatically. The trainee doesn&apos;t see it unless you keep it.
           </span>
         ) : (
           c.created_by && people[c.created_by] && <span>{people[c.created_by]}</span>

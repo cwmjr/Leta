@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SirenIcon } from "lucide-react";
-import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { getMonthSpend } from "@/lib/ai/usage";
 import { listCheckOverview } from "@/lib/compliance/store";
 import { byCategory, listCategoryNames } from "@/lib/learn/store";
 import { listReportTypes, listScenarioDrafts, listScenarios } from "@/lib/scenarios/store";
@@ -32,12 +30,11 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
   const { agency: slug } = await params;
   const { agency } = await requireBuilder(slug);
   const supabase = await createClient();
-  const [scenarios, drafts, categories, reportTypes, spent, { data: plans }, checks] = await Promise.all([
+  const [scenarios, drafts, categories, reportTypes, { data: plans }, checks] = await Promise.all([
     listScenarios(agency.id),
     listScenarioDrafts(agency.id),
     listCategoryNames(agency.id),
     listReportTypes(agency.id),
-    getMonthSpend(agency.id),
     supabase.from("scenario_plans").select("scenario_id, brief").eq("agency_id", agency.id).limit(1000),
     listCheckOverview(agency.id),
   ]);
@@ -63,7 +60,6 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
       <PageHeader
         title="Scenarios"
         description="Calls your trainees work through, from written facts or video, scored against your answers."
-        actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-8">
         <details open={active.length === 0} className="rounded-xl border px-4 py-3">
@@ -75,7 +71,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/scenarios"
         </details>
         {active.length === 0 ? (
           <EmptyState icon={SirenIcon} title="No Scenarios Yet">
-            Plan some with AI, or create one and write it yourself.
+            Have some planned for you, or create one and write it yourself.
           </EmptyState>
         ) : (
           <ScenarioList

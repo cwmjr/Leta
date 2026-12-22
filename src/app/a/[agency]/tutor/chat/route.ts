@@ -42,7 +42,7 @@ export async function POST(request: Request, ctx: RouteContext<"/a/[agency]/tuto
   try {
     await assertWithinBudget(agency, estimateCostUsd(MODELS.tutor, ESTIMATE));
   } catch (error) {
-    if (error instanceof AiBudgetError) return refuse(402, "Your agency has used its AI budget for this month, so the tutor is paused. Ask your agency's admin.");
+    if (error instanceof AiBudgetError) return refuse(402, "The tutor is paused right now. Ask your agency's admin to contact Elassan support.");
     throw error;
   }
   if ((await usesInPastDay(user.id, "tutor")) >= TUTOR_DAILY_LIMIT) {

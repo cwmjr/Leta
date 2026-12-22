@@ -77,7 +77,7 @@ export async function indexDocumentNow(slug: string, id: string): Promise<Action
         ? `Indexed ${sections}.`
         : result.warning
           ? `Indexed ${sections}. ${result.warning}`
-          : `Indexed ${sections} for keyword search. Search by meaning starts working once AI is connected.`,
+          : `Indexed ${sections} for keyword search. Search by meaning isn't available yet.`,
     };
   } catch (error) {
     revalidatePath(`/a/${slug}`, "layout");

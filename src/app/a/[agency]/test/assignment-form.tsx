@@ -240,7 +240,7 @@ export function AssignmentForm({ initial, options, save, isNew }: Props) {
                 onChange={(v) => set({ results: v as ResultsMode })}
                 choices={[
                   { value: "after_review", label: "After review", hint: "Hidden until staff show them" },
-                  { value: "immediate", label: "Right away", hint: "With AI feedback" },
+                  { value: "immediate", label: "Right away", hint: "With automatic feedback" },
                 ]}
               />
               <ChoiceGroup

@@ -49,7 +49,7 @@ export function LessonDetailsForm({ initial, objectives, save, startOpen }: Prop
           <Label htmlFor="l-brief">Plan</Label>
           <Textarea id="l-brief" rows={4} maxLength={6000} value={d.brief} onChange={(e) => set({ brief: e.target.value })} className="max-h-[50dvh]" />
           <p className="text-xs text-muted-foreground">
-            What to teach, in what order, and which statutes, policy, forms and procedures to use. AI writes from this and trainees never see it. Name forms and procedures as they&apos;re named in your library.
+            What to teach, in what order, and which statutes, policy, forms and procedures to use. The lesson is written from this, and trainees never see it. Name forms and procedures as they&apos;re named in your library.
           </p>
         </div>
         {objectives.length > 0 && <ChipPicker legend="Objectives it teaches" options={objectives} value={d.objectiveIds} onChange={(objectiveIds) => set({ objectiveIds })} />}

@@ -98,7 +98,7 @@ async function Content({ params }: Pick<Props, "params">) {
           <span className="flex flex-wrap items-center gap-2">
             {isLive && <Badge>Published</Badge>}
             {draft && <Badge variant="secondary">{isLive ? "Unpublished changes" : "Draft"}</Badge>}
-            {draft?.ai_generated && <Badge variant="outline">Written with AI</Badge>}
+            {draft?.ai_generated && <Badge variant="outline">Written automatically</Badge>}
             {lesson.archived_at && <Badge variant="outline">Archived</Badge>}
           </span>
         }

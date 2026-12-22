@@ -176,7 +176,7 @@ export async function suggestForTraining(slug: string, need: string): Promise<Su
     const { suggestions, searched } = await suggestTraining(await createClient(), agency, user.id, parsed.data);
     return { ok: true, suggestions, searched };
   } catch (error) {
-    return { ok: false, message: aiErrorMessage(error, "AI couldn't finish that. Try again.") };
+    return { ok: false, message: aiErrorMessage(error, "That didn't finish. Try again.") };
   }
 }
 
@@ -261,14 +261,14 @@ export async function draftElementsWithAi(slug: string, sectionIds: string[], re
       if (error) throw new LawAnalysisError(`Couldn't save the draft for ${row.section.citation}.`);
       return true;
     } catch (error) {
-      problems.push(error instanceof LawAnalysisError ? error.message : aiErrorMessage(error, `AI couldn't finish ${row.section.citation}.`));
+      problems.push(error instanceof LawAnalysisError ? error.message : aiErrorMessage(error, `Elassan couldn't finish ${row.section.citation}.`));
       return false;
     }
   });
   refresh(slug);
   const done = results.filter(Boolean).length;
   const reasons = [...new Set(problems)].slice(0, 3).join(" ");
-  if (done === 0) return { ok: false, message: reasons || "AI couldn't finish. Try again." };
+  if (done === 0) return { ok: false, message: reasons || "Elassan couldn't finish. Try again." };
   return {
     ok: true,
     message: [

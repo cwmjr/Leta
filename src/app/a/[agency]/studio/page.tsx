@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CopyIcon, PencilRulerIcon, PlusIcon } from "lucide-react";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
-import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { getMonthSpend } from "@/lib/ai/usage";
 import { estimateMinutes } from "@/lib/learn/blocks";
 import { STARTER_MODULES } from "@/lib/learn/starter";
 import { listCategoryNames, listDemoModules, listDrafts, listLessons, listModules } from "@/lib/learn/store";
@@ -29,12 +27,11 @@ export default function StudioPage({ params }: PageProps<"/a/[agency]/studio">) 
 async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params">) {
   const { agency: slug } = await params;
   const { agency } = await requireBuilder(slug);
-  const [modules, lessons, drafts, categories, spent, demos] = await Promise.all([
+  const [modules, lessons, drafts, categories, demos] = await Promise.all([
     listModules(agency.id),
     listLessons(agency.id),
     listDrafts(agency.id),
     listCategoryNames(agency.id),
-    getMonthSpend(agency.id),
     agency.is_demo ? [] : listDemoModules(),
   ]);
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
@@ -60,7 +57,6 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
       <PageHeader
         title="Studio"
         description="Build the modules and lessons your trainees learn from."
-        actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-8">
         <details open={active.length === 0} className="rounded-xl border px-4 py-3">
@@ -87,7 +83,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio">, "params
         </details>
         {active.length === 0 ? (
           <EmptyState icon={PencilRulerIcon} title="No Modules Yet">
-            Start with a ready-made module, plan one with AI, or create an empty module and write the lessons yourself.
+            Start with a ready-made module, have one planned for you, or create an empty module and write the lessons yourself.
           </EmptyState>
         ) : (
           <section className="space-y-3" aria-labelledby="modules-title">

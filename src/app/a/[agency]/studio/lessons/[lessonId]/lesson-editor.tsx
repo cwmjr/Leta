@@ -13,13 +13,12 @@ import { FormMessage } from "@/components/forms/form-message";
 import { CompliancePanel, PublishWithReason, showPart, useCompliance, usePublish, type ComplianceActions } from "@/components/studio/compliance";
 import { EditorContext, type EditorOptions } from "@/components/studio/editor-context";
 import { RewriteDialog } from "@/components/studio/rewrite-dialog";
-import { formatUsd } from "@/lib/ai/models";
 import type { PublishState } from "@/lib/compliance/gate";
 import { fixLesson } from "@/lib/compliance/parts";
 import { isBlocking, type CheckState } from "@/lib/compliance/types";
 import { BLOCK_HINTS, BLOCK_LABELS, citableText, emptyBlock, estimateMinutes, lessonProblems, type Block, type BlockKey, type BlockType, type LessonContent } from "@/lib/learn/blocks";
 import { libraryProblems } from "@/lib/learn/check";
-import { BLOCK_COST, LESSON_COST, canRewrite } from "@/lib/learn/generate";
+import { canRewrite } from "@/lib/learn/generate";
 import { SOURCE_CHANGED, type LessonForm } from "@/lib/learn/types";
 import { citedRefs, type TutorSource } from "@/lib/tutor/refs";
 import type { ActionState } from "@/lib/types";
@@ -217,10 +216,10 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               }
             >
               {doing === "write" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-              {doing === "write" ? "Writing the lesson…" : "Write it with AI"}
+              {doing === "write" ? "Writing the lesson…" : "Write it for me"}
             </Button>
             <p className="min-w-60 flex-1 text-xs text-muted-foreground" aria-live="polite">
-              {doing === "write" ? "This takes one to three minutes. Keep this page open." : `Writes a draft from the plan above and your library, for about ${formatUsd(LESSON_COST)}. Or add blocks yourself.`}
+              {doing === "write" ? "This takes one to three minutes. Keep this page open." : "Writes a draft from the plan above and your library. Or add blocks yourself."}
             </p>
           </section>
         )}
@@ -233,7 +232,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
             {notes.length > 0 && (
               <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950">
                 <div className="flex items-center gap-2">
-                  <p className="flex-1 font-medium">What AI noticed while writing it</p>
+                  <p className="flex-1 font-medium">Noticed While Writing It</p>
                   <Button
                     type="button"
                     variant="outline"
@@ -298,13 +297,12 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
                   {actions.rewriteBlock && canRewrite(block.type) && (
                     <RewriteDialog
                       trigger={
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Rewrite ${name} with AI`} disabled={pending}>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Rewrite ${name}`} disabled={pending}>
                           <SparklesIcon aria-hidden />
                         </Button>
                       }
-                      title={`Rewrite "${name}" with AI`}
-                      description="AI rewrites this block from your library and puts it in its place. You can undo it, and nothing is saved until you save."
-                      cost={BLOCK_COST}
+                      title={`Rewrite "${name}"`}
+                      description="This block is rewritten from your library and put in its place. You can undo it, and nothing is saved until you save."
                       optional
                       run={async (instruction) => {
                         const result = await actions.rewriteBlock!(content, block.id, instruction);
@@ -420,9 +418,8 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
                   Rewrite
                 </Button>
               }
-              title="Rewrite the Lesson with AI"
+              title="Rewrite the Lesson"
               description="Replaces the whole draft. Your current draft is saved first but then overwritten, so this can't be undone. To change one part, rewrite just that block."
-              cost={LESSON_COST}
               run={writeLesson}
             />
           )}
@@ -470,7 +467,7 @@ export function LessonEditor({ slug, lessonId, initial, updatedAt, sources: init
               size="sm"
               disabled={pending || compliance.checking || total > 0 || content.blocks.length === 0}
               onClick={async () => {
-                if (notes.length && !(await confirmIt({ title: "Publish Without Reading AI's Notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before You Publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
+                if (notes.length && !(await confirmIt({ title: "Publish Without Reading the Notes?", body: `There ${notes.length === 1 ? "is a note" : `are ${notes.length} notes`} under Before You Publish that you haven't marked as read.`, confirm: "Publish anyway", cancel: "Read them first" }))) return;
                 run("publish", async () => void ((await save()) && (await publishing.go())));
               }}
             >

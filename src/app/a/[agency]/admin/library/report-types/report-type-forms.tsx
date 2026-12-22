@@ -13,8 +13,6 @@ import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useActionForm } from "@/components/forms/use-action-form";
 import { CriteriaEditor, SectionsEditor } from "@/components/studio/report-shape";
-import { aboutCost } from "@/lib/ai/models";
-import { REPORT_TYPE_COST } from "@/lib/scenarios/generate";
 import { REPORT_TEMPLATES } from "@/lib/scenarios/report-templates";
 import type { ActionState } from "@/lib/types";
 import type { ReportTypeDraft, ReportTypeInput } from "./actions";
@@ -44,7 +42,7 @@ export function NewReportTypeForm({ create }: { create: (prev: ActionState, form
           Add
         </SubmitButton>
       </div>
-      <p className="text-xs text-muted-foreground">These are common sections and criteria, not your agency&apos;s rules. Check them against your own manual, or let AI fill them in from it on the next page.</p>
+      <p className="text-xs text-muted-foreground">These are common sections and criteria, not your agency&apos;s rules. Check them against your own manual, or fill them in from it automatically on the next page.</p>
       <FieldError state={state} name="name" />
       <FormMessage state={state} />
     </form>
@@ -117,7 +115,7 @@ export function ReportTypeEditor({ initial, save, draft }: Props) {
             {pending && doing === "draft" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
             {pending && doing === "draft" ? "Reading your documents…" : "Fill it in from your documents"}
           </Button>
-          <p className="min-w-60 flex-1 text-xs text-muted-foreground">AI works out the sections and criteria from your report manual and policy{aboutCost(REPORT_TYPE_COST)}.</p>
+          <p className="min-w-60 flex-1 text-xs text-muted-foreground">Elassan works out the sections and criteria from your report manual and policy.</p>
         </div>
       )}
       {gaps.length > 0 && (

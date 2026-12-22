@@ -1,4 +1,5 @@
 import "server-only";
+import { isUnavailable } from "@/lib/unavailable";
 import { after } from "next/server";
 import { isAiConfigured } from "@/lib/ai/gateway";
 import type { Db } from "@/lib/law/owner";
@@ -40,7 +41,7 @@ export async function recheckOutdated({ agencyId, timeLimitMs }: { agencyId?: st
       result.failed++;
       if (!(e instanceof CheckError)) console.error("Checking content again failed", e);
       // An empty budget would stop the agency's others too.
-      else if (/budget/i.test(e.message)) broke.add(agency.id);
+      else if (isUnavailable(e.message)) broke.add(agency.id);
     }
   });
   return result;

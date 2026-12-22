@@ -138,9 +138,9 @@ export function buildScenario(output: ScenarioOutput, pack: SourcePack, opts: { 
         const byNumber = <T extends { id: string }>(items: T[], written: { n: number; text: string }[]) => Object.fromEntries(written.flatMap((w) => (items[w.n - 1] && w.text.trim() ? [[items[w.n - 1].id, w.text]] : [])));
         const model = byNumber(shape.sections, output.report.model.map((m) => ({ n: m.section, text: plain(m.text) })));
         const lookFor = byNumber(shape.criteria, output.report.look_for.map((l) => ({ n: l.criterion, text: plain(l.text, 2_000) })));
-        if (!Object.keys(model).length) notes.push("The AI didn't write a model report. Add one, so reviewers have something to compare with.");
+        if (!Object.keys(model).length) notes.push("No model report was written. Add one, so reviewers have something to compare with.");
         const unsaid = shape.criteria.filter((c) => !lookFor[c.id]);
-        if (unsaid.length) notes.push(`The AI didn't say what full points take for ${unsaid.map((c) => `“${c.title}”`).join(", ")}. Add it under the report task: the report is scored by it.`);
+        if (unsaid.length) notes.push(`It isn't clear what full points take for ${unsaid.map((c) => `“${c.title}”`).join(", ")}. Add it under the report task: the report is scored by it.`);
         add({ ...base, type, instructions: plain(output.report.instructions), ...shape }, { type, model, lookFor });
         break;
       }
@@ -282,7 +282,7 @@ export function buildFormAnswers(output: z.infer<typeof formOutputSchema>, form:
   if (unsupported.length) notes.push(`${form.name}: the facts don't say this word for word, so check ${list(unsupported)}.`);
   const unsettled = [...new Set(output.missing.flatMap((m) => (used.has(m.trim()) ? [] : (fields.get(m.trim())?.label ?? []))))];
   if (unsettled.length) notes.push(`${form.name}: the facts don't settle ${list(unsettled)}. Add them to the facts, or leave those cells ungraded.`);
-  if (!keys.length) notes.push(`${form.name}: the AI gave no answers that fit. Fill them in by hand.`);
+  if (!keys.length) notes.push(`${form.name}: no answers that fit were found. Fill them in by hand.`);
   return { answers: { id: before?.id ?? newBlockId(), formId: form.formId, formVersionId: form.versionId, why: plain(output.why, 2_000) || before?.why || "", fields: keys }, notes };
 }
 

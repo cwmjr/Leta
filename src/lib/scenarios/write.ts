@@ -162,7 +162,7 @@ export async function planScenarios(ctx: SearchContext, request: ScenarioRequest
   });
   const plan = toScenarioPlans(output, eventRefs, objectiveRefs, request);
   if (!plan.scenarios.length) {
-    throw new LessonWriterError(plan.gaps.length ? `The AI couldn't plan this from your library. ${plan.gaps.slice(0, 3).join(" ")}` : "The AI couldn't plan this from your library. Say more about what trainees should be tested on.");
+    throw new LessonWriterError(plan.gaps.length ? `Elassan couldn't plan this from your library. ${plan.gaps.slice(0, 3).join(" ")}` : "Elassan couldn't plan this from your library. Say more about what trainees should be tested on.");
   }
   return recipe ? { ...plan, scenarios: plan.scenarios.map((s) => ({ ...s, brief: withRecipe(recipe, s.brief) })) } : plan;
 }
@@ -229,7 +229,7 @@ async function fillForms(ctx: SearchContext, scenario: Scenario, forms: PackForm
       return await fillForm(ctx, scenario, form, before.find((f) => f.formId === form.formId), Math.max(1_000, deadline - Date.now()));
     } catch (error) {
       console.error("Couldn't write a form's answers", error);
-      return { answers: null, notes: [`${form.name}: its answers couldn't be written this time. Open the forms task and use "Draft the answers with AI".`] };
+      return { answers: null, notes: [`${form.name}: its answers couldn't be written this time. Open the forms task and use "Draft the answers for me".`] };
     }
   });
   return { scenario: withFormAnswers(scenario, results.flatMap((r) => r.answers ?? [])), notes: results.flatMap((r) => r.notes) };
@@ -241,7 +241,7 @@ export async function writeScenario(ctx: SearchContext, brief: ScenarioBrief, cu
   const deadline = Date.now() + TIME_LIMIT_MS;
   const filmed = current.content.media !== null;
   if (filmed && current.keys.transcript.trim().length < 40 && !current.keys.timeline.length) {
-    throw new LessonWriterError("AI can't watch the video. Paste its transcript, or note what happens in it, then try again.");
+    throw new LessonWriterError("The video itself isn't watched. Paste its transcript, or note what happens in it, then try again.");
   }
   const hasFacts = current.content.narrative.trim() !== "" || filmed;
   const inKey = current.content.tasks.flatMap((t) => {
@@ -283,7 +283,7 @@ export async function writeScenario(ctx: SearchContext, brief: ScenarioBrief, cu
       .join("\n\n"),
   });
   const built = buildScenario(output, pack, { current, tasks: brief.tasks, reportType: brief.reportType });
-  if (!built.scenario.content.tasks.length) throw new LessonWriterError(built.notes.length ? `The AI couldn't write this from your library. ${built.notes.slice(0, 3).join(" ")}` : "The AI came back with an empty scenario. Try again.");
+  if (!built.scenario.content.tasks.length) throw new LessonWriterError(built.notes.length ? `Elassan couldn't write this from your library. ${built.notes.slice(0, 3).join(" ")}` : "The scenario came back empty. Try again.");
   if (!brief.tasks.includes("forms")) return built;
   // A plan can also name a form to say it isn't needed. When a policy rule is about that form, the rule decides.
   const forms = pack.forms.filter((f) => brief.requiredFormIds.includes(f.formId) || inKey.includes(f.formId) || !brief.ruledFormIds.includes(f.formId));
@@ -301,7 +301,7 @@ export async function writeScenario(ctx: SearchContext, brief: ScenarioBrief, cu
 export async function writeFormAnswers(ctx: SearchContext, scenario: Scenario, form: PackForm, before: FormAnswers | undefined): Promise<{ answers: FormAnswers; notes: string[] }> {
   if (!factStrings(scenario).some((t) => t.length > 40)) throw new LessonWriterError("Write the facts first. The answers come from them.");
   const result = await fillForm(ctx, scenario, form, before);
-  if (!result.answers.fields.length) throw new LessonWriterError(result.notes[0] ?? "The AI gave no answers that fit the form.");
+  if (!result.answers.fields.length) throw new LessonWriterError(result.notes[0] ?? "No answers that fit the form were found.");
   return result;
 }
 
@@ -321,6 +321,6 @@ export async function writeReportType(ctx: SearchContext, name: string, descript
     prompt: [list("documents", passages.map((p) => `${p.label}${p.title ? ` › ${p.title}` : ""}\n${p.text}\n`)), `Set up this report: ${name}.${description ? ` ${description}` : ""}`].join("\n\n"),
   });
   const type = toReportType(output);
-  if (!type.sections.length || !type.criteria.length) throw new LessonWriterError("The AI couldn't work this report out from your documents. Fill it in by hand.");
+  if (!type.sections.length || !type.criteria.length) throw new LessonWriterError("Elassan couldn't work this report out from your documents. Fill it in by hand.");
   return type;
 }

@@ -74,10 +74,10 @@ describe("emails", () => {
   });
 
   it("sums up an admin's week", () => {
-    const e = summaryEmail({ to: "Alex", agency, handedIn: 1, reviewed: 0, waiting: 0, unpaired: 2, aiSpent: "$5.89", aiBudget: "$50.00", site });
+    const e = summaryEmail({ to: "Alex", agency, handedIn: 1, reviewed: 0, waiting: 0, unpaired: 2, site });
     expect(e.text).toContain("- 1 test handed in, and 0 reviews finished.");
     expect(e.text).toContain("- Nothing is waiting for review now.");
     expect(e.text).toContain("- 2 trainees have no FTO, so their tests come to admins.");
-    expect(e.text).toContain("- AI this month: $5.89 of $50.00.");
+    expect(e.text).not.toMatch(/\bAI\b|\$/);
   });
 });

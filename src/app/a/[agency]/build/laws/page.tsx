@@ -109,7 +109,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/laws">, "pa
         </details>
       </StepCard>
 
-      <StepCard id="choose-title" title="Find Specific Laws" note={isAiConfigured() ? "Describe what you train on and AI suggests sections and cases to tick, or paste citations you already know." : "Paste the citations you train on."}>
+      <StepCard id="choose-title" title="Find Specific Laws" note={isAiConfigured() ? "Describe what you train on and Elassan suggests sections and cases to tick, or paste citations you already know." : "Paste the citations you train on."}>
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {isAiConfigured() && <SuggestForm suggest={suggestForTraining.bind(null, slug)} addStatutes={addStatutes.bind(null, slug)} addCase={addCase.bind(null, slug)} />}
           <PasteCitationsForm addByCitation={addByCitation.bind(null, slug)} addStatutes={addStatutes.bind(null, slug)} />
@@ -118,7 +118,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/laws">, "pa
 
       <StepCard id="chosen-title" title={chosen.length ? `Chosen So Far: ${statutes.length} ${statutes.length === 1 ? "Statute" : "Statutes"}, ${cases.length} ${cases.length === 1 ? "Case" : "Cases"}` : "Chosen So Far"}>
         {chosen.length === 0 ? (
-          <p className="rounded-lg border border-dashed px-4 py-5 text-sm text-muted-foreground">Nothing yet. Choose from the bank or your own law above, or use AI or citations.</p>
+          <p className="rounded-lg border border-dashed px-4 py-5 text-sm text-muted-foreground">Nothing yet. Choose from the bank or your own law above, or use suggestions or citations.</p>
         ) : (
           <>
             <ul className="divide-y rounded-lg border">
@@ -131,7 +131,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/build/laws">, "pa
               ))}
             </ul>
             <Link href={`/a/${slug}/admin/library/training-set`} className={buttonVariants({ variant: "outline" })}>
-              {chosen.length > SHOWN ? `See all ${chosen.length}` : "See them all"}, and check what AI drafted for each
+              {chosen.length > SHOWN ? `See all ${chosen.length}` : "See them all"}, and check what was drafted for each
             </Link>
           </>
         )}
