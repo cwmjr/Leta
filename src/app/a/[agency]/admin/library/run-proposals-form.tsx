@@ -5,8 +5,7 @@ import { Loader2Icon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/forms/form-message";
-import { MODELS, formatUsd, roughTokens } from "@/lib/ai/models";
-import { MAX_PROPOSAL_CHARS, estimateProposalCost } from "@/lib/library/proposals";
+import { MAX_PROPOSAL_CHARS } from "@/lib/library/proposals";
 import type { ActionState } from "@/lib/types";
 
 type Doc = { id: string; title: string; char_count: number; doc_type_label: string };
@@ -17,7 +16,6 @@ export function RunProposalsForm({ documents, run }: { documents: Doc[]; run: (i
   const [state, setState] = useState<ActionState>({ ok: false });
 
   const chars = useMemo(() => documents.filter((d) => selected.includes(d.id)).reduce((n, d) => n + d.char_count, 0), [documents, selected]);
-  const estimate = estimateProposalCost(chars);
   const tooLong = chars > MAX_PROPOSAL_CHARS;
 
   return (
@@ -47,10 +45,7 @@ export function RunProposalsForm({ documents, run }: { documents: Doc[]; run: (i
                 />
                 <span className="min-w-0 flex-1 truncate">{d.title}</span>
                 <span className="text-xs text-muted-foreground">
-                  {d.doc_type_label} ·{" "}
-                  {roughTokens(d.char_count) < 1000
-                    ? "under 1k tokens"
-                    : `about ${Math.round(roughTokens(d.char_count) / 1000)}k tokens`}
+                  {d.doc_type_label}
                 </span>
               </label>
             </li>
@@ -68,7 +63,7 @@ export function RunProposalsForm({ documents, run }: { documents: Doc[]; run: (i
             ? "That's too much to read together. Choose fewer, or set up a long manual on its own under Build, Policy."
             : pending
               ? "This usually takes one to three minutes. You can leave this page open."
-              : `About ${formatUsd(estimate)} with ${MODELS.libraryProposals.split("/")[1]}. Nothing changes until you accept a suggestion.`}
+              : "Nothing changes until you accept a suggestion."}
         </p>
       </div>
     </form>

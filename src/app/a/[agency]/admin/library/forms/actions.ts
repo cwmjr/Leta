@@ -231,7 +231,7 @@ export async function detectFieldsWithAi(slug: string, formId: string, versionId
     .eq("agency_id", agency.id)
     .eq("status", "draft")
     .maybeSingle();
-  if (!version) return { ok: false, message: "Only a draft layout can be read by AI." };
+  if (!version) return { ok: false, message: "Fields can only be found on a draft layout." };
   const pages = version.pages as FormPage[];
   const folder = `${agency.id}/forms/${formId}`;
   if (pages.some((p) => !isInFolder(p.path, folder))) return { ok: false, message: "This draft's pages aren't where they should be." };
@@ -282,12 +282,12 @@ export async function detectFieldsWithAi(slug: string, formId: string, versionId
       ok: true,
       message:
         fields.length === 0
-          ? "AI didn't find any cells to fill in. Draw them yourself."
+          ? "No cells to fill in were found. Draw them yourself."
           : `Found ${fields.length} field${fields.length === 1 ? "" : "s"}. Check every box and type before you publish.`,
     };
   } catch (error) {
     if (jobId) await finishJob(supabase, jobId, { ok: false, costUsd: cost, error: error instanceof Error ? error.message : String(error) });
-    return { ok: false, message: aiErrorMessage(error, "AI couldn't read this form. Try again, or draw the fields yourself.") };
+    return { ok: false, message: aiErrorMessage(error, "Elassan couldn't read this form. Try again, or draw the fields yourself.") };
   }
 }
 

@@ -11,8 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ReviewBadge, TreatmentBadge } from "@/components/law/badges";
-import { aboutCost } from "@/lib/ai/models";
-import { MAX_ELEMENTS_BATCH, estimateElementsCost } from "@/lib/law/analysis";
+import { MAX_ELEMENTS_BATCH } from "@/lib/law/analysis";
 import type { CaseTreatment, ReviewStatus } from "@/lib/law/types";
 import { listTitles } from "@/lib/learn/check";
 import type { ActionState } from "@/lib/types";
@@ -178,7 +177,7 @@ export function TrainingList({ kind, items, categories, setCategories, remove, d
                   ? "Reading…"
                   : toDraft.length > MAX_ELEMENTS_BATCH
                     ? `Draft elements (up to ${MAX_ELEMENTS_BATCH} at a time)`
-                    : `Draft elements for ${toDraft.length}${aboutCost(estimateElementsCost(toDraft.map(() => 3_000)))}`}
+                    : `Draft elements for ${toDraft.length}`}
               </Button>
             )}
             <Button

@@ -336,7 +336,7 @@ async function findProblems(ctx: SearchContext, admin: Db, target: CheckTarget) 
  * something to show when it doesn't work.
  */
 export async function runCheck(ctx: SearchContext, target: CheckTarget, reason: CheckReason): Promise<string> {
-  if (!isAiConfigured()) throw new CheckError(new AiNotConfiguredError().message);
+  if (!isAiConfigured()) throw new CheckError(aiErrorMessage(new AiNotConfiguredError()));
   const { data, error } = await ctx.supabase.rpc("start_content_check", {
     p_lesson_version_id: target.kind === "lesson" ? target.versionId : null,
     p_scenario_version_id: target.kind === "scenario" ? target.versionId : null,

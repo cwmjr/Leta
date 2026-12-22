@@ -21,8 +21,7 @@ export function DocumentSearch({ search }: { search: (query: string) => Promise<
           Search Your Documents
         </h2>
         <p className="text-sm text-muted-foreground">
-          Ask the way a trainee would, for example &ldquo;when do I have to inventory a towed car?&rdquo; These are the
-          passages the AI reads and quotes when it drafts setup, lessons and scenarios.
+          Ask the way a trainee would, for example &ldquo;when do I have to inventory a towed car?&rdquo; These are the passages used and quoted when drafting setup, lessons and scenarios.
         </p>
       </div>
       <form
@@ -57,7 +56,7 @@ export function DocumentSearch({ search }: { search: (query: string) => Promise<
           ) : (
             <>
               {!state.semantic && (
-                <p className="text-xs text-muted-foreground">Matched by keywords only. Search by meaning needs AI to be connected.</p>
+                <p className="text-xs text-muted-foreground">Matched by keywords only. Search by meaning isn&apos;t available yet.</p>
               )}
               <ol className="space-y-2">
                 {state.hits.map((hit) => (

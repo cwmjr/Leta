@@ -99,7 +99,7 @@ export async function AiProposals({ slug, agencyId, kinds }: { slug: string; age
       <div className="space-y-1">
         <h2 id={`proposals-${kinds[0]}`} className="flex items-center gap-2 font-semibold">
           <SparklesIcon className="size-4 text-primary" aria-hidden />
-          Suggested by AI ({pending.length})
+          Suggested ({pending.length})
         </h2>
         <p className="text-sm text-muted-foreground">
           From your documents, each with the passage it&apos;s based on. Nothing is added until you accept it, and you can change it afterwards.

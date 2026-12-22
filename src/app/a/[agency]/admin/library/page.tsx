@@ -5,13 +5,10 @@ import { SparklesIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmActionButton } from "@/components/forms/confirm-action-button";
-import { AiBudget } from "@/components/insights/ai-budget";
 import { LibrarySections } from "@/components/library/library-sections";
 import { PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { formatUsd } from "@/lib/ai/models";
-import { getMonthSpend } from "@/lib/ai/usage";
 import { PROPOSAL_ORDER, type ProposalKind } from "@/lib/library/proposals";
 import { DOC_TYPE_LABELS, type StandardsDocType } from "@/lib/library/types";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +31,7 @@ const KIND_WORDS: Record<ProposalKind, [string, string]> = {
   field_guidance: ["note on a form cell", "notes on form cells"],
 };
 const kinds = (kind: ProposalKind, n: number) => `${n} ${KIND_WORDS[kind][n === 1 ? 0 : 1]}`;
-type JobRow = { id: string; status: "running" | "succeeded" | "failed"; summary: { total?: number; unverified?: number }; cost_usd: number; created_at: string; input: { document_ids?: string[] } };
+type JobRow = { id: string; status: "running" | "succeeded" | "failed"; summary: { total?: number; unverified?: number }; created_at: string; input: { document_ids?: string[] } };
 
 export default function LibraryOverview({ params }: PageProps<"/a/[agency]/admin/library">) {
   return (
@@ -51,11 +48,10 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
 
   const head = { count: "exact", head: true } as const;
   const counted = async (query: PromiseLike<{ count: number | null }>) => (await query).count ?? 0;
-  const [{ data: docs }, { data: proposals }, { data: jobs }, spent, statutes, cases, forms, procedures, reportTypes, footage, categories, objectives, rules] = await Promise.all([
+  const [{ data: docs }, { data: proposals }, { data: jobs }, statutes, cases, forms, procedures, reportTypes, footage, categories, objectives, rules] = await Promise.all([
     supabase.from("standards_documents").select("id, title, doc_type, char_count, ingest_status").eq("agency_id", agency.id).order("title"),
     supabase.from("ai_proposals").select("kind").eq("agency_id", agency.id).eq("status", "pending"),
-    supabase.from("generation_jobs").select("id, status, summary, cost_usd, created_at, input").eq("agency_id", agency.id).eq("kind", "library_proposals").order("created_at", { ascending: false }).limit(3),
-    getMonthSpend(agency.id),
+    supabase.from("generation_jobs").select("id, status, summary, created_at, input").eq("agency_id", agency.id).eq("kind", "library_proposals").order("created_at", { ascending: false }).limit(3),
     counted(supabase.from("agency_training_statutes").select("id", head).eq("agency_id", agency.id)),
     counted(supabase.from("agency_training_cases").select("id", head).eq("agency_id", agency.id)),
     counted(supabase.from("department_forms").select("id", head).eq("agency_id", agency.id)),
@@ -100,25 +96,24 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
         </div>
 
 
-        <section aria-labelledby="ai-setup-title" className="space-y-4">
+        <section aria-labelledby="setup-title" className="space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <h2 id="ai-setup-title" className="flex items-center gap-2 text-lg font-semibold">
+              <h2 id="setup-title" className="flex items-center gap-2 text-lg font-semibold">
                 <SparklesIcon className="size-4 text-primary" aria-hidden />
-                Let AI Set Things Up
+                Set Things Up from Your Documents
               </h2>
               <p className="max-w-2xl text-sm text-muted-foreground">
-                AI reads your documents and suggests categories, events, objectives, procedures, policy rules and guidance for form cells. Each suggestion waits on the page it belongs to, with the passage it&apos;s based on, until you accept or dismiss it.
+                Elassan reads your documents and suggests categories, events, objectives, procedures, policy rules and guidance for form cells. Each suggestion waits on the page it belongs to, with the passage it&apos;s based on, until you accept or dismiss it.
               </p>
             </div>
-            <AiBudget agency={agency} spent={spent} />
           </div>
 
           {pendingTotal > 0 && (
             <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="flex-1 font-medium">{pendingTotal === 1 ? "1 suggestion is waiting" : `${pendingTotal} suggestions are waiting`}</p>
-                <ConfirmActionButton label="Dismiss all suggestions" confirm={`Dismiss All ${pendingTotal} Suggestions? You can ask AI for new ones later.`} action={dismissAllPending.bind(null, slug)} variant="ghost">
+                <ConfirmActionButton label="Dismiss all suggestions" confirm={`Dismiss All ${pendingTotal} Suggestions? You can ask for new ones later.`} action={dismissAllPending.bind(null, slug)} variant="ghost">
                   Dismiss all
                 </ConfirmActionButton>
               </div>
@@ -130,7 +125,7 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
           )}
 
           {!isAiConfigured() ? (
-            <p className="text-sm text-muted-foreground">AI isn&apos;t connected yet. Your platform administrator connects AI Gateway first.</p>
+            <p className="text-sm text-muted-foreground">Suggestions aren&apos;t available yet. Contact Elassan support to turn them on.</p>
           ) : ready.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Upload your policy manual or procedures on the{" "}
@@ -162,7 +157,6 @@ async function LibraryOverviewContent({ params }: Pick<PageProps<"/a/[agency]/ad
                     )}
                     {j.status === "failed" && <Badge variant="destructive">Failed</Badge>}
                     {j.status === "running" && <Badge variant="secondary">Running</Badge>}
-                    <span className="text-muted-foreground">{formatUsd(Number(j.cost_usd))}</span>
                   </li>
                 ))}
               </ul>

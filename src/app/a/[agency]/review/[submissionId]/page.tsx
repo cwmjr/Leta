@@ -194,7 +194,7 @@ async function Content({ params, searchParams }: Props) {
     </div>
   );
   const scoreAgain = isLatest && submission.status === "submitted" && !submission.released_at && (
-    <ConfirmActionButton label="Score it again" variant="ghost" className="mt-8" action={scoreWorkNow.bind(null, slug, submission.id, true)} confirm={grade ? "Check this against the answers again, and ask AI again? Scores and comments from a person are kept." : undefined}>
+    <ConfirmActionButton label="Score it again" variant="ghost" className="mt-8" action={scoreWorkNow.bind(null, slug, submission.id, true)} confirm={grade ? "Score this against the answers again? Scores and comments from a person are kept." : undefined}>
       {grade ? "Score it again" : "Score it now"}
     </ConfirmActionButton>
   );

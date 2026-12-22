@@ -74,7 +74,7 @@ export async function MakeLesson({ ctx }: { ctx: AgencyContext }) {
         />
       ) : (
         <p className="text-sm text-muted-foreground">
-          AI isn&apos;t connected yet. You can write lessons and tests yourself in the{" "}
+          Automatic writing isn&apos;t available yet. You can write lessons and tests yourself in the{" "}
           <Link href={`/a/${slug}/studio`} className="underline">
             Studio
           </Link>

@@ -12,8 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FieldError, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useActionForm } from "@/components/forms/use-action-form";
-import { formatUsd } from "@/lib/ai/models";
-import { MAX_INTENT_CHARS, PLAN_COST } from "@/lib/learn/generate";
+import { MAX_INTENT_CHARS } from "@/lib/learn/generate";
 import type { ActionState } from "@/lib/types";
 import type { PlanState } from "./actions";
 
@@ -90,9 +89,9 @@ export function PlanModuleForm({ slug, plan, categories }: { slug: string; plan:
       }}
     >
       <div className="space-y-1">
-        <h2 className="font-medium">Plan a Module with AI</h2>
+        <h2 className="font-medium">Plan a Module</h2>
         <p className="text-sm text-muted-foreground">
-          Say what trainees should be able to do. AI plans the lessons from your training set, policy, forms and procedures, and you decide what happens next.
+          Say what trainees should be able to do. Elassan plans the lessons from your training set, policy, forms and procedures, and you decide what happens next.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
@@ -110,7 +109,7 @@ export function PlanModuleForm({ slug, plan, categories }: { slug: string; plan:
         </div>
         <div className="space-y-2">
           <Label htmlFor="plan-category">Category</Label>
-          <CategorySelect id="plan-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} disabled={pending} categories={categories} empty="Let AI choose" />
+          <CategorySelect id="plan-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} disabled={pending} categories={categories} empty="Choose for me" />
         </div>
       </div>
       {!state.ok && <FormMessage state={state} />}
@@ -140,7 +139,7 @@ export function PlanModuleForm({ slug, plan, categories }: { slug: string; plan:
           {pending ? "Planning…" : "Plan the module"}
         </Button>
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          {pending ? "This usually takes about a minute." : `About ${formatUsd(PLAN_COST)}. It only makes a draft.`}
+          {pending ? "This usually takes about a minute." : "It only makes a draft."}
         </p>
       </div>
     </form>

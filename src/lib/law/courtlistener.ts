@@ -32,7 +32,7 @@ async function request(path: string, init: RequestInit = {}): Promise<unknown> {
     throw new CourtListenerError("CourtListener didn't answer. Try again in a minute, or upload or paste the opinion.");
   }
   if (response.status === 401 || response.status === 403) {
-    throw new CourtListenerError("CourtListener refused this server's token. Ask your platform administrator to check it.");
+    throw new CourtListenerError("CourtListener refused this server's key. Ask your platform administrator to check it.");
   }
   if (response.status === 429) throw new CourtListenerError("CourtListener's request limit was reached. Wait a minute and try again.");
   if (!response.ok) {

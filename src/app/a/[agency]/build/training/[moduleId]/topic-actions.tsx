@@ -1,5 +1,6 @@
 "use client";
 
+import { isUnavailable } from "@/lib/unavailable";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -120,7 +121,7 @@ export function TopicActions(p: Props) {
             if (x.kind === "lesson") lessonsLive = true;
             set(x.id, { state: "done" });
           } else set(x.id, { state: "failed", message: result.needs === "reason" ? `${result.message} Open it to decide.` : result.message });
-          if (!result.ok && /budget|credits|AI Gateway/i.test(result.message ?? "")) break;
+          if (!result.ok && isUnavailable(result.message)) break;
         }
         if (!p.modulePublished) {
           if (!lessonsLive) return set("module", { state: "failed", message: "No lesson was published, so the topic stays a draft." });
@@ -143,7 +144,7 @@ export function TopicActions(p: Props) {
         ) : unwritten.length > 0 && p.aiReady ? (
           <Button size="lg" disabled={running !== null} onClick={finishWriting}>
             {running === "write" ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            {running === "write" ? "Writing…" : `Finish writing with AI (${unwritten.length} left)`}
+            {running === "write" ? "Writing…" : `Finish writing it for me (${unwritten.length} left)`}
           </Button>
         ) : toPublish.length > 0 || !p.modulePublished ? (
           p.canPublish ? (

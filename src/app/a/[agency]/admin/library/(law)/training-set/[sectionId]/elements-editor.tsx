@@ -9,8 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormMessage } from "@/components/forms/form-message";
 import { QuotedListEditor, newQuotedItem, type QuotedItem } from "@/components/law/quoted-list-editor";
-import { aboutCost } from "@/lib/ai/models";
-import { estimateElementsCost, lawQuoteFinder } from "@/lib/law/analysis";
+import { lawQuoteFinder } from "@/lib/law/analysis";
 import type { LawDegree, LawElement } from "@/lib/law/types";
 import type { ActionState } from "@/lib/types";
 import type { ElementsInput } from "../actions";
@@ -72,7 +71,7 @@ export function ElementsEditor(props: Props) {
           {props.aiReady && (
             <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => replace("ai", props.draft)}>
               {busy("ai") ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-              {busy("ai") ? "Reading the section…" : `Draft with AI${aboutCost(estimateElementsCost([props.body.length]))}`}
+              {busy("ai") ? "Reading the section…" : "Draft it for me"}
             </Button>
           )}
           {props.sharedAvailable && (
@@ -85,7 +84,7 @@ export function ElementsEditor(props: Props) {
       )}
       {!hasContent && !props.verified && (
         <p className="text-sm text-muted-foreground">
-          {props.drafted ? "AI found nothing to break down here. " : ""}If this section only defines terms or sets penalties for another section, mark it as needing no elements.
+          {props.drafted ? "There's nothing to break down here. " : ""}If this section only defines terms or sets penalties for another section, mark it as needing no elements.
         </p>
       )}
       <QuotedListEditor

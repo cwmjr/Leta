@@ -73,7 +73,7 @@ export function ShareLinkList({ links, siteUrl, revoke, demoSlug }: ListProps) {
                   l.label || "Public link"
                 )}
                 <Badge variant={STATE[state].variant}>{STATE[state].label}</Badge>
-                {l.practice_ai_enabled && <Badge variant="secondary">AI feedback</Badge>}
+                {l.practice_ai_enabled && <Badge variant="secondary">Writing feedback</Badge>}
               </p>
               <p className="text-xs text-muted-foreground">
                 {demoSlug && (
@@ -93,7 +93,7 @@ export function ShareLinkList({ links, siteUrl, revoke, demoSlug }: ListProps) {
                       count(Number(l.views), "page view"),
                       count(Number(l.exercises), "exercise"),
                       count(Number(l.completions), "lesson") + " finished",
-                      l.practice_ai_enabled && count(Number(l.ai_uses), "AI reply", "AI replies"),
+                      l.practice_ai_enabled && count(Number(l.ai_uses), "feedback reply", "feedback replies"),
                     ]
                       .filter(Boolean)
                       .join(" · ")}{" "}
@@ -162,7 +162,7 @@ export function NewShareLinkForm({ create, what, published }: FormProps) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" className="size-4 accent-primary" checked={practiceAi} onChange={(e) => setPracticeAi(e.target.checked)} />
-          AI feedback on writing
+          Feedback on writing
         </label>
         {practiceAi && (
           <label className="flex items-center gap-2">
@@ -172,7 +172,7 @@ export function NewShareLinkForm({ create, what, published }: FormProps) {
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Anyone with the link can open {what === "module" ? "every published lesson in this module" : "this lesson"} without signing in. {practiceAi && "AI feedback costs about a cent each time, from the demo agency's AI budget. "}
+        Anyone with the link can open {what === "module" ? "every published lesson in this module" : "this lesson"} without signing in.
         Later changes you publish show up at the same link.
       </p>
       <FormMessage state={state} />

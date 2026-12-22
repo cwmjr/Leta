@@ -484,7 +484,7 @@ export async function briefCase(slug: LibrarySlug, id: string): Promise<ActionSt
     return { ok: true, message: `Drafted the brief.${unverified ? ` ${unverified} quote${unverified === 1 ? " wasn't" : "s weren't"} found in the opinion; check ${unverified === 1 ? "it" : "them"}.` : ""} Review it, then mark it verified.` };
   } catch (error) {
     if (error instanceof LawAnalysisError) return { ok: false, message: error.message };
-    return { ok: false, message: aiErrorMessage(error, "AI couldn't finish reading the opinion. Try again.") };
+    return { ok: false, message: aiErrorMessage(error, "Elassan couldn't finish reading the opinion. Try again.") };
   }
 }
 

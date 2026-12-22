@@ -7,8 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LocalDate } from "@/components/shell/local-date";
 import { WriteStatus, useBatchWrite } from "@/components/studio/batch-write";
-import { formatUsd } from "@/lib/ai/models";
-import { CHECK_COST } from "@/lib/compliance/cost";
 import { SEVERITIES, SEVERITY_LABELS, type CheckOverview } from "@/lib/compliance/types";
 import type { ActionState } from "@/lib/types";
 
@@ -51,7 +49,7 @@ export function ComplianceList({ slug, groups, check, refresh }: Props) {
             </Button>
           )}
           <p className="min-w-60 flex-1 text-xs text-muted-foreground" aria-live="polite">
-            {running ? "Each takes one to two minutes. Keep this page open." : `About ${formatUsd(CHECK_COST * due.length)}. Everything published that hasn't been checked, or whose sources changed.`}
+            {running ? "Each takes one to two minutes. Keep this page open." : "Everything published that hasn't been checked, or whose sources changed."}
           </p>
         </div>
       )}

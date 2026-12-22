@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2Icon, ChevronRightIcon } from "lucide-react";
 import { LocalDate } from "@/components/shell/local-date";
-import { getMonthSpend } from "@/lib/ai/usage";
-import { formatUsd } from "@/lib/ai/models";
 import { listCheckOverview } from "@/lib/compliance/store";
-import { budgetState } from "@/lib/insights/mastery";
 import { listTrainees } from "@/lib/insights/store";
 import { waitText, waitingByReviewer } from "@/lib/insights/waiting";
 import { mayPublish } from "@/lib/learn/store";
@@ -23,11 +20,10 @@ export async function loadAttention({ agency, membership, user }: AgencyContext)
   const base = `/a/${agency.slug}`;
   const isAdmin = membership.role === "admin";
   const now = Date.parse(nowIso());
-  const [submissions, pairings, checks, spent, support, trainees] = await Promise.all([
+  const [submissions, pairings, checks, support, trainees] = await Promise.all([
     listSubmissions(agency.id),
     isAdmin ? listPairings(agency.id) : new Map<string, string[]>(),
     mayPublish(agency, membership.role) ? listCheckOverview(agency.id) : [],
-    isAdmin ? getMonthSpend(agency.id) : 0,
     isAdmin ? liveSupportAccess(agency.id) : [],
     isAdmin ? listTrainees(agency.id) : new Map(),
   ]);
@@ -36,15 +32,12 @@ export async function loadAttention({ agency, membership, user }: AgencyContext)
   const live = checks.filter((c) => c.version_status === "published");
   const serious = live.filter((c) => c.high > 0).length;
   const outdated = live.filter((c) => c.outdated_by && c.high === 0).length;
-  const budget = Number(agency.ai_monthly_budget_usd);
-  const ai = budgetState(spent, budget);
   const unpaired = isAdmin ? [...trainees.keys()].filter((id) => !pairings.has(id)).length : 0;
 
   return [
     ...(queue.mine.length ? [{ key: "review", href: `${base}/review`, tone: "warn" as const, title: queue.mine.length === 1 ? "1 Test to Review" : `${queue.mine.length} Tests to Review`, note: `The oldest has waited ${waitText(longest)}.` }] : []),
     ...(serious ? [{ key: "serious", href: `${base}/studio/compliance`, tone: "bad" as const, title: "Fix Published Training", note: `${serious} ${serious === 1 ? "conflicts" : "conflict"} with law or your policy.` }] : []),
     ...(outdated ? [{ key: "outdated", href: `${base}/studio/compliance`, tone: "warn" as const, title: "Check Training Again", note: `${outdated} ${outdated === 1 ? "relies" : "rely"} on a source that changed.` }] : []),
-    ...(isAdmin && ai !== "ok" ? [{ key: "ai", href: `${base}/admin/ai`, tone: ai === "out" ? ("bad" as const) : ("warn" as const), title: ai === "out" ? "AI Budget Used Up" : "AI Budget Almost Used Up", note: `${formatUsd(spent)} of ${formatUsd(budget)} spent this month.` }] : []),
     ...(unpaired ? [{ key: "unpaired", href: `${base}/admin/people?show=unpaired`, tone: "warn" as const, title: unpaired === 1 ? "1 Trainee Without an FTO" : `${unpaired} Trainees Without an FTO`, note: `Their tests come to admins until ${unpaired === 1 ? "they have" : "they each have"} one.` }] : []),
     ...support.map((s) => ({
       key: s.id,

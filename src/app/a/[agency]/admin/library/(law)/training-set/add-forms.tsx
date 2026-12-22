@@ -51,7 +51,7 @@ function SuggestionRow({ suggestion: s, add }: { suggestion: TrainingSuggestion;
   );
 }
 
-/** AI picks from the library; the admin adds what they agree with, one at a time. */
+/** Elassan picks from the library; the admin adds what they agree with, one at a time. */
 export function SuggestForm({ suggest, addStatutes, addCase }: Props & { suggest: (need: string) => Promise<SuggestState> }) {
   const [need, setNeed] = useState("");
   const [state, setState] = useState<SuggestState>({ ok: false });
@@ -61,9 +61,9 @@ export function SuggestForm({ suggest, addStatutes, addCase }: Props & { suggest
     <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="suggest-title">
       <div className="space-y-1">
         <h2 id="suggest-title" className="font-medium">
-          Ask AI for Suggestions
+          Get Suggestions
         </h2>
-        <p className="text-sm text-muted-foreground">Say what you want to train on. AI picks from the law in your library and says why. You decide what to add.</p>
+        <p className="text-sm text-muted-foreground">Say what you want to train on. Elassan picks from the law in your library and says why. You decide what to add.</p>
       </div>
       <form
         className="space-y-3"
@@ -88,7 +88,7 @@ export function SuggestForm({ suggest, addStatutes, addCase }: Props & { suggest
         <div aria-live="polite">
           {state.suggestions.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {state.searched ? "AI didn't find anything in your library that fits and isn't already in your training set." : "Nothing in your library matches that, or it's all in your training set already."}
+              {state.searched ? "Nothing was found in your library that fits and isn't already in your training set." : "Nothing in your library matches that, or it's all in your training set already."}
             </p>
           ) : (
             <ul className="divide-y rounded-lg border">

@@ -43,7 +43,7 @@ const STEPS: { key: StepKey; path: string; title: string; about: string; optiona
     key: "policy",
     path: "/build/policy",
     title: "Policy",
-    about: "Upload your policy manual and general orders. AI reads them and sets up the rest of your library.",
+    about: "Upload your policy manual and general orders. The rest of your library is set up from them.",
     done: (c) => c.policyDocs > 0,
     summary: (c) =>
       c.policyDocs
@@ -62,7 +62,7 @@ const STEPS: { key: StepKey; path: string; title: string; about: string; optiona
     key: "standards",
     path: "/build/standards",
     title: "Report standards",
-    about: "Upload your report-writing manual. AI builds your report types and what each is scored on.",
+    about: "Upload your report-writing manual. Your report types, and what each is scored on, are built from it.",
     done: (c) => c.reportManuals > 0 || c.reportTypes > 0,
     summary: (c) => list([c.reportManuals && n(c.reportManuals, "manual"), c.reportTypes && n(c.reportTypes, "report type")]),
   },
@@ -79,7 +79,7 @@ const STEPS: { key: StepKey; path: string; title: string; about: string; optiona
     key: "training",
     path: "/build/training",
     title: "Lessons and tests",
-    about: "Say what to teach and tick what goes in: law, case law, policy, a scenario, report writing. AI writes it for you to check and publish.",
+    about: "Say what to teach and tick what goes in: law, case law, policy, a scenario, report writing. Elassan writes it for you to check and publish.",
     done: (c) => c.publishedModules > 0,
     summary: (c) => list([c.modules && `${n(c.modules, "topic")}${c.publishedModules ? ` (${c.publishedModules} published)` : ""}`, c.tests && `${n(c.tests, "test")}${c.publishedTests ? ` (${c.publishedTests} published)` : ""}`]),
   },

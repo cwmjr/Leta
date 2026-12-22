@@ -111,8 +111,8 @@ function VideoNotes({ scenario, videos, onChange, watch }: Props) {
     <AnswerSection label="Only staff see this">
       <p className="text-sm text-muted-foreground">
         {aiAllowed
-          ? "AI can't watch the video. It drafts the tasks and answers from what you put here, so include everything they depend on."
-          : "This footage isn't cleared for AI, so AI won't read what you put here. It's for whoever reviews the work."}
+          ? "The video itself isn't watched. The tasks and answers are drafted from what you put here, so include everything they depend on."
+          : "This footage's notes aren't cleared for drafting, so what you put here isn't used for that. It's for whoever reviews the work."}
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         <VideoPlayer ref={player} media={media} video={footageId ? video : null} />

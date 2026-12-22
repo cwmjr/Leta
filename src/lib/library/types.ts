@@ -182,7 +182,7 @@ export const GRADING_METHOD_LABELS: Record<GradingMethod, string> = {
   numeric_tolerance: "Number within tolerance",
   date_time_tolerance: "Date/time within tolerance",
   keywords: "Contains keywords",
-  ai_rubric: "AI graded against a rubric",
+  ai_rubric: "Scored automatically against a rubric",
   manual: "Graded by reviewer",
   not_graded: "Not graded",
 };

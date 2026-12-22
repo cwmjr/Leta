@@ -69,7 +69,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
     <>
       <PageHeader
         title="Documents"
-        description="Your report manual, policies and procedures, private to your agency. AI quotes them in suggestions, lessons, scenarios and compliance checks."
+        description="Your report manual, policies and procedures, private to your agency. They're quoted in suggestions, lessons, scenarios and compliance checks."
       />
       <div className="space-y-6">
         <UploadDocumentForm
@@ -125,7 +125,7 @@ async function DocumentsPageContent({ params }: Pick<PageProps<"/a/[agency]/admi
                 </a>
                 <ConfirmActionButton
                   label={`Delete ${d.title}`}
-                  confirm={`Delete "${d.title}"? What AI found in it is deleted too, except what your lessons, tests or the rest of your library use. This can't be undone.`}
+                  confirm={`Delete "${d.title}"? What was found in it is deleted too, except what your lessons, tests or the rest of your library use. This can't be undone.`}
                   action={deleteDocument.bind(null, slug, d.id)}
                 />
               </li>

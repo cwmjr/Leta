@@ -251,7 +251,7 @@ function Feedback({ feedback, notice, labels }: { feedback: WritingFeedback; not
         <span className="font-medium">Work on next: </span>
         {feedback.next}
       </p>
-      <p className="text-xs text-muted-foreground">AI feedback can be wrong.{slug && <> If it doesn&apos;t seem right, ask your FTO.</>}</p>
+      <p className="text-xs text-muted-foreground">This feedback is automatic and can be wrong.{slug && <> If it doesn&apos;t seem right, ask your FTO.</>}</p>
     </div>
   );
 }

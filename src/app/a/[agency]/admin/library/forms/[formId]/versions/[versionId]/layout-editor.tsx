@@ -142,7 +142,7 @@ export function LayoutEditor({
   save: (fields: FormField[]) => Promise<ActionState>;
   publish: () => Promise<ActionState>;
   /** AI field detection, when AI is connected. `estimate` is the formatted cost of one run. */
-  detect?: { run: () => Promise<ActionState>; estimate: string };
+  detect?: { run: () => Promise<ActionState> };
 }) {
   const confirmIt = useConfirm();
   const router = useRouter();
@@ -388,16 +388,16 @@ export function LayoutEditor({
     if (
       (current > 0 || dirty) &&
       !(await confirmIt({
-        title: `Replace ${current > 0 ? `all ${current} field${current === 1 ? "" : "s"}` : "this layout"} with what AI finds?`,
-        body: `Unsaved changes are lost. It costs about ${detect.estimate}.`,
-        confirm: "Replace with AI's fields",
+        title: `Replace ${current > 0 ? `all ${current} field${current === 1 ? "" : "s"}` : "this layout"} with what Elassan finds?`,
+        body: "Unsaved changes are lost.",
+        confirm: "Replace the fields",
       }))
     ) {
       return;
     }
     startDetecting(async () => {
       const result = await detect.run();
-      if (!result.ok) return void toast.error(result.message ?? "AI couldn't read this form.");
+      if (!result.ok) return void toast.error(result.message ?? "Elassan couldn't read this form.");
       toast.success(result.message ?? "Fields found.");
       setDirty(false);
       router.refresh();
@@ -602,12 +602,12 @@ export function LayoutEditor({
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {detecting ? "AI is reading the form…" : saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
+          {detecting ? "Reading the form…" : saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
         </span>
         {detect && fields.length > 0 && (
           <Button variant="outline" size="sm" onClick={doDetect} disabled={detecting || saving}>
             {detecting ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            Re-detect with AI
+            Find the fields again
           </Button>
         )}
         <Button
@@ -631,16 +631,15 @@ export function LayoutEditor({
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
           <SparklesIcon className="size-5 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-medium">Let AI find the fields</p>
+            <p className="font-medium">Find the Fields Automatically</p>
             <p className="text-muted-foreground">
-              AI reads the page{pages.length === 1 ? "" : "s"} and places a box on every cell to fill in, with a label and
-              type. You check and adjust them before publishing. About {detect.estimate} for {pages.length} page
-              {pages.length === 1 ? "" : "s"}; it takes a minute or two.
+              Elassan reads the page{pages.length === 1 ? "" : "s"} and places a box on every cell to fill in, with a label and
+              type. You check and adjust them before publishing. It takes a minute or two.
             </p>
           </div>
           <Button size="sm" onClick={doDetect} disabled={detecting}>
             {detecting ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            {detecting ? "Reading the form…" : "Find fields with AI"}
+            {detecting ? "Reading the form…" : "Find the fields"}
           </Button>
         </div>
       )}

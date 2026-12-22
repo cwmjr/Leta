@@ -11,13 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { RunProgress, type RunItem } from "@/components/build/run-progress";
 import { CheckTiles, type CheckTile } from "@/components/forms/check-tiles";
 import { ChoiceGroup } from "@/components/forms/choice-group";
-import { formatUsd } from "@/lib/ai/models";
-import { CHECK_COST } from "@/lib/compliance/cost";
 import type { FoundParts } from "@/lib/learn/choose";
-import { LESSON_COST, MAX_INTENT_CHARS, PLAN_COST } from "@/lib/learn/generate";
+import { MAX_INTENT_CHARS } from "@/lib/learn/generate";
 import { SOURCE_PARTS, tasksFor, type LessonCount, type Part } from "@/lib/learn/recipe";
 import type { TaskType } from "@/lib/scenarios/content";
-import { PLAN_SCENARIOS_COST, SCENARIO_COST } from "@/lib/scenarios/generate";
 import type { ActionState } from "@/lib/types";
 import type { PlanInput, PlanState, WriteState } from "../studio/actions";
 import type { PlanRequest, ScenarioPlanState, ScenarioWriteState } from "../studio/scenarios/actions";
@@ -71,9 +68,6 @@ const NO_VIDEO = "none";
 const PLAIN_REPORT = "plain";
 /** More kinds of report than this are easier to find in a list than as buttons. */
 const FEW_REPORTS = 4;
-/** About how many lessons "a few" comes to, for the estimate. */
-const A_FEW = 4;
-
 const lessonsIn = (count: number) => `${count} ${count === 1 ? "lesson" : "lessons"}`;
 
 /**
@@ -115,7 +109,6 @@ export function LessonBuilder(props: Props) {
           ? "Say what happens in the video."
           : null;
 
-  const cost = PLAN_COST + (count === "one" ? 1 : A_FEW) * (LESSON_COST + CHECK_COST) + (withTest ? PLAN_SCENARIOS_COST + SCENARIO_COST + CHECK_COST : 0);
   const minutes = count === "several" ? "ten to twenty minutes" : withTest ? "about ten minutes" : "about five minutes";
 
   // Footage starts with the notes already kept on it, to add to or replace.
@@ -272,7 +265,7 @@ export function LessonBuilder(props: Props) {
           value={video}
           onChange={chooseVideo}
           disabled={running}
-          choices={[{ value: NO_VIDEO, label: "Written facts", hint: "AI writes the call out" }, ...props.videos.map((v) => ({ value: v.id, label: v.title, hint: "Body-cam footage" }))]}
+          choices={[{ value: NO_VIDEO, label: "Written facts", hint: "The call is written out" }, ...props.videos.map((v) => ({ value: v.id, label: v.title, hint: "Body-cam footage" }))]}
         />
       )}
       {chosenVideo && (
@@ -283,7 +276,7 @@ export function LessonBuilder(props: Props) {
             rows={4}
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
-            placeholder="Paste the transcript, or describe what happens, in order. AI can't watch video, so it writes the test from this."
+            placeholder="Paste the transcript, or describe what happens, in order. The video itself isn't watched: the test is written from this."
             disabled={running}
           />
         </div>
@@ -310,7 +303,7 @@ export function LessonBuilder(props: Props) {
           {running ? "Making it…" : `Make the ${count === "one" ? "lesson" : "lessons"}${withTest ? " and test" : ""}`}
         </Button>
         <p className="min-w-60 flex-1 text-xs text-muted-foreground">
-          {running ? `This takes ${minutes}. Keep this page open; each part is saved as it's done.` : (needs ?? `Takes ${minutes} and about ${formatUsd(cost)} of AI. Nothing reaches trainees until you publish it.`)}
+          {running ? `This takes ${minutes}. Keep this page open; each part is saved as it's done.` : (needs ?? `Takes ${minutes}. Nothing reaches trainees until you publish it.`)}
         </p>
       </div>
     </div>

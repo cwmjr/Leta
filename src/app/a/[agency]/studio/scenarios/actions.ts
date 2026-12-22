@@ -272,7 +272,7 @@ export async function watchFootage(slug: string, videoId: string): Promise<Playa
 // ---------------------------------------------------------------------------------------------
 // AI
 // ---------------------------------------------------------------------------------------------
-const writerMessage = (error: unknown) => (error instanceof LessonWriterError ? error.message : aiErrorMessage(error, "The AI couldn't finish that. Try again."));
+const writerMessage = (error: unknown) => (error instanceof LessonWriterError ? error.message : aiErrorMessage(error, "That didn't finish. Try again."));
 
 const request = z.object({
   intent: z.string().trim().min(10, "Say a little more about what to test.").max(MAX_INTENT_CHARS, "That's too long. Keep it to the main points."),
@@ -326,7 +326,7 @@ export async function planScenariosWithAi(slug: string, input: PlanRequest): Pro
   if (video) {
     // A draft that already shows the footage, with what happens in it, for AI to write the rest from.
     const { data: cleared } = await supabase.from("video_assets").select("id").eq("agency_id", agency.id).eq("id", video.id).eq("ai_processing_allowed", true).maybeSingle();
-    if (!cleared) return { ok: false, message: "That footage isn't cleared for AI. An admin can change that on the Footage page.", ids: rows.map((r) => r.id) };
+    if (!cleared) return { ok: false, message: "That footage's notes aren't cleared for drafting. An admin can change that on the Footage page.", ids: rows.map((r) => r.id) };
     for (const r of rows) {
       const { data: versionId, error: draftError } = await supabase.rpc("create_scenario_draft", { p_scenario_id: r.id });
       const saved = draftError ? { ok: false, message: draftError.message } : await storeDraft(slug, versionId as string, { content: { ...EMPTY_CONTENT, media: { type: "footage", videoId: video.id, start: null, end: null } }, keys: { ...EMPTY_KEYS, transcript: video.transcript } });
@@ -383,7 +383,7 @@ export async function writeScenarioWithAi(slug: string, scenarioId: string, inst
   const { media } = draft.content;
   if (media?.type === "footage") {
     const { data: video } = await supabase.from("video_assets").select("ai_processing_allowed").eq("agency_id", agency.id).eq("id", media.videoId).maybeSingle();
-    if (!video?.ai_processing_allowed) return { ok: false, message: "This footage isn't cleared for AI, so AI can't read its transcript or notes. An admin can change that on the Footage page, or you can write the tasks yourself." };
+    if (!video?.ai_processing_allowed) return { ok: false, message: "This footage's transcript and notes aren't cleared for drafting. An admin can change that on the Footage page, or you can write the tasks yourself." };
   }
 
   let written;
@@ -393,7 +393,7 @@ export async function writeScenarioWithAi(slug: string, scenarioId: string, inst
     return { ok: false, message: writerMessage(e) };
   }
   // Writing takes minutes. Don't overwrite what someone did in the meantime.
-  if ((await getScenarioVersion(agency.id, draft.id))?.updated_at !== draft.updated_at) return { ...CHANGED, message: "Someone changed this scenario while the AI was writing, so the AI's version wasn't saved." };
+  if ((await getScenarioVersion(agency.id, draft.id))?.updated_at !== draft.updated_at) return { ...CHANGED, message: "Someone changed this scenario while a new version was being written, so the new version wasn't saved." };
   const saved = await storeDraft(slug, draft.id, written.scenario, { fromAi: true, notes: written.notes });
   return saved.ok ? { ...saved, message: "Draft written. Review the facts and every answer before you publish it.", scenario: written.scenario, notes: written.notes } : saved;
 }
@@ -410,7 +410,7 @@ export async function writeFormAnswersWithAi(slug: string, input: Scenario, form
   const media = readContent(parsed.data.content).media;
   if (media?.type === "footage") {
     const { data: video } = await supabase.from("video_assets").select("ai_processing_allowed").eq("agency_id", agency.id).eq("id", media.videoId).maybeSingle();
-    if (!video?.ai_processing_allowed) return { ok: false, message: "This footage isn't cleared for AI. An admin can change that on the Footage page." };
+    if (!video?.ai_processing_allowed) return { ok: false, message: "This footage's notes aren't cleared for drafting. An admin can change that on the Footage page." };
   }
   // The cells come from the library, not from the browser.
   const own = await loadWorkForm(agency.id, form.formId, form.versionId, true);

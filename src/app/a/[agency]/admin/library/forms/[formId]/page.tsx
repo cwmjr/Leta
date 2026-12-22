@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Form" };
 
 const LAYOUT_SOURCE: Record<string, string> = {
   acroform: "imported from PDF",
-  ai_detected: "detected by AI",
+  ai_detected: "found automatically",
   manual: "drawn by hand",
 };
 

@@ -104,7 +104,7 @@ export function SettingsForm({
           </span>
         </label>
         <ChoiceGroup
-          legend="AI tutor searches"
+          legend="The tutor searches"
           name="tutorScope"
           defaultValue={agency.settings.tutor_scope}
           choices={[

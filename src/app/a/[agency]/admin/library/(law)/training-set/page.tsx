@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BookMarkedIcon } from "lucide-react";
-import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { getMonthSpend } from "@/lib/ai/usage";
 import { listTrainingCases, listTrainingStatutes } from "@/lib/law/training";
 import { contentByLaw } from "@/lib/scenarios/usage";
 import { caseCitation } from "@/lib/law/types";
@@ -35,11 +33,10 @@ async function Content({ params }: Pick<Props, "params">) {
   const { agency: slug } = await params;
   const { agency } = await requireMembership(slug, ["admin"]);
   const supabase = await createClient();
-  const [statutes, cases, { data: categories }, spent, usedIn] = await Promise.all([
+  const [statutes, cases, { data: categories }, usedIn] = await Promise.all([
     listTrainingStatutes(agency.id),
     listTrainingCases(agency.id),
     supabase.from("categories").select("id, name").eq("agency_id", agency.id).is("archived_at", null).order("sort_order").order("name"),
-    getMonthSpend(agency.id),
     contentByLaw(agency.id),
   ]);
   const base = `/a/${slug}/admin/library`;
@@ -50,7 +47,6 @@ async function Content({ params }: Pick<Props, "params">) {
       <PageHeader
         title="Training Set"
         description="The statutes and cases your agency trains on. Lessons, scenarios, scoring and the tutor use these. Trainees see only elements you've verified."
-        actions={<AiBudget agency={agency} spent={spent} />}
       />
       <div className="space-y-10">
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">

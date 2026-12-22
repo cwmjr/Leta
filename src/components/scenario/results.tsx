@@ -70,7 +70,7 @@ function AcceptAll({ task, rows }: { task: Task; rows: ScoreRow[] }) {
     <div className="space-y-2">
       <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(() => desk.accept(task.id))}>
         <SparklesIcon aria-hidden />
-        Accept all {count} of AI&apos;s scores
+        Accept all {count} suggested scores
       </Button>
       {!state.ok && <FormMessage state={state} />}
     </div>
@@ -88,7 +88,7 @@ export function Results({ scenario, work, scores, feedback, forms, hideTotal = f
           <p className="text-3xl font-semibold tabular-nums">{percent === null ? "–" : `${Math.round(percent)}%`}</p>
           <p className="min-w-48 flex-1 text-sm text-muted-foreground">
             {waiting > 0 ? `So far. ${waiting === 1 ? "1 thing still has" : `${waiting} things still have`} to be scored by a person.` : "Every part is scored."}
-            {scores.some((s) => s.scored_by === "ai") && " AI scored the written parts marked “by AI”. It can be wrong."}
+            {scores.some((s) => s.scored_by === "ai") && " The written parts marked “automatic” were scored automatically, which can be wrong."}
           </p>
         </section>
       )}

@@ -24,7 +24,7 @@ export type Coaching = {
 
 /** The limit for people who are signed in. */
 async function memberLimit(userId: string | null): Promise<string | null> {
-  if (!userId) return "AI feedback isn't available here, so compare your answer with the model answer.";
+  if (!userId) return "Feedback isn't available here, so compare your answer with the model answer.";
   if ((await usesInPastDay(userId, "lesson_feedback")) < COACH_DAILY_LIMIT) return null;
   return `You've had feedback ${COACH_DAILY_LIMIT} times in the past 24 hours, which is the limit. Compare your answer with the model answer for now.`;
 }
@@ -61,7 +61,7 @@ export const inTag = (tag: string, text: string) => `<${tag}>\n${text.replaceAll
 
 /** One request to the coach, within the agency's budget and the person's limit. Throws CoachUnavailable. */
 export async function askCoach<T extends z.ZodType>(c: Coaching, opts: { system: string; prompt: string; schema: T }): Promise<z.infer<T>> {
-  if (!isAiConfigured()) throw new CoachUnavailable("AI feedback isn't connected, so compare your answer with the model answer yourself.");
+  if (!isAiConfigured()) throw new CoachUnavailable("Feedback isn't available, so compare your answer with the model answer yourself.");
   const refusal = c.mayAsk ? await c.mayAsk() : await memberLimit(c.userId);
   if (refusal) throw new CoachUnavailable(refusal);
   const feature = c.feature ?? "lesson_feedback";
@@ -88,10 +88,10 @@ export async function askCoach<T extends z.ZodType>(c: Coaching, opts: { system:
     });
     return result.output as z.infer<T>;
   } catch (error) {
-    if (error instanceof AiBudgetError) throw new CoachUnavailable(c.userId ? "Your agency has used its AI budget for this month, so compare your answer with the model answer yourself." : "AI feedback has run out for this month, so compare your answer with the model answer.");
-    if (error instanceof AiNotConfiguredError) throw new CoachUnavailable(error.message);
+    if (error instanceof AiBudgetError) throw new CoachUnavailable(c.userId ? "Feedback is paused right now, so compare your answer with the model answer yourself." : "Feedback is paused right now, so compare your answer with the model answer.");
+    if (error instanceof AiNotConfiguredError) throw new CoachUnavailable("Feedback isn't available, so compare your answer with the model answer yourself.");
     aiErrorMessage(error); // logs the details
-    throw new CoachUnavailable("AI feedback didn't work this time. Compare your answer with the model answer, or hand it in again.");
+    throw new CoachUnavailable("Feedback didn't work this time. Compare your answer with the model answer, or hand it in again.");
   }
 }
 

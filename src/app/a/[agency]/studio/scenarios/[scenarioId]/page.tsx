@@ -100,7 +100,7 @@ async function Content({ params }: Pick<Props, "params">) {
             <Badge variant="outline">{POOL_LABELS[scenario.pool]}</Badge>
             {isLive && <Badge>Published</Badge>}
             {draft && <Badge variant="secondary">{isLive ? "Unpublished changes" : "Draft"}</Badge>}
-            {draft?.ai_generated && <Badge variant="outline">Written with AI</Badge>}
+            {draft?.ai_generated && <Badge variant="outline">Written automatically</Badge>}
             {scenario.archived_at && <Badge variant="outline">Archived</Badge>}
           </span>
         }

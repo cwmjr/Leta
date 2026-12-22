@@ -32,7 +32,7 @@ export function UploadAndSetUp({ agencyId, docType, label, record, index, ai, se
       record={record}
       index={index}
       after={
-        setUp ? { doing: "AI is setting up your library…", run: (id, say) => runSetUp(setUp, id, say) } : ai && {
+        setUp ? { doing: "Setting up your library…", run: (id, say) => runSetUp(setUp, id, say) } : ai && {
           doing: ai.doing,
           run: async (id) => {
             const said: string[] = [];

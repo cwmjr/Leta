@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShieldCheckIcon } from "lucide-react";
-import { AiBudget } from "@/components/insights/ai-budget";
 import { EmptyState, PageHeader } from "@/components/shell/empty-state";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { isAiConfigured } from "@/lib/ai/gateway";
-import { getMonthSpend } from "@/lib/ai/usage";
 import { listCheckOverview } from "@/lib/compliance/store";
 import { ASSISTIVE_NOTE, type CheckOverview } from "@/lib/compliance/types";
 import { createClient } from "@/lib/supabase/server";
@@ -37,7 +35,7 @@ async function policyChangedAt(agencyId: string): Promise<string | null> {
 async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/compliance">, "params">) {
   const { agency: slug } = await params;
   const { agency } = await requireBuilder(slug);
-  const [all, policyAt, spent] = await Promise.all([listCheckOverview(agency.id), policyChangedAt(agency.id), getMonthSpend(agency.id)]);
+  const [all, policyAt] = await Promise.all([listCheckOverview(agency.id), policyChangedAt(agency.id)]);
 
   const left = new Set(all);
   const take = (which: (o: CheckOverview) => boolean) => {
@@ -48,7 +46,7 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/compliance
   const live = (o: CheckOverview) => o.version_status === "published";
   const groups: CheckGroup[] = [
     { id: "serious", title: "Serious Findings", note: "Fix them in a draft, dismiss them with a reason, or set them aside for a legal advisor.", items: take((o) => o.high > 0), due: false },
-    { id: "changed", title: "A Source Changed", note: "A source these rely on changed. Elassan rechecks them automatically while your AI budget allows.", items: take((o) => live(o) && !!o.outdated_by), due: true },
+    { id: "changed", title: "A Source Changed", note: "A source these rely on changed. Elassan rechecks them automatically.", items: take((o) => live(o) && !!o.outdated_by), due: true },
     { id: "never", title: "Published Without a Check", note: "", items: take((o) => live(o) && !o.check_id), due: true },
     { id: "policy", title: "Checked Before a Policy Change", note: "A document or policy rule changed since. Recheck any it affects.", items: take((o) => live(o) && !!policyAt && !!o.checked_at && o.checked_at < policyAt), due: false },
     { id: "findings", title: "Minor Findings", note: "", items: take((o) => o.medium + o.low > 0), due: false },
@@ -61,7 +59,6 @@ async function Content({ params }: Pick<PageProps<"/a/[agency]/studio/compliance
       <PageHeader
         title="Compliance"
         description="Your lessons and scenarios, checked against the law, cases and policy in your library."
-        actions={<AiBudget agency={agency} spent={spent} />}
       />
       {all.length === 0 ? (
         <EmptyState icon={ShieldCheckIcon} title="Nothing to Check Yet">

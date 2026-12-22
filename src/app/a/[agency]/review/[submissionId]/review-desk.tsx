@@ -222,10 +222,10 @@ function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { 
   }, [summary, stored, slug, ids.versionId]);
 
   const decide = async (decision: ReviewDecision) => {
-    const dropped = unkept > 0 ? ` AI's ${unkept === 1 ? "suggested comment" : `${unkept} suggested comments`} you haven't kept will be deleted.` : "";
+    const dropped = unkept > 0 ? ` The ${unkept === 1 ? "suggested comment" : `${unkept} suggested comments`} you haven't kept will be deleted.` : "";
     const ask =
       decision === "returned"
-        ? `Send this back for changes? The trainee sees your summary and comments, but no scores or answers, and can change everything with the book open. AI's explanations of scores you accepted stay hidden until you approve.${dropped}`
+        ? `Send this back for changes? The trainee sees your summary and comments, but no scores or answers, and can change everything with the book open. The explanations of suggested scores you accepted stay hidden until you approve.${dropped}`
         : canReturn
           ? `Approve this? The trainee sees the results, the answers and your comments.${dropped}`
           : `Send your review? The trainee sees your summary and comments.${dropped}`;
@@ -251,7 +251,7 @@ function Decide({ slug, ids, initial, feedback, waiting, unkept, canReturn }: { 
       </div>
       {impressions.length > 0 && (
         <details className="rounded-lg border px-3 py-2 text-sm">
-          <summary className="cursor-pointer">AI&apos;s Impression</summary>
+          <summary className="cursor-pointer">Suggested Feedback</summary>
           <div className="mt-2 space-y-2">
             {impressions.map((f, i) => (
               <p key={i} className="text-muted-foreground">

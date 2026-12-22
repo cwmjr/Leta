@@ -90,7 +90,7 @@ export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, op
   const coaching: Coaching = {
     ...ctx,
     feature: opts.limited ? "practice_scoring" : "test_scoring",
-    mayAsk: async () => (opts.limited && (await usesInPastDay(ctx.userId, "practice_scoring")) >= COACH_DAILY_LIMIT ? `AI has read your work ${COACH_DAILY_LIMIT} times in the past 24 hours, which is the limit.` : null),
+    mayAsk: async () => (opts.limited && (await usesInPastDay(ctx.userId, "practice_scoring")) >= COACH_DAILY_LIMIT ? `Your work has been scored ${COACH_DAILY_LIMIT} times in the past 24 hours, which is the limit.` : null),
   };
   const waiting = (taskId: string) => scores.filter((s) => s.task_id === taskId && s.status === "review");
 
@@ -159,7 +159,7 @@ export async function scoreWork(ctx: Scoring, scenario: Scenario, work: Work, op
   // One that fails leaves its rows waiting for a person; the others still count.
   const orNothing = <T,>(job: Promise<T>, nothing: T) =>
     job.catch((error: unknown) => {
-      if (!(error instanceof CoachUnavailable)) console.error("Scoring with AI failed", error);
+      if (!(error instanceof CoachUnavailable)) console.error("Automatic scoring failed", error);
       return nothing;
     });
   const [results, comments] = await Promise.all([

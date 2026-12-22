@@ -7,12 +7,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormMessage } from "@/components/forms/form-message";
-import { formatUsd } from "@/lib/ai/models";
 import { MAX_INSTRUCTION_CHARS } from "@/lib/learn/generate";
 import type { ActionState } from "@/lib/types";
 
-/** Asks AI to change something, with the cost shown first. */
-export function RewriteDialog({ trigger, title, description, cost, optional, run }: { trigger: React.ReactElement; title: string; description: string; cost: number; optional?: boolean; run: (instruction: string) => Promise<ActionState> }) {
+/** Asks for something to be rewritten, saying what should change. */
+export function RewriteDialog({ trigger, title, description, optional, run }: { trigger: React.ReactElement; title: string; description: string; optional?: boolean; run: (instruction: string) => Promise<ActionState> }) {
   const [open, setOpen] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [state, setState] = useState<ActionState>({ ok: false });
@@ -52,7 +51,7 @@ export function RewriteDialog({ trigger, title, description, cost, optional, run
           <FormMessage state={state} />
           <DialogFooter className="items-center">
             <p className="flex-1 text-xs text-muted-foreground" aria-live="polite">
-              {pending ? "Writing… Keep this page open." : `About ${formatUsd(cost)}.`}
+              {pending ? "Writing… Keep this page open." : ""}
             </p>
             <Button type="submit" disabled={pending || (!optional && !instruction.trim())}>
               {pending ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}

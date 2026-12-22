@@ -37,7 +37,7 @@ export async function buildReportType(slug: string, templateId: string): Promise
       from = "your manual";
     } catch (error) {
       // The template still works; the admin can have AI try again from the report type's page.
-      console.error(`AI couldn't set up the ${template.name}`, error);
+      console.error(`Elassan couldn't set up the ${template.name}`, error);
     }
   }
   const { error } = await supabase.from("report_types").insert({ agency_id: agency.id, name: template.name, ...made, created_by: user.id });

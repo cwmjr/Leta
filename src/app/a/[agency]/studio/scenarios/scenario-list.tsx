@@ -6,10 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WriteStatus, useBatchWrite } from "@/components/studio/batch-write";
 import { CheckBadge } from "@/components/studio/check-badge";
-import { formatUsd } from "@/lib/ai/models";
-import { CHECK_COST } from "@/lib/compliance/cost";
 import type { CheckOverview } from "@/lib/compliance/types";
-import { SCENARIO_COST } from "@/lib/scenarios/generate";
 import { DIFFICULTY_LABELS, POOL_LABELS, type ScenarioDifficulty, type ScenarioPool } from "@/lib/scenarios/types";
 import type { ActionState } from "@/lib/types";
 import type { ScenarioWriteState } from "./actions";
@@ -55,7 +52,7 @@ export function ScenarioList({ slug, groups, write, check }: Props) {
         <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
           <Button type="button" disabled={running} onClick={() => start(toWrite.map((s) => s.id))}>
             {running ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparklesIcon aria-hidden />}
-            {running ? "Writing…" : toWrite.length === 1 ? "Write the planned scenario with AI" : `Write all ${toWrite.length} planned scenarios with AI`}
+            {running ? "Writing…" : toWrite.length === 1 ? "Write the planned scenario for me" : `Write all ${toWrite.length} planned scenarios for me`}
           </Button>
           {running && (
             <Button type="button" variant="outline" onClick={stop}>
@@ -65,7 +62,7 @@ export function ScenarioList({ slug, groups, write, check }: Props) {
           <p className="min-w-60 flex-1 text-xs text-muted-foreground" aria-live="polite">
             {running
               ? "Each takes three to six minutes, with its check against your law and policy. Keep this page open."
-              : `About ${formatUsd((SCENARIO_COST + CHECK_COST) * toWrite.length)}, with a check of each against your law and policy. Read the plans first: that's what AI writes from. Everything stays a draft until someone publishes it.`}
+              : "Each is checked against your law and policy. Read the plans first: that's what each is written from. Everything stays a draft until someone publishes it."}
           </p>
         </div>
       )}

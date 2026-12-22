@@ -87,7 +87,7 @@ export async function draftElements(
 ): Promise<{ elements: LawElement[]; degrees: LawDegree[]; costUsd: number }> {
   if (!isAiConfigured()) throw new AiNotConfiguredError();
   if (section.body.length > MAX_ELEMENTS_CHARS) {
-    throw new LawAnalysisError(`${section.citation} is too long for AI to break down in one go. Write its elements by hand.`);
+    throw new LawAnalysisError(`${section.citation} is too long to break down in one go. Write its elements by hand.`);
   }
   await assertWithinBudget(agency, estimateElementsCost([section.body.length]));
   const { output, costUsd } = await analyze({
@@ -113,7 +113,7 @@ export async function draftCaseBrief(
 ): Promise<{ brief: CaseBrief; costUsd: number }> {
   if (!isAiConfigured()) throw new AiNotConfiguredError();
   if (!opinion.trim()) throw new LawAnalysisError("This case's opinion hasn't been read yet, so there's nothing to brief.");
-  if (opinion.length > MAX_OPINION_CHARS) throw new LawAnalysisError("This opinion is too long for AI to read in one go. Write the summary by hand.");
+  if (opinion.length > MAX_OPINION_CHARS) throw new LawAnalysisError("This opinion is too long to read in one go. Write the summary by hand.");
   await assertWithinBudget(agency, estimateCaseBriefCost(opinion.length));
   const { output, costUsd } = await analyze({
     agency,

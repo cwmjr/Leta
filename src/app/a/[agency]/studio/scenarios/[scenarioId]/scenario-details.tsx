@@ -81,10 +81,10 @@ export function ScenarioDetailsForm({ initial, categories, events, objectives, r
         <div className="space-y-1.5">
           <Label htmlFor="s-brief">Plan</Label>
           <Textarea id="s-brief" rows={5} maxLength={6000} value={d.brief} onChange={(e) => set({ brief: e.target.value })} className="max-h-[50dvh]" />
-          <p className="text-xs text-muted-foreground">What happens, what makes it hard, and what it turns on. AI writes from this, and trainees never see it.</p>
+          <p className="text-xs text-muted-foreground">What happens, what makes it hard, and what it turns on. The scenario is written from this, and trainees never see it.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-[1fr_16rem]">
-          <ChipPicker legend="Tasks for AI to write" options={TASK_TYPES.map((t) => ({ id: t, label: TASK_LABELS[t] }))} value={d.tasks} onChange={(tasks) => set({ tasks: tasks as TaskType[] })} />
+          <ChipPicker legend="Tasks to write" options={TASK_TYPES.map((t) => ({ id: t, label: TASK_LABELS[t] }))} value={d.tasks} onChange={(tasks) => set({ tasks: tasks as TaskType[] })} />
           {d.tasks.includes("report") && (
             <div className="space-y-1.5">
               <Label htmlFor="s-report">Kind of report</Label>
