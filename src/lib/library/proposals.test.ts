@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeForQuote, quoteAppears } from "@/lib/ai/grounding";
-import { buildProposalRows, describeLibrary, toEventKey, toObjectiveCode, type LibraryContext, type ProposalOutput } from "./proposals";
+import { buildProposalRows, describeLibrary, toEventKey, toObjectiveCode, type LibraryContext, type ProposalOutput, freeCode, withRows } from "./proposals";
 
 const POLICY = `4.12.4 Documentation
 Every stored vehicle requires a completed Vehicle Storage/Impound Report (Form SC-0000) before the end of the officer's shift. The time of tow is the time the tow truck takes control of the vehicle, not the time of the call.`;
@@ -141,5 +141,21 @@ describe("describeLibrary", () => {
     expect(text).toContain("time_of_tow: Time of tow (time)\n");
     expect(text).toContain("vin: VIN (text) [has guidance]");
     expect(text).toContain("- VEH-01 Inventory every stored vehicle");
+  });
+});
+
+describe("reading a manual in parts", () => {
+  it("finds the next free objective code", () => {
+    expect(freeCode("DV-01", new Set(["DV-01"]))).toBe("DV-02");
+    expect(freeCode("DV-09", new Set(["DV-09", "DV-10"]))).toBe("DV-11");
+    expect(freeCode("ARREST", new Set(["ARREST"]))).toBe("ARREST01");
+  });
+  it("keeps a new objective whose code another part took, and drops one already known", () => {
+    const base = { documents: [], categories: [], events: [], objectives: [], procedures: [], ruleNames: [], forms: [] };
+    const objective = (code: string, title: string) => ({ code, title, kind: "policy" as const, category: "", description: "", source: { document_id: "", quote: "" } });
+    const none = { categories: [], events: [], procedures: [], policy_rules: [], field_guidance: [] };
+    const first = buildProposalRows({ ...none, objectives: [objective("DV-01", "Assess danger")] }, base, { renumber: true });
+    const second = buildProposalRows({ ...none, objectives: [objective("DV-01", "Write the report"), objective("DV-02", "Assess danger")] }, withRows(base, first), { renumber: true });
+    expect(second.map((r) => r.title)).toEqual(["DV-02 Write the report"]);
   });
 });

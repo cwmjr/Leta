@@ -325,8 +325,11 @@ underneath.
    date are read from its first and last pages (`src/lib/library/read-details.ts`), and a date that isn't in the text is
    dropped; an admin corrects them with the pencil in the list. Then AI suggests categories, events,
    objectives, procedures and policy rules from it, and they're **accepted straight away**, in the order the library
-   needs them. Suggestions whose quote wasn't found in the document wait for a person under AI suggestions. Each upload
-   runs as separate requests from the browser (read, suggest, accept), so a long manual doesn't run out of time.
+   needs them. Suggestions whose quote wasn't found in the document wait for a person under AI suggestions. A long
+   manual is read in parts of about 50,000 characters that end where its chapters do (`src/lib/library/parts.ts`), six at
+   a time, a request per six: first its list of chapters, for one shared set of categories, then each part. The parts
+   are read by Claude Haiku 5.5, which at that size finds what Opus does. What's done is known from the recorded runs, so
+   **Carry on setting up** in the document list picks up where it stopped.
 2. **Laws.** The admin says where the agency is, then trains on whole books from the shared library or ticks parts of
    them, by hand, by AI suggestion or by pasted citations. What's missing is uploaded, any number of files at once
    (`src/components/law/bulk-law-upload.tsx`): each is named from its first pages, split into sections, and made

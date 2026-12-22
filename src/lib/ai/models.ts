@@ -7,6 +7,8 @@ export const MODELS = {
   formVision: "anthropic/claude-opus-5.5",
   /** Reads the agency's documents and proposes categories, procedures, rules and guidance. */
   libraryProposals: "anthropic/claude-opus-5.5",
+  /** The same for a long manual, read in parts small enough for a cheaper model to be thorough. */
+  libraryProposalParts: "anthropic/claude-haiku-5.5",
   /** Finds a document's title, version and dates on its first and last pages. */
   documentDetails: "anthropic/claude-haiku-5.5",
   /** Drafts a statute's elements and degrees, and briefs a court opinion, for an admin to verify. */

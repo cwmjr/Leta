@@ -6,7 +6,7 @@ import { requireMembership } from "@/lib/tenant/guards";
 import { createClient } from "@/lib/supabase/server";
 import { aiErrorMessage } from "@/lib/ai/gateway";
 import { PROPOSAL_ORDER, type ProposalKind } from "@/lib/library/proposals";
-import { ProposalInputError, runLibraryProposals } from "@/lib/library/propose";
+import { ProposalInputError, runLibraryProposals, setUpNextParts, type SetUpProgress } from "@/lib/library/propose";
 import { flowchartFromSteps } from "@/lib/procedures/flowchart";
 import type { ProcedureStep } from "@/lib/library/types";
 import type { ActionState } from "@/lib/types";
@@ -34,6 +34,43 @@ export async function proposeSetup(slug: string, documentIds: string[]): Promise
     if (error instanceof ProposalInputError) return { ok: false, message: error.message };
     return { ok: false, message: aiErrorMessage(error, "AI couldn't finish reading the documents. Try again, or choose fewer documents.") };
   }
+}
+
+export type SetUpState = ActionState & Partial<SetUpProgress>;
+
+/**
+ * Reads the next few parts of a document and adds what AI found to the library. Call it until it's finished: a long
+ * manual takes many requests, and each carries on from what's done.
+ */
+export async function setUpNext(slug: string, documentId: string): Promise<SetUpState> {
+  const { agency, user } = await requireMembership(slug, ["admin"]);
+  if (!z.uuid().safeParse(documentId).success) return { ok: false, message: "Reload the page and try again." };
+  const supabase = await createClient();
+  let progress: SetUpProgress;
+  try {
+    progress = await setUpNextParts(supabase, agency, user.id, documentId);
+  } catch (error) {
+    revalidatePath(`/a/${slug}`, "layout");
+    if (error instanceof ProposalInputError) return { ok: false, message: error.message };
+    return { ok: false, message: aiErrorMessage(error, "AI couldn't finish reading the document. Try again to carry on from where it stopped.") };
+  }
+  // What can't be added, a duplicate say, stays under AI suggestions; it doesn't stop the rest.
+  const accepted = await acceptAllPending(slug);
+  if (!progress.finished) return { ok: true, ...progress };
+  if (progress.total === 1) return { ...accepted, ...progress };
+  return { ok: true, message: `Set up from all ${progress.total} parts. ${await foundIn(supabase, agency.id, documentId)}`, ...progress };
+}
+
+/** "It found 14 categories, 210 objectives and 96 procedures." */
+async function foundIn(supabase: Awaited<ReturnType<typeof createClient>>, agencyId: string, documentId: string): Promise<string> {
+  const counts = await Promise.all(
+    PROPOSAL_ORDER.map(async (kind) => {
+      const { count } = await supabase.from("ai_proposals").select("id", { count: "exact", head: true }).eq("agency_id", agencyId).eq("source_document_id", documentId).eq("status", "accepted").eq("kind", kind);
+      return count ? `${count} ${ADDED_WORDS[kind][count === 1 ? 0 : 1]}` : null;
+    }),
+  );
+  const found = counts.filter((c) => c !== null);
+  return found.length ? `It found ${found.length > 1 ? `${found.slice(0, -1).join(", ")} and ${found.at(-1)}` : found[0]}.` : "It found nothing to add.";
 }
 
 // Payload shapes written by buildProposalRows, checked again before they touch the library.
