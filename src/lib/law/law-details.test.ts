@@ -38,5 +38,6 @@ describe("splitWarning", () => {
     expect(splitWarning([s("A")])).toContain("few");
     expect(splitWarning([s("A"), s("B"), s("C", 70_000)])).toContain("long");
     expect(splitWarning([s("A"), s(""), s("")])).toContain("heading");
+    expect(splitWarning([s("A"), s("B"), s("C")], ["3:77", "3:90"])).toContain("2 sections are in the book's contents but couldn't be found in it: 3:77, 3:90.");
   });
 });

@@ -67,11 +67,16 @@ export function lawDetails(found: z.infer<typeof lawDetailsSchema> | null, text:
 }
 
 /** Something about how a book was split that's worth a person's look, or null. */
-export function splitWarning(sections: { heading: string; body: string }[]): string | null {
+export function splitWarning(sections: { heading: string; body: string }[], notFound: string[] = []): string | null {
   if (sections.length < 3) return "Very few sections were found. If the book has more, its numbers may not have been recognized.";
   const longest = Math.max(...sections.map((s) => s.body.length));
   if (longest > 60_000) return "One section is very long, so some that follow it may not have been recognized.";
   const bare = sections.filter((s) => !s.heading).length;
   if (bare > sections.length / 2) return "Most sections have no heading, so check that they start in the right place.";
+  if (notFound.length) {
+    const shown = notFound.slice(0, 8).join(", ");
+    const more = notFound.length > 8 ? ` and ${notFound.length - 8} more` : "";
+    return `${notFound.length === 1 ? "One section is" : `${notFound.length} sections are`} in the book's contents but couldn't be found in it: ${shown}${more}. Misprints and poor scans cause this, and the text may be at the end of the section before.`;
+  }
   return null;
 }

@@ -85,6 +85,12 @@ describe("textFromPdfItems", () => {
       "Vehicle Storage\nNext line",
     );
   });
+
+  it("keeps a scanned line together when every word is marked as the end of one", () => {
+    const word = (str: string, x: number, y: number, width: number) => ({ str, transform: [10, 0, 0, 10, x, y], width, height: 10, hasEOL: true });
+    const line = [word("Sec.", 45, 680, 19), word("", 71, 680.1, 0), word("13:103.", 71, 680.1, 32), word("Disturbing", 109, 680.4, 58)];
+    expect(textFromPdfItems([...line, word("(a)", 55, 662, 10), word("Other column", 320, 662, 60)])).toBe("Sec. 13:103. Disturbing\n(a)\nOther column\n");
+  });
 });
 
 describe("indexing the sample policy manual", () => {

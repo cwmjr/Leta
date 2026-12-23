@@ -17,27 +17,41 @@ const MIN_CHARS_PER_PAGE = 40;
 
 type PdfTextItem = { str: string; transform: number[]; width: number; height: number; hasEOL: boolean };
 
-/** One page's text, with line breaks where pdf.js moves to a new line. */
+/** A gap wider than this many letter heights separates columns, not words. */
+const COLUMN_GAP = 2;
+
+/**
+ * One page's text, with line breaks where pdf.js moves to a new line. Its end-of-line mark is only believed when what
+ * comes next isn't further along the same line: on scanned pages every word has one.
+ */
 export function textFromPdfItems(items: PdfTextItem[]): string {
   let text = "";
   let lastY: number | null = null;
   let lastRight: number | null = null;
+  let marked = false;
   for (const item of items) {
+    if (item.str === "") {
+      marked ||= item.hasEOL;
+      continue;
+    }
     const x = item.transform[4];
     const y = item.transform[5];
     const size = Math.abs(item.height) || Math.abs(item.transform[3]) || 10;
-    if (lastY !== null && Math.abs(y - lastY) > size * 0.5) {
+    const sameLine = lastY !== null && lastRight !== null && Math.abs(y - lastY) <= size * 0.5;
+    const gap = lastRight === null ? 0 : x - lastRight;
+    const continues = sameLine && gap > -size * 0.5 && gap < size * COLUMN_GAP;
+    if (lastY !== null && (!sameLine || (marked && !continues))) {
       if (!text.endsWith("\n")) text += "\n";
-    } else if (lastRight !== null && x - lastRight > size * 0.2 && !text.endsWith(" ") && !text.endsWith("\n") && !item.str.startsWith(" ")) {
+    } else if (lastRight !== null && (marked || gap > size * 0.2) && !text.endsWith(" ") && !text.endsWith("\n") && !item.str.startsWith(" ")) {
       // A visible gap on the same line is a space the PDF didn't write out.
       text += " ";
     }
     text += item.str;
-    if (item.hasEOL) text += "\n";
+    marked = item.hasEOL;
     lastY = y;
     lastRight = x + item.width;
   }
-  return text;
+  return marked ? `${text}\n` : text;
 }
 
 async function extractPdf(data: Uint8Array, firstPages?: number): Promise<ExtractedText> {
