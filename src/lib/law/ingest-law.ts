@@ -71,7 +71,7 @@ export async function indexLawSource(supabase: Db, owner: LawOwner, sourceId: st
     const { data: file, error: downloadError } = await supabase.storage.from(LIBRARY_BUCKET).download(source.storage_path);
     if (downloadError || !file) throw new Error(`Couldn't read the file from storage: ${downloadError?.message ?? "missing"}`);
     const { pages } = await extractText(new Uint8Array(await file.arrayBuffer()), source.mime_type);
-    const { sections } = parseStatutes(pages, { sectionExample: source.section_example });
+    const { sections, notFound } = parseStatutes(pages, { sectionExample: source.section_example });
 
     const existing = await fetchAll<Existing>((from, to) =>
       supabase
@@ -139,7 +139,7 @@ export async function indexLawSource(supabase: Db, owner: LawOwner, sourceId: st
       keptRemoved: Number(kept ?? 0),
       toEmbed: isAiConfigured() ? stale.length : 0,
       samples: rows.slice(0, 3).map((r) => ({ citation: r.row.citation, heading: r.row.heading })),
-      check: splitWarning(sections),
+      check: splitWarning(sections, notFound),
     };
   } catch (error) {
     const expected = error instanceof ExtractionError || error instanceof StatuteParseError;

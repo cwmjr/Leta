@@ -176,3 +176,24 @@ describe("numbering seen in real codes", () => {
     expect(sections.map((s) => s.body).join(" ")).not.toContain("Supp.");
   });
 });
+
+describe("a whole ordinance book, as the Baton Rouge one is printed", () => {
+  const law = (n: number) => `Sec. 9:${n}. Rule ${n} for the licensing of trades and\noccupations of kind ${n}.\nFor anyone doing thing ${n} it shall be unlaw-\nful to do thing ${n} without a permit. It is unlawful otherwise.`;
+  const contents = ["TITLE 9", "TRADES AND", "OCCUPATIONS*", ...Array.from({ length: 27 }, (_, i) => `Sec. 9:${i + 1}. Rule ${i + 1}.`), "Sec. 9:28. Reserved.", "Sec. 9:29. Lost rule.", "*Cross references—Police department, § 4:1 et seq."].join("\n");
+  const body = Array.from({ length: 27 }, (_, i) => ({ page: i + 2, text: `${law(i + 1)}\n§ 9:${i + 1} LICENSING AND REGULATION OF TRADES\n13${i}.2Supp. No. 79` }));
+  const back = [
+    { page: 40, text: "STATUTORY REFERENCE TABLE\n2:341\n56:701 Tit. 14, Ch. 3" },
+    { page: 41, text: `CODE INDEX\nWILD ANIMALS\n${"Exotic animals . . . . 9:3\n".repeat(9_000)}` },
+  ];
+  const { sections, notFound } = parseStatutes([{ page: 1, text: contents }, ...body, ...back]);
+
+  it("finds every section and nothing in the tables and index after them", () => {
+    expect(sections.map((s) => s.number)).toEqual(Array.from({ length: 27 }, (_, i) => `9:${i + 1}`));
+    expect(sections[26].body).toBe("For anyone doing thing 27 it shall be unlawful to do thing 27 without a permit. It is unlawful otherwise.");
+  });
+  it("puts headings and titles that run over a line back together", () => {
+    expect(sections[0].heading).toBe("Rule 1 for the licensing of trades and occupations of kind 1");
+    expect(sections[0].path).toEqual(["Title 9 TRADES AND OCCUPATIONS"]);
+  });
+  it("names what the contents list but the book doesn't have", () => expect(notFound).toEqual(["9:29"]));
+});
